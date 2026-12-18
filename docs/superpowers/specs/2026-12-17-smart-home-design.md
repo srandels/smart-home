@@ -211,7 +211,53 @@ This room is in scope even though the rest of the bedrooms are not.
   Pause raises the lights slightly. Stop restores the previous state.
 - Music on the KEF or WiiM: accent lights take their colour from the album art.
   Opt-in per room, off by default in Night mode.
-- M5Stack Dial on the record shelf controls volume and transport, with a volume cap.
+
+### Volume knob (first thing to ship)
+
+The M5Stack Dial, mounted and USB-powered, is the KEF volume knob and display.
+
+- Turning changes KEF volume. The screen shows the level as a large number and a
+  ring. Pressing toggles play and pause (mute when the turntable is the source).
+- When idle the screen dims and shows the current track and source.
+- Volume is capped at a maximum set in Home Assistant, because the knob is at
+  toddler height.
+- It runs ESPHome and talks to the speakers through Home Assistant rather than
+  to the speakers directly (designer's call). That costs a few milliseconds but
+  means the cap, the track info and every later feature come from one place. It
+  needs only the Green and the KEF integration, so it ships before any lighting.
+
+### Now playing
+
+One "now playing" record for the house, whatever the source. Everything that
+cares about music reads it: the display, the Dial, album-art lighting.
+
+| Source | Where title, artist and artwork come from |
+|---|---|
+| Streaming on the KEF | The KEF reports it |
+| Streaming through the WiiM | The WiiM reports it |
+| Apple TV | The Apple TV reports it |
+| Turntable | Nothing reports it. See below. |
+
+**Turntable.** Home Assistant knows a record is playing because the WiiM is on its
+line input. Identifying it has two workable routes:
+
+1. *Listen.* A small always-on device hears the audio (a tap on the line-level
+   signal, or a microphone near the speakers), fingerprints a few seconds every
+   so often, and reports the track. Fully hands-off and gives track-level
+   detail. Can miss obscure pressings.
+2. *Tag.* An NFC sticker on each sleeve, tapped on a reader when the record goes
+   on. Always right about the album, but manual, and tracks are only estimated
+   from the tracklist timing.
+
+Chosen direction (designer's call): build route 1 and fall back to "Vinyl" with
+a generic image when recognition fails. Before building it, check whether the
+WiiM itself can identify line-in audio, which would remove the extra device.
+Recognised vinyl plays can also be scrobbled to Last.fm.
+
+**Display.** Two candidates: a 64x64 LED pixel matrix showing album art as pixel
+art with scrolling title, or a small colour screen showing full artwork. The
+owner has not chosen. Both read the same "now playing" record, so the choice
+does not affect anything else.
 
 ### Air and plants
 
@@ -269,11 +315,14 @@ docs/                     plan, inventory, design
 | Phase | Outcome | Depends on |
 |---|---|---|
 | 0. Foundation | Green set up, both adults have accounts, existing devices added, Apple Home working | Nothing |
+| 0b. Volume knob | Dial mounted, controlling and showing KEF volume, capped | Phase 0 (Green and KEF only) |
 | 1. Bulb check | First bulbs paired and judged in a real room while the rest are still returnable | Phase 0 |
 | 2. First-floor lighting | All BR30s replaced, grouped per room, daylight following live | Phase 1 |
 | 3. Presence | Living room radar mounted, zoned and driving lights | Phase 2 |
 | 3b. Child's room | Radar mounted, out-of-bed nightlight, then games | Phase 0 and one colour light |
-| 4. Media | Movie scene, album-art accents, Dial | Phase 2 |
+| 4. Media | Movie scene, album-art accents | Phase 2 and 4a |
+| 4a. Now playing | Unified record for KEF, WiiM and Apple TV, then a display | Phase 0b |
+| 4b. Turntable recognition | Records identified automatically | Phase 4a |
 | 5. Learning loop | Weekly review producing pull requests | Phases 2–3 running for two weeks |
 | 6. Voice | Voice Preview Edition with Claude | Phase 0 |
 | Later | Second floor, more radars, TV backlight | Owner's call |
@@ -303,6 +352,8 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
    should also make a sound.
 2. Exact count of first-floor BR30 fixtures, by room.
 3. Which Govee models are outdoors (decides local control support).
-4. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
+4. Now-playing display: LED pixel matrix or a screen, and where it sits.
+5. How the turntable is wired (turntable to WiiM line-in to KEF is assumed).
+6. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
    cap, no light changes)? Bedrooms are upstairs and out of scope for now; the
    "never auto-on at night" rule is recorded for when they are added.
