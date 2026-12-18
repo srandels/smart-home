@@ -41,7 +41,9 @@ automation:
       Morning starts at the time in the helper or at sunrise, whichever comes
       first. Day and Night start at the times in their helpers. Evening starts
       45 minutes before sunset. Away and Movie are left alone: whatever set
-      them is responsible for clearing them.
+      them is responsible for clearing them. When Home Assistant starts, the
+      mode is set to what the clock and sun say it should be, so a restart
+      that spans a change does not leave it stale.
     mode: queued
     triggers:
       - trigger: time
@@ -61,6 +63,42 @@ automation:
       - trigger: time
         at: input_datetime.night_starts
         id: Night
+      - trigger: homeassistant
+        event: start
+        id: Start
+    variables:
+      # What the mode should be right now, going only by the clock and the sun.
+      # Used after a restart. Times are minutes since midnight.
+      now_min: "{{ now().hour * 60 + now().minute }}"
+      morning_min: "{{ (state_attr('input_datetime.morning_starts', 'timestamp') | int(360)) // 60 }}"
+      day_min: "{{ (state_attr('input_datetime.day_starts', 'timestamp') | int(540)) // 60 }}"
+      night_min: "{{ (state_attr('input_datetime.night_starts', 'timestamp') | int(1320)) // 60 }}"
+      # The sun has already risen today when its next rising is tomorrow's.
+      risen: >-
+        {% set r = state_attr('sun.sun', 'next_rising') %}
+        {{ r is not none and as_local(as_datetime(r)).date() > now().date() }}
+      # Evening has begun when sunset has passed or is under 45 minutes away.
+      evening_started: >-
+        {% set s = state_attr('sun.sun', 'next_setting') %}
+        {% set s = as_local(as_datetime(s)) if s is not none else none %}
+        {{ s is not none and (s.date() > now().date()
+                              or now() >= s - timedelta(minutes=45)) }}
+      clock_mode: >-
+        {% set morning_started = risen or now_min >= morning_min %}
+        {% if night_min > day_min %}
+          {% set night_now = now_min >= night_min or not morning_started %}
+          {% set evening_now = evening_started and now_min >= day_min %}
+        {% else %}
+          {# Night is set to start after midnight. #}
+          {% set night_now = now_min >= night_min and not morning_started %}
+          {% set evening_now = (evening_started and now_min >= day_min)
+                               or (now_min < night_min and not morning_started) %}
+        {% endif %}
+        {% if night_now %}Night
+        {% elif evening_now %}Evening
+        {% elif now_min >= day_min %}Day
+        {% else %}Morning
+        {% endif %}
     conditions:
       - condition: not
         conditions:
@@ -85,4 +123,7 @@ automation:
         target:
           entity_id: input_select.house_mode
         data:
-          option: "{{ 'Morning' if trigger.id == 'Sunrise' else trigger.id }}"
+          option: >-
+            {{ clock_mode | trim if trigger.id == 'Start'
+               else 'Morning' if trigger.id == 'Sunrise'
+               else trigger.id }}
