@@ -1,4 +1,8 @@
-# M5Stack Dial: volume knob, volume display and NFC tag reader.
+# M5Stack Dial: volume knob, volume display, now-playing display and NFC tag
+# reader.
+#
+# Turning the knob shows the volume. A few seconds after the last touch, if
+# something is playing, the screen changes to what is playing.
 #
 # Talks to the speakers through Home Assistant, so the volume cap and track
 # info come from one place and swapping speakers later is a one-line change.
@@ -13,6 +17,10 @@ substitutions:
   speaker: media_player.kef
   streamer: media_player.wiim_pro
   turntable_source: "Line In"
+  # The speaker input the streamer is plugged into.
+  streamer_input: "optical"
+  # Seconds after the last touch before the now-playing screen appears.
+  now_playing_delay: "4s"
   max_volume_entity: input_number.speaker_max_volume
   # A slow click moves 1%. Quick turns move further per click: clicks closer
   # together than these gaps (milliseconds) move 2%, 3% and 4%.
@@ -89,6 +97,22 @@ globals:
   - id: volume_known
     type: bool
     initial_value: "false"
+  # Now-playing screen: what it should say, and whether it is showing.
+  - id: now_heading
+    type: std::string
+    initial_value: '""'
+  - id: now_title
+    type: std::string
+    initial_value: '""'
+  - id: now_artist
+    type: std::string
+    initial_value: '""'
+  - id: now_active
+    type: bool
+    initial_value: "false"
+  - id: on_now_page
+    type: bool
+    initial_value: "false"
 
 output:
   - platform: gpio
@@ -137,6 +161,13 @@ font:
   - file: "gfonts://Inter@500"
     id: font_text
     size: 16
+    glyphsets:
+      - GF_Latin_Core
+  - file: "gfonts://Inter@600"
+    id: font_title
+    size: 24
+    glyphsets:
+      - GF_Latin_Core
 
 lvgl:
   displays:
@@ -189,6 +220,62 @@ lvgl:
             text: ""
             text_font: font_text
             text_color: 0x6A6A6A
+    - id: now_page
+      bg_color: 0x000000
+      widgets:
+        # Thin volume ring, so the level stays visible on this screen too.
+        - arc:
+            id: now_arc
+            align: CENTER
+            width: 232
+            height: 232
+            min_value: 0
+            max_value: 100
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adjustable: false
+            arc_width: 4
+            arc_color: 0x1E1E1E
+            indicator:
+              arc_width: 4
+              arc_color: 0x8A8A8A
+            knob:
+              bg_opa: TRANSP
+        - label:
+            id: now_heading_label
+            align: CENTER
+            y: -58
+            text: ""
+            text_font: font_text
+            text_color: 0x6A6A6A
+        - label:
+            id: now_title_label
+            align: CENTER
+            y: -14
+            width: 190
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: ""
+            text_font: font_title
+            text_color: 0xFFFFFF
+        - label:
+            id: now_artist_label
+            align: CENTER
+            y: 24
+            width: 170
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: ""
+            text_font: font_text
+            text_color: 0x9A9A9A
+        - label:
+            id: now_volume_label
+            align: CENTER
+            y: 78
+            text: ""
+            text_font: font_text
+            text_color: 0x6A6A6A
 
 script:
   # Redraw the ring and number from target_volume.
@@ -197,12 +284,116 @@ script:
     then:
       - lvgl.arc.update:
           id: volume_arc
-          value: !lambda "return id(target_volume);"
+          value: !lambda "return id(volume_known) ? id(target_volume) : 0;"
       - lvgl.label.update:
           id: volume_label
           text: !lambda |-
             if (!id(volume_known)) return std::string("--");
             return to_string(id(target_volume));
+      - lvgl.arc.update:
+          id: now_arc
+          value: !lambda "return id(volume_known) ? id(target_volume) : 0;"
+      - lvgl.label.update:
+          id: now_volume_label
+          text: !lambda |-
+            if (!id(volume_known)) return std::string("");
+            return to_string(id(target_volume));
+
+  # Work out what the now-playing screen should say from the speaker and the
+  # streamer, then redraw it. Runs whenever either of them changes.
+  - id: refresh_now
+    mode: restart
+    then:
+      - lambda: |-
+          std::string state = id(speaker_state).state;
+          std::string input = id(speaker_source).state;
+          std::string heading, title, artist;
+          // Home Assistant sends these words when an attribute has no value.
+          auto clean = [](std::string s) {
+            if (s == "None" || s == "unknown" || s == "unavailable") s = "";
+            return s;
+          };
+          bool active = (state == "playing" || state == "on");
+          if (input == "${streamer_input}") {
+            if (id(streamer_source).state == "${turntable_source}") {
+              // A record has no track info to show.
+              title = "Turntable";
+            } else {
+              heading = "WiiM";
+              title = clean(id(streamer_title).state);
+              artist = clean(id(streamer_artist).state);
+            }
+          } else if (input == "tv") {
+            title = "TV";
+          } else {
+            if (input == "bluetooth") heading = "Bluetooth";
+            else if (input == "usb") heading = "USB";
+            title = clean(id(media_title).state);
+            artist = clean(id(media_artist).state);
+            // Streaming with nothing playing is not worth a screen.
+            if (state != "playing") active = false;
+          }
+          if (title.empty()) {
+            // Nothing to name: show the heading large instead, or nothing.
+            title = heading;
+            heading = "";
+          }
+          if (title.empty()) active = false;
+          id(now_heading) = heading;
+          id(now_title) = title;
+          id(now_artist) = artist;
+          id(now_active) = active;
+      - lvgl.label.update:
+          id: now_heading_label
+          text: !lambda "return id(now_heading);"
+      - lvgl.label.update:
+          id: now_title_label
+          text: !lambda "return id(now_title);"
+      - lvgl.label.update:
+          id: now_artist_label
+          text: !lambda "return id(now_artist);"
+      - if:
+          condition:
+            lambda: "return id(now_active);"
+          then:
+            - if:
+                condition:
+                  lambda: "return !id(on_now_page) && !id(show_now).is_running();"
+                then:
+                  - script.execute: show_now
+          else:
+            - script.execute: show_volume
+
+  # Back to the volume screen straight away.
+  - id: show_volume
+    mode: restart
+    then:
+      - script.stop: show_now
+      - if:
+          condition:
+            lambda: "return id(on_now_page);"
+          then:
+            - lambda: "id(on_now_page) = false;"
+            - lvgl.page.show:
+                id: main_page
+                animation: FADE_IN
+                time: 150ms
+
+  # After a quiet spell, change to the now-playing screen if there is
+  # something to show. Restarted by every touch.
+  - id: show_now
+    mode: restart
+    then:
+      - delay: ${now_playing_delay}
+      - if:
+          condition:
+            lambda: "return id(now_active) && !id(turning) && !id(on_now_page);"
+          then:
+            - lambda: "id(on_now_page) = true;"
+            - lvgl.page.show:
+                id: now_page
+                animation: FADE_IN
+                time: 300ms
 
   # Send target_volume to the speaker, at most one call every 120 ms, and
   # keep going until the latest target has been sent. A fast spin becomes a
@@ -290,6 +481,8 @@ script:
           id(turning) = true;
           if (!id(send_volume).is_running()) id(send_volume).execute();
       - script.execute: draw_volume
+      - script.execute: show_volume
+      - script.execute: show_now
       - script.execute: settle
       - script.execute: idle_timer
 
@@ -318,6 +511,13 @@ sensor:
     attribute: volume_level
     on_value:
       - lambda: |-
+          // A speaker that is off reports no volume at all. Show "--" until
+          // it comes back, instead of a number made from nothing.
+          if (std::isnan(x)) {
+            id(volume_known) = false;
+            id(reported_volume) = -1;
+            return;
+          }
           id(reported_volume) = (int) lroundf(x * 100.0f);
           // While the knob is being turned, the knob is the source of truth
           // and late reports of in-between values are only remembered. The
@@ -381,6 +581,36 @@ text_sensor:
     id: streamer_source
     entity_id: ${streamer}
     attribute: source
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: streamer_title
+    entity_id: ${streamer}
+    attribute: media_title
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: streamer_artist
+    entity_id: ${streamer}
+    attribute: media_artist
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: speaker_source
+    entity_id: ${speaker}
+    attribute: source
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: media_artist
+    entity_id: ${speaker}
+    attribute: media_artist
+    on_value:
+      - script.execute: refresh_now
 
   - platform: homeassistant
     id: media_title
@@ -389,7 +619,10 @@ text_sensor:
     on_value:
       - lvgl.label.update:
           id: title_label
-          text: !lambda "return x;"
+          text: !lambda |-
+            if (x == "None" || x == "unknown" || x == "unavailable") return std::string("");
+            return x;
+      - script.execute: refresh_now
 
   - platform: homeassistant
     id: speaker_state
@@ -401,6 +634,7 @@ text_sensor:
             if (x == "playing") return std::string("");
             if (x == "unavailable" || x == "unknown") return std::string("offline");
             return x;
+      - script.execute: refresh_now
 
 # The Dial's built-in tag reader. Scans show up in Home Assistant as tags,
 # ready for record sleeves later.

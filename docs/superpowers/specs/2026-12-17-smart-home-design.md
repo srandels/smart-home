@@ -266,8 +266,12 @@ cares about music reads it: the display, the Dial, album-art lighting.
 
 **Turntable.** Wiring is turntable to external preamp to WiiM line-in (RCA), then
 optical to the KEF (confirmed). The TV uses the KEF's HDMI input. The preamp moves
-with the turntable. Home
-Assistant knows a record is playing because the WiiM is on its line input.
+with the turntable. The WiiM is left on its line input all the time, so its
+source does not say whether a record is playing. With the CAST PRO-1 (below),
+its signal detection says when a record starts and stops.
+
+Goal set by the owner: turn the turntable on, drop the needle, and music plays
+with nothing else to touch.
 
 Privacy rule set by the owner: nothing that can hear the room may send audio or
 fingerprints to the cloud. So there is no microphone anywhere in this feature.
@@ -307,11 +311,25 @@ cable with an Apollo CAST PRO-1 at the turntable.
   Assistant as a source, and Music Assistant plays it to the KEF over the
   network. No cable crosses the room.
 - Sound starts a moment after the needle drops. That is acceptable for records.
-- The CAST PRO-1 runs open ESPHome firmware. To be confirmed on the device:
-  whether it can also report signal level, which would let it do needle-drop and
-  track-gap detection and remove the need for a separate cable-tap board.
+- The CAST PRO-1 runs open ESPHome firmware. Apollo documents built-in signal
+  detection for its line input (firmware 26.12.5.4 or newer): it tells Music
+  Assistant when the source starts and stops, Music Assistant plays it on the
+  player set in "Automatically play line-in on", and stops it about a minute
+  after the sound ends. That covers needle drop to music with no Home Assistant
+  automation. The threshold (default -50 dBFS) is tuned against a "Line In
+  Level" reading. Limits: it listens only while nothing else plays on it, and
+  only one player plays the source at a time.
+- To be confirmed on the device: that playing to the KEF over the network wakes
+  it from standby, that quiet lead-ins trigger it, and that track gaps do not
+  stop it. Also whether "Line In Level" updates often enough to follow track
+  gaps, which would remove the need for a separate cable-tap board.
+- The CAST PRO-1 also has an optical output, so it can feed the KEF by cable
+  if streaming over the network is not good enough.
 - Fallback, and the arrangement until the above is proven: the current chain
-  (preamp to WiiM line-in, optical to the KEF) with a longer optical cable.
+  (preamp to WiiM line-in, optical to the KEF) with a longer optical cable. On
+  this chain the KEF is turned on and set to optical by hand. A power-monitoring
+  plug on the turntable could automate that, but it was set aside because the
+  CAST PRO-1 is already ordered.
 - The Dial lives at the turntable, since that is where sleeves get tapped and
   where volume is adjusted when a record goes on.
 - The now-playing display sits under the TV by the speakers and briefly shows
