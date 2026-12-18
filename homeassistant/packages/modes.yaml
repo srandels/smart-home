@@ -38,15 +38,19 @@ automation:
   - id: house_mode_clock
     alias: "House mode: follow the clock and the sun"
     description: >-
-      Morning, Day and Night start at the times set in the helpers. Evening
-      starts 45 minutes before sunset. Away and Movie are left alone: whatever
-      set them is responsible for clearing them. Set on the hub on 2026-12-18:
-      Morning 06:30, Day 09:00, Night 22:00.
+      Morning starts at the time in the helper or at sunrise, whichever comes
+      first. Day and Night start at the times in their helpers. Evening starts
+      45 minutes before sunset. Away and Movie are left alone: whatever set
+      them is responsible for clearing them.
     mode: queued
     triggers:
       - trigger: time
         at: input_datetime.morning_starts
         id: Morning
+      # In summer the sun is up before the Morning time.
+      - trigger: sun
+        event: sunrise
+        id: Sunrise
       - trigger: time
         at: input_datetime.day_starts
         id: Day
@@ -70,9 +74,15 @@ automation:
         value_template: >-
           {{ not (trigger.id == 'Evening'
                   and is_state('input_select.house_mode', 'Night')) }}
+      # Sunrise only ends the night. If it comes after the Morning time, the
+      # house is already in Morning or Day and stays there.
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'Sunrise'
+             or is_state('input_select.house_mode', 'Night') }}
     actions:
       - action: input_select.select_option
         target:
           entity_id: input_select.house_mode
         data:
-          option: "{{ trigger.id }}"
+          option: "{{ 'Morning' if trigger.id == 'Sunrise' else trigger.id }}"
