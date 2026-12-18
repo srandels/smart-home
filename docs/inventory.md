@@ -25,8 +25,14 @@
 | WiiM Pro + turntable | WiiM integration | |
 | Nest doorbell | Google Nest | Wired or battery still unknown |
 
+## Ordered, not yet delivered
+
+| Item | Qty | Notes |
+|---|---|---|
+| Third Reality BR30 Zigbee colour bulb | 20 | Confirm the box says Zigbee before opening more than one pack |
+
 ## To buy
 
 | Item | Qty | Notes |
 |---|---|---|
-| Third Reality ZB3 BR30 Zigbee colour bulb | 4, then about 20 | Test one pack before buying the rest |
+| Apollo MSR-2 presence radar | 2 | Kitchen, plus the next busiest first-floor room |

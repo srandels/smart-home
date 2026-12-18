@@ -76,7 +76,7 @@ KEF LSX II speakers, a WiiM Pro with turntable, and a Nest doorbell.
 
 | Option | Approx. per bulb | Trade-off | Decision |
 |---|---|---|---|
-| Third Reality ZB3 (Zigbee, colour) | $10 | Room-wide group commands, each bulb extends the mesh, pairs to the ZBT-2. 650 lm. | **Chosen**, pending a 4-pack test |
+| Third Reality ZB3 (Zigbee, colour) | $10 | Room-wide group commands, each bulb extends the mesh, pairs to the ZBT-2. 650 lm. | **Chosen.** 20 ordered. |
 | WiZ BR30 colour (Wi-Fi) | $11 | Local control, but 20+ Wi-Fi clients and no true groups, so bulbs update one by one. | Fallback if the test pack disappoints |
 | IKEA Kajplats (Thread) | $6–13 | No BR30 shape exists. | Rejected |
 | Philips Hue BR30 colour | $20–30+ | Best quality, far over budget. | Rejected |
@@ -140,10 +140,30 @@ The owner picked Zigbee Third Reality after seeing this comparison.
 
 ### Home and away (designer's call)
 
-The house is Away only when both adults' phones are away **and** neither radar has
-seen anyone for several minutes. Radar presence always overrides phones, so a guest
-or sitter at home with the toddler never has the lights turned off on them. Both
-adults use the Home Assistant app for location, as the original notes planned.
+The house is Away when both adults' phones are away. Entering Away turns
+everything off once and pauses daylight scenes. Presence lighting in radar rooms
+keeps working while Away, so a sitter at home with the children still gets light.
+Radar is deliberately not used to decide Away, because the dog would keep the
+house permanently "occupied". Both adults use the Home Assistant app for location.
+
+### A busy floor: more occupants than the radar can track
+
+The first floor can hold two adults, a toddler, an infant and a dog. The zoned
+radar tracks three moving targets at most and cannot tell a dog from a child.
+
+- **Saturation rule.** While the zoned radar is tracking its maximum of three
+  targets, no zone in that space may be turned off, because an untracked person
+  may be standing in it.
+- **Presence-only radars for coverage.** Areas where the question is only "is
+  anyone here" use a presence-only radar (Apollo MSR-2). It measures presence
+  rather than counting targets, so a crowd cannot overwhelm it, and it is better
+  than the zoned radar at seeing someone sitting still. The kitchen gets one, so
+  the living room radar no longer has to cover both spaces.
+- **Off needs agreement.** Where two sensors cover a space, lights turn off only
+  when both report it empty. Either one can turn lights on.
+- **The dog.** The dog will trigger presence lighting. This is accepted: lights
+  come on and fade out again. Rules that must not react to the dog (the child's
+  room, notifications) are scoped to rooms or times where the dog is not present.
 
 ### Day-one starters
 
@@ -155,10 +175,9 @@ to Apple Home with no automation until a use is named.
 
 Decided by the owner:
 
-- **Living room**, aimed so it also sees into the open-plan kitchen. The kitchen
-  becomes one or more zones of the same sensor where it is within range (about
-  6 m, 120 degree field of view). The sensor tracks at most three people across
-  both spaces.
+- **Living room** (zoned MTR-1). It may also see into the open-plan kitchen, but
+  the kitchen has its own presence-only sensor, so living room zones stop at the
+  kitchen boundary.
 - **Child's bedroom** (tentative). The child is moving from a crib to a bed.
 
 Zones are named and drawn after mounting.
@@ -250,8 +269,8 @@ docs/                     plan, inventory, design
 | Phase | Outcome | Depends on |
 |---|---|---|
 | 0. Foundation | Green set up, both adults have accounts, existing devices added, Apple Home working | Nothing |
-| 1. Bulb test | One 4-pack of Third Reality bulbs paired and judged in a real room | Phase 0 |
-| 2. First-floor lighting | All BR30s replaced, grouped per room, daylight following live | Phase 1 verdict |
+| 1. Bulb check | First bulbs paired and judged in a real room while the rest are still returnable | Phase 0 |
+| 2. First-floor lighting | All BR30s replaced, grouped per room, daylight following live | Phase 1 |
 | 3. Presence | Living room radar mounted, zoned and driving lights | Phase 2 |
 | 3b. Child's room | Radar mounted, out-of-bed nightlight, then games | Phase 0 and one colour light |
 | 4. Media | Movie scene, album-art accents, Dial | Phase 2 |
@@ -263,8 +282,8 @@ docs/                     plan, inventory, design
 
 | Item | Qty | Approx. cost |
 |---|---|---|
-| Third Reality ZB3 BR30, test 4-pack | 1 | $40 |
-| Third Reality ZB3 BR30, remaining | about 20 | $200 |
+| Third Reality BR30 colour bulbs | 20 | Ordered by the owner |
+| Apollo MSR-2 presence radar | 2 | about $70. Kitchen, plus the next busiest first-floor room |
 | Home Assistant Link (yearly) | 1 | $65 |
 | Google Device Access (one time) | 1 | $5 |
 
