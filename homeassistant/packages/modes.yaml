@@ -40,7 +40,8 @@ automation:
     description: >-
       Morning, Day and Night start at the times set in the helpers. Evening
       starts 45 minutes before sunset. Away and Movie are left alone: whatever
-      set them is responsible for clearing them.
+      set them is responsible for clearing them. Set on the hub on 2026-12-18:
+      Morning 06:30, Day 09:00, Night 22:00.
     mode: queued
     triggers:
       - trigger: time
