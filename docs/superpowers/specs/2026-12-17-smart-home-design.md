@@ -27,7 +27,8 @@ Siri without ever learning how the system works. There is a toddler in the house
 - Matching light colour to on-screen video. A TV backlight kit can be added separately.
 - Replacing or rewiring wall switches. The owner is not concerned about switches.
 - Cameras, object detection, local LLMs or fully local speech recognition.
-- The second floor, until the first floor is working well.
+- Other bedrooms and the rest of the second floor, until the first floor is working
+  well. The child's bedroom is the exception.
 
 ## Anti-goals
 
@@ -152,10 +153,38 @@ to Apple Home with no automation until a use is named.
 
 ### Radar placement
 
-Two MTR-1 units. Proposed: living room and kitchen, because those have the most
-fixtures and the most varied activity. Each is divided into named zones (for
-example couch, play area, doorway) that are configured after mounting. This is a
-proposal; the owner has not chosen rooms yet.
+Decided by the owner:
+
+- **Living room**, aimed so it also sees into the open-plan kitchen. The kitchen
+  becomes one or more zones of the same sensor where it is within range (about
+  6 m, 120 degree field of view). The sensor tracks at most three people across
+  both spaces.
+- **Child's bedroom** (tentative). The child is moving from a crib to a bed.
+
+Zones are named and drawn after mounting.
+
+### Child's room
+
+This room is in scope even though the rest of the bedrooms are not.
+
+- **Out of bed.** During the sleep window, a target appearing in a floor zone turns
+  on a dim red nightlight and notifies the adults' phones. The rule triggers on
+  someone appearing on the floor, not on the bed zone becoming empty, because this
+  radar can lose a small child who is lying still.
+- **Games.** Red light, green light: the light turns green or red and the radar
+  catches movement during red. The floor is lava: floor zones are lava and the
+  light reacts when one is entered. Games are started deliberately by an adult
+  (button, voice or Apple Home), never automatically, and are blocked during the
+  sleep window.
+- **Light.** The room needs one colour-capable light. A spare Hue bulb in a lamp
+  or the ceiling fixture covers it (designer's call).
+- **Night.** No automatic lights other than the red nightlight. The sensor's own
+  status LED is turned off.
+- **Air.** The CO2 reading is logged; a sustained high reading notifies the adults.
+- **Limits.** This is a convenience, not a safety monitor. It does not replace a
+  baby monitor and nothing here should be relied on to detect an emergency.
+- **Privacy.** The radar is not a camera. The child's name and this room's history
+  never appear in the repo or in pull requests.
 
 ### Media
 
@@ -223,7 +252,8 @@ docs/                     plan, inventory, design
 | 0. Foundation | Green set up, both adults have accounts, existing devices added, Apple Home working | Nothing |
 | 1. Bulb test | One 4-pack of Third Reality bulbs paired and judged in a real room | Phase 0 |
 | 2. First-floor lighting | All BR30s replaced, grouped per room, daylight following live | Phase 1 verdict |
-| 3. Presence | Both radars mounted, zoned and driving lights | Phase 2 |
+| 3. Presence | Living room radar mounted, zoned and driving lights | Phase 2 |
+| 3b. Child's room | Radar mounted, out-of-bed nightlight, then games | Phase 0 and one colour light |
 | 4. Media | Movie scene, album-art accents, Dial | Phase 2 |
 | 5. Learning loop | Weekly review producing pull requests | Phases 2–3 running for two weeks |
 | 6. Voice | Voice Preview Edition with Claude | Phase 0 |
@@ -250,7 +280,8 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
 
 ## Open questions for the owner
 
-1. Which two rooms get the radars?
+1. Sleep window times for the child's room, and whether the out-of-bed alert
+   should also make a sound.
 2. Exact count of first-floor BR30 fixtures, by room.
 3. Which Govee models are outdoors (decides local control support).
 4. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
