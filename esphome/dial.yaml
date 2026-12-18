@@ -10,7 +10,7 @@ substitutions:
   name: dial
   friendly_name: Volume Knob
   # Entity IDs. Adjust to match what the integrations create.
-  speaker: media_player.kef_lsx_ii
+  speaker: media_player.kef
   streamer: media_player.wiim_pro
   turntable_source: "Line In"
   max_volume_entity: input_number.speaker_max_volume
