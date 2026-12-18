@@ -15,10 +15,9 @@ substitutions:
   friendly_name: Volume Knob
   # Entity IDs. Adjust to match what the integrations create.
   speaker: media_player.kef
-  streamer: media_player.wiim_pro
-  turntable_source: "Line In"
-  # The speaker input the streamer is plugged into.
-  streamer_input: "optical"
+  # What is playing and where from, worked out on the hub
+  # (homeassistant/packages/now_playing.yaml).
+  now_playing: sensor.now_playing
   # Seconds after the last touch before the now-playing screen appears.
   now_playing_delay: "4s"
   max_volume_entity: input_number.speaker_max_volume
@@ -299,50 +298,33 @@ script:
             if (!id(volume_known)) return std::string("");
             return to_string(id(target_volume));
 
-  # Work out what the now-playing screen should say from the speaker and the
-  # streamer, then redraw it. Runs whenever either of them changes.
+  # Redraw the now-playing screen from the hub's now-playing record. Runs
+  # whenever that record changes.
   - id: refresh_now
     mode: restart
     then:
       - lambda: |-
-          std::string state = id(speaker_state).state;
-          std::string input = id(speaker_source).state;
-          std::string heading, title, artist;
-          // Home Assistant sends these words when an attribute has no value.
+          // Home Assistant sends these words when a value is missing.
           auto clean = [](std::string s) {
-            if (s == "None" || s == "unknown" || s == "unavailable") s = "";
+            if (s == "None" || s == "unknown" || s == "unavailable" || s == "Nothing") s = "";
             return s;
           };
-          bool active = (state == "playing" || state == "on");
-          if (input == "${streamer_input}") {
-            if (id(streamer_source).state == "${turntable_source}") {
-              // A record has no track info to show.
-              title = "Turntable";
-            } else {
-              heading = "WiiM";
-              title = clean(id(streamer_title).state);
-              artist = clean(id(streamer_artist).state);
-            }
-          } else if (input == "tv") {
-            title = "TV";
-          } else {
-            if (input == "bluetooth") heading = "Bluetooth";
-            else if (input == "usb") heading = "USB";
-            title = clean(id(media_title).state);
-            artist = clean(id(media_artist).state);
-            // Streaming with nothing playing is not worth a screen.
-            if (state != "playing") active = false;
-          }
+          std::string title = clean(id(now_title_in).state);
+          std::string artist = clean(id(now_artist_in).state);
+          std::string source = clean(id(now_source_in).state);
+          std::string playing = id(now_playing_in).state;
+          // Name the source above the title, unless the title already says it
+          // or it is ordinary streaming.
+          std::string heading = (source == "Streaming" || source == title) ? "" : source;
           if (title.empty()) {
-            // Nothing to name: show the heading large instead, or nothing.
+            // Nothing to name: show the source large instead, or nothing.
             title = heading;
             heading = "";
           }
-          if (title.empty()) active = false;
           id(now_heading) = heading;
           id(now_title) = title;
           id(now_artist) = artist;
-          id(now_active) = active;
+          id(now_active) = !title.empty() && (playing == "True" || playing == "true" || playing == "on");
       - lvgl.label.update:
           id: now_heading_label
           text: !lambda "return id(now_heading);"
@@ -560,7 +542,7 @@ binary_sensor:
       - if:
           condition:
             # A record cannot be paused, so pressing mutes instead.
-            lambda: 'return id(streamer_source).state == "${turntable_source}";'
+            lambda: 'return id(now_source_in).state == "Turntable";'
           then:
             - homeassistant.action:
                 action: media_player.volume_mute
@@ -578,50 +560,35 @@ binary_sensor:
 
 text_sensor:
   - platform: homeassistant
-    id: streamer_source
-    entity_id: ${streamer}
-    attribute: source
-    on_value:
-      - script.execute: refresh_now
-
-  - platform: homeassistant
-    id: streamer_title
-    entity_id: ${streamer}
-    attribute: media_title
-    on_value:
-      - script.execute: refresh_now
-
-  - platform: homeassistant
-    id: streamer_artist
-    entity_id: ${streamer}
-    attribute: media_artist
-    on_value:
-      - script.execute: refresh_now
-
-  - platform: homeassistant
-    id: speaker_source
-    entity_id: ${speaker}
-    attribute: source
-    on_value:
-      - script.execute: refresh_now
-
-  - platform: homeassistant
-    id: media_artist
-    entity_id: ${speaker}
-    attribute: media_artist
-    on_value:
-      - script.execute: refresh_now
-
-  - platform: homeassistant
-    id: media_title
-    entity_id: ${speaker}
-    attribute: media_title
+    id: now_title_in
+    entity_id: ${now_playing}
     on_value:
       - lvgl.label.update:
           id: title_label
           text: !lambda |-
-            if (x == "None" || x == "unknown" || x == "unavailable") return std::string("");
+            if (x == "None" || x == "unknown" || x == "unavailable" || x == "Nothing") return std::string("");
             return x;
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: now_artist_in
+    entity_id: ${now_playing}
+    attribute: artist
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: now_source_in
+    entity_id: ${now_playing}
+    attribute: source
+    on_value:
+      - script.execute: refresh_now
+
+  - platform: homeassistant
+    id: now_playing_in
+    entity_id: ${now_playing}
+    attribute: playing
+    on_value:
       - script.execute: refresh_now
 
   - platform: homeassistant
