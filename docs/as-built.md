@@ -152,6 +152,19 @@ the app away from home) was off as of 2026-12-18. It is one toggle under
 Settings → Home Assistant Cloud → Remote control, so set no other remote access
 up (no Tailscale, no port forwarding).
 
+## MCP (set up 2026-12-18)
+
+- The hub's own MCP server is on (`/api/mcp`, same sign-in as the rest of the
+  API). It offers the hub's control and configuration tools.
+- The hub is connected to the MCP servers of two add-ons, Music Assistant and
+  ESPHome Device Builder, and passes their tools through its own server.
+- Nothing uses these yet: the hub has no language-model voice agent, and no
+  Claude app is pointed at the server.
+
+The Apple TV rule in `sensor.now_playing` was checked the same day with a
+live programme playing: title and channel shown, source "Apple TV". Live TV
+gives no artwork.
+
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).
