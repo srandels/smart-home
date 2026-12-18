@@ -15,11 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: No private details in the repo
         run: scripts/check-secrets.sh --all
+      # Includes Home Assistant's own config check on the packages (needs Docker).
       - name: Tests
         run: for t in tests/test-*.sh; do echo "== $t"; bash "$t" || exit 1; done
       - name: YAML parses
         run: |
           pip install --quiet pyyaml
           python3 tests/check-yaml.py
-      - name: Home Assistant accepts the packages
-        run: scripts/ha-check-config.sh
