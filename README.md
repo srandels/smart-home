@@ -34,5 +34,5 @@ git config core.hooksPath .githooks
 It refuses a commit that contains an access token, a private network address, a
 device key, a `secrets.yaml` or `.env` file, or any word you list in
 `.git/info/private-words` (one per line: names, the network name). That list
-stays on your computer. CI runs the same check, the script tests and a YAML parse
-on every pull request.
+stays on your computer. CI runs the same check, the script tests, a YAML parse and
+Home Assistant's own configuration check on every pull request.

@@ -99,7 +99,10 @@ per-zone counts, zone corners, status LED).
   day, the next one scheduled, and the hub no longer flags a missing backup).
 - Commit check: `scripts/check-secrets.sh` runs before every commit on the
   owner's computer and in CI on every pull request.
-- CI: the `checks` workflow must pass before a pull request can merge.
+- CI: the `checks` workflow must pass before a pull request can merge. It runs
+  the commit check, the script tests, a YAML parse, and Home Assistant's own
+  configuration check on the packages (in the official image, at the hub's
+  version, failing on warnings as well as errors).
 
 ## Deploy path (live since 2026-12-18)
 
@@ -116,8 +119,8 @@ is in this repo.
 - `shell_command.config_branch` with `name: some-branch` makes the hub follow
   that branch, to try a change before merging; `name: main` goes back.
   `sensor.config_branch` shows which branch is being followed.
-- Home Assistant's check does not catch a wrong option inside one
-  integration's section, so CI and review are the guard for those.
+- The hub's own check does not catch a wrong option inside one integration's
+  section. CI's configuration check does, before the change can merge.
 
 Tested on the hub 2026-12-18: a merged change went live from the button press
 (commit sensor and automation description both updated). A deliberately
