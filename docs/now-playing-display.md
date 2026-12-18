@@ -1,6 +1,6 @@
 # Now-playing wall display
 
-Status: proposed, nothing bought. Dated 2026-12-18.
+Status: parts list settled, nothing bought. Dated 2026-12-18.
 
 A 2×2 grid of 64×64 LED matrix panels (128×128 pixels) on the wall by the
 turntable. Shows album art, title and artist from the house's now-playing
@@ -8,24 +8,34 @@ record, and a large volume number while the knob is being turned.
 
 ## Parts
 
-| Part | Qty | Why | Confirmed? |
+From Apollo's store, prices read on 2026-12-18, before shipping and tax.
+
+| Item (store name) | Qty | Each | Total |
 |---|---|---|---|
-| Apollo M-1 controller, Rev 6, with its 64×64 panel | 1 | ESP32-S3 built for these panels. ESPHome has a ready-made board setting for it. Four panels is its stated limit. | Board setting and four-panel limit confirmed. Price and exact kit contents to check on the product page. |
-| Matching 64×64 panel, same pixel pitch as the M-1's | 3 | The rest of the grid. Must be 1/32 scan ("half scan") indoor panels. | Pitch of the M-1's own panel not confirmed. Buy the extras from Apollo if offered so they match; otherwise match pitch and scan type exactly. |
-| Apollo Matrix Power Module | 3 | Apollo requires one for every panel after the first. Each panel gets its own USB-C feed. | Confirmed in Apollo's multi-panel guide. |
-| USB-C charger with four ports, each 5 V 3 A, and four USB-C cables | 1 | One feed per panel. | Sizing from Apollo's figure of about 3 A per panel at full white. |
-| Frame, backplate and diffuser | 1 | See below. | Dimensions depend on pitch. |
+| M-1 LED Matrix (controller plus one 64×64 panel) | 1 | $64.99 | $64.99 |
+| M-1 LED Matrix Panel Only (2.5 mm pitch, 160 mm square) | 3 | $36.99 | $110.97 |
+| M-1 LED Matrix Data Cable Only | 3 | $1.99 | $5.97 |
+| M-1 LED Matrix Power Module Only, no add-ons | 3 | $5.99 | $17.97 |
+| | | | **$199.90** |
 
-Not buying: the M-1 microphone add-on. The display must not be able to hear
-the room.
+Apollo also lists an "M-1 Panel Bundle For 1x4 or 2x2 Setups" at $162.85, but
+the page does not say what is in it, so it is not used here.
 
-Rough total: $120-180, to be firmed up once the prices above are checked.
+Bought elsewhere:
+
+| Item | Qty | Why |
+|---|---|---|
+| Desktop USB-C charger: four USB-C ports, each able to give 5 V 3 A at the same time, with a detachable mains lead | 1 | Lives inside the frame, so one mains lead is the only cable down the wall. |
+| USB-C to USB-C cable, 30 cm | 4 | Charger to the controller and to each power module. |
+| Frame, backplate and diffuser | 1 | See below. |
+
+Not buying: Apollo's wall plugs and 1.5 m cables (the charger replaces four of
+each), and the microphone add-on. The display must not be able to hear the room.
 
 ## Size
 
-- 2.5 mm pitch: 32 × 32 cm lit area.
-- 3 mm pitch: 38 × 38 cm.
-- 2 mm pitch: about 26 × 26 cm.
+Apollo's panels are 2.5 mm pitch and 160 mm square, so the lit area is
+32 × 32 cm.
 
 ## Wiring
 
@@ -40,11 +50,12 @@ cables stay short.
   screw to one plate so they sit flat and tight, which is what hides the seams.
 - Diffuser: 3 mm smoked or "black LED" acrylic, held 5-8 mm in front of the
   LEDs. Closer gives sharper pixels, further gives softer round dots.
-- Surround: a simple wooden frame about 40 mm deep to hide the controller,
-  power modules and cables.
+- Surround: a simple wooden frame about 50 mm deep to hide the controller,
+  power modules, charger and cables, with slots top and bottom so the charger
+  has airflow.
 - Hanging: about 1.5 kg. One picture hook or heavy-duty removable strips, so
   it leaves with the tenants.
-- Cables: four USB-C leads run down the wall in one sleeve to the charger.
+- Cables: one mains lead down the wall. Everything else is inside the frame.
 
 ## Firmware
 
@@ -72,8 +83,7 @@ cables stay short.
 
 ## Order of work
 
-1. Confirm prices, the M-1's panel pitch and whether Apollo sells matching
-   panels and how many power modules a 2×2 needs.
-2. Buy the M-1 and one extra panel. Prove 128×64 under ESPHome on the bench.
-3. Buy the other two panels and power modules. Prove 128×128 and artwork.
-4. Build the frame around the working grid.
+1. Buy the Apollo parts and the charger.
+2. Prove 128×64 with two panels under ESPHome on the bench, then 128×128 and
+   artwork with all four.
+3. Build the frame around the working grid.
