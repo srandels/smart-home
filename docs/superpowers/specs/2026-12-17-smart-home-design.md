@@ -267,9 +267,19 @@ far into a side the needle is, but groove spacing varies so the estimate is
 rough, it still needs the album from somewhere, and a camera in the living room
 is a larger privacy cost than a cable tap. It remains a possible side project.
 
-Left to the builder: what the audio input is (a USB line-in on the Green, or a
-small microcontroller with an audio converter at the shelf), which depends on
-how far the Green is from the turntable.
+**Layout.** The turntable is moving to the side of the room, 12 to 15 feet from
+the speakers and 6 to 8 feet from the router. Proposed (designer's call, owner
+leaning the same way):
+
+- The WiiM moves with the turntable, on a short analogue cable, and a long
+  optical cable carries the sound to the KEF. A long digital run does not pick
+  up hum the way a long analogue run can.
+- The Dial lives at the turntable, since that is where sleeves get tapped and
+  where volume is adjusted when a record goes on.
+- The audio tap is a small wireless board at the turntable, so no extra cable
+  crosses the room to the Green.
+- The now-playing display sits under the TV by the speakers and briefly shows
+  the volume level whenever it changes, so there is still a volume readout there.
 
 **Display.** Two candidates: a 64x64 LED pixel matrix showing album art as pixel
 art with scrolling title, or a small colour screen showing full artwork. The
@@ -371,7 +381,7 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
 2. Exact count of first-floor BR30 fixtures, by room.
 3. Which Govee models are outdoors (decides local control support).
 4. Now-playing display: LED pixel matrix or a screen, and where it sits.
-5. How far the Green is from the turntable (decides the audio input device).
+5. Does the turntable have a built-in preamp, and is the KEF's optical input free?
 6. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
    cap, no light changes)? Bedrooms are upstairs and out of scope for now; the
    "never auto-on at night" rule is recorded for when they are added.
