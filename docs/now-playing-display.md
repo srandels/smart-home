@@ -18,8 +18,14 @@ From Apollo's store, prices read on 2026-12-18, before shipping and tax.
 | M-1 LED Matrix Power Module Only, no add-ons | 3 | $5.99 | $17.97 |
 | | | | **$199.90** |
 
-Apollo also lists an "M-1 Panel Bundle For 1x4 or 2x2 Setups" at $162.85, but
-the page does not say what is in it, so it is not used here.
+Apollo also sells a "(North America) 4 Panel Full Kit" add-on at $162.85: three
+panels, stands, data cables, power modules, four USB-C cables and two dual-port
+wall chargers. Decided 2026-12-18 not to use it. The same three panels, data
+cables and power modules cost $134.91 as the individual lines above; the extra
+buys desk stands, 1.5 m cables and two wall plugs, none of which suit a framed
+wall mount fed by one mains lead.
+
+Still to pick: the exact four-port charger model.
 
 Bought elsewhere:
 
