@@ -1,0 +1,201 @@
+# Lighting: daylight following and presence for the first floor.
+#
+# Needs the Adaptive Lighting component from the hub's store, and the modes
+# package for the house mode.
+#
+# Entity IDs this package expects. Each room's bulbs are one Zigbee group,
+# created on the hub when the bulbs are paired, so a room changes as one.
+#
+#   light.living_room_ceiling             Zigbee group
+#   light.kitchen_ceiling                 Zigbee group
+#   light.office_ceiling                  Zigbee group
+#   light.downstairs_bathroom             bulb or group
+#   binary_sensor.living_room_presence    zoned radar, any zone occupied
+#   sensor.living_room_target_count       zoned radar, people tracked
+#   sensor.living_room_illuminance        zoned radar, light level in lux
+#   binary_sensor.kitchen_presence        presence radar
+#   binary_sensor.office_presence         presence radar
+#   binary_sensor.downstairs_bathroom_motion   battery motion sensor
+#
+# Numbers here (colour temperatures, brightness, delays) are starting points
+# to tune once real bulbs are in real rooms.
+
+adaptive_lighting:
+  - name: living_room
+    lights:
+      - light.living_room_ceiling
+    <<: &daylight
+      # Cool and bright at midday, warm and dimmer towards night.
+      min_color_temp: 2700
+      max_color_temp: 5000
+      min_brightness: 35
+      max_brightness: 100
+      # Night mode: whatever turns a light on gets a dim, warm path light.
+      sleep_brightness: 5
+      sleep_rgb_or_color_temp: color_temp
+      sleep_color_temp: 2200
+      sleep_transition: 2
+      # Drift slowly so changes are never noticed as changes.
+      interval: 90
+      transition: 45
+      initial_transition: 1
+      # Manual changes win: a light someone has adjusted is left alone until
+      # it is next turned off and on, which presence does when a room empties.
+      take_over_control: true
+      take_over_control_mode: pause_changed
+      detect_non_ha_changes: false
+  - name: kitchen
+    lights:
+      - light.kitchen_ceiling
+    <<: *daylight
+  - name: office
+    lights:
+      - light.office_ceiling
+    <<: *daylight
+  - name: downstairs_bathroom
+    lights:
+      - light.downstairs_bathroom
+    <<: *daylight
+
+input_number:
+  presence_dark_below:
+    name: Presence lights only below this light level
+    icon: mdi:brightness-6
+    min: 0
+    max: 500
+    step: 5
+    unit_of_measurement: lx
+    mode: box
+
+automation:
+  - id: lighting_night_profile
+    alias: "Lighting: night profile follows house mode"
+    description: >-
+      In Night mode every room uses the dim, warm sleep setting. Any other
+      mode returns to daylight following.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.house_mode
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: >-
+          switch.turn_{{ 'on' if is_state('input_select.house_mode', 'Night') else 'off' }}
+        target:
+          entity_id:
+            - switch.adaptive_lighting_living_room_sleep_mode
+            - switch.adaptive_lighting_kitchen_sleep_mode
+            - switch.adaptive_lighting_office_sleep_mode
+            - switch.adaptive_lighting_downstairs_bathroom_sleep_mode
+
+  - id: lighting_presence_on
+    alias: "Lighting: on when someone enters"
+    description: >-
+      Turns a room on when it goes from empty to occupied and is dark enough.
+      It acts only on arrival, so a light someone has turned off while still
+      in the room stays off. Brightness and colour come from daylight
+      following, including the dim night setting.
+    mode: parallel
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.living_room_presence
+        from: "off"
+        to: "on"
+        id: living_room
+      - trigger: state
+        entity_id: binary_sensor.kitchen_presence
+        from: "off"
+        to: "on"
+        id: kitchen
+      - trigger: state
+        entity_id: binary_sensor.office_presence
+        from: "off"
+        to: "on"
+        id: office
+      - trigger: state
+        entity_id: binary_sensor.downstairs_bathroom_motion
+        from: "off"
+        to: "on"
+        id: downstairs_bathroom
+    variables:
+      lights:
+        living_room: light.living_room_ceiling
+        kitchen: light.kitchen_ceiling
+        office: light.office_ceiling
+        downstairs_bathroom: light.downstairs_bathroom
+      # Only the living room radar measures light level. The kitchen is open
+      # to it and shares the reading. Other rooms fall back to the sun.
+      lux_sensors:
+        living_room: sensor.living_room_illuminance
+        kitchen: sensor.living_room_illuminance
+      light: "{{ lights[trigger.id] }}"
+      lux: "{{ states(lux_sensors.get(trigger.id, 'none')) | float(-1) }}"
+      dark_below: "{{ states('input_number.presence_dark_below') | float(60) }}"
+    conditions:
+      - condition: template
+        value_template: "{{ is_state(light, 'off') }}"
+      - condition: template
+        value_template: >-
+          {% if trigger.id == 'downstairs_bathroom' %}
+            true
+          {% elif lux >= 0 %}
+            {{ lux < dark_below }}
+          {% else %}
+            {{ state_attr('sun.sun', 'elevation') | float(0) < 6 }}
+          {% endif %}
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: "{{ light }}"
+
+  - id: lighting_presence_off
+    alias: "Lighting: fade out when a room has emptied"
+    description: >-
+      Radar rooms fade out two minutes after the last person is seen. The
+      bathroom's motion sensor cannot see someone standing still, so it waits
+      eight minutes after the last movement.
+    mode: parallel
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.living_room_presence
+        to: "off"
+        for: "00:02:00"
+        id: living_room
+      - trigger: state
+        entity_id: binary_sensor.kitchen_presence
+        to: "off"
+        for: "00:02:00"
+        id: kitchen
+      - trigger: state
+        entity_id: binary_sensor.office_presence
+        to: "off"
+        for: "00:02:00"
+        id: office
+      - trigger: state
+        entity_id: binary_sensor.downstairs_bathroom_motion
+        to: "off"
+        for: "00:08:00"
+        id: downstairs_bathroom
+    variables:
+      lights:
+        living_room: light.living_room_ceiling
+        kitchen: light.kitchen_ceiling
+        office: light.office_ceiling
+        downstairs_bathroom: light.downstairs_bathroom
+      light: "{{ lights[trigger.id] }}"
+    conditions:
+      # The zoned radar follows three people at most. While it is tracking
+      # three, a fourth may be standing unseen, so nothing it covers goes off.
+      - condition: template
+        value_template: >-
+          {{ not (trigger.id in ['living_room', 'kitchen']
+                  and states('sensor.living_room_target_count') | int(0) >= 3) }}
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: "{{ light }}"
+        data:
+          transition: 8

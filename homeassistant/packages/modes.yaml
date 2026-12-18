@@ -1,0 +1,77 @@
+# House mode: one shared answer to "what is the house doing right now".
+# Other packages read this instead of each working it out again.
+#
+# This first version follows the clock and the sun only. Away (both phones
+# gone) and Movie (Apple TV playing in the evening) are added with the
+# presence and media packages.
+
+input_select:
+  house_mode:
+    name: House mode
+    icon: mdi:home-clock
+    options:
+      - Morning
+      - Day
+      - Evening
+      - Night
+      - Away
+      - Movie
+
+input_datetime:
+  morning_starts:
+    name: Morning starts
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+  day_starts:
+    name: Day starts
+    has_date: false
+    has_time: true
+    icon: mdi:white-balance-sunny
+  night_starts:
+    name: Night starts
+    has_date: false
+    has_time: true
+    icon: mdi:weather-night
+
+automation:
+  - id: house_mode_clock
+    alias: "House mode: follow the clock and the sun"
+    description: >-
+      Morning, Day and Night start at the times set in the helpers. Evening
+      starts 45 minutes before sunset. Away and Movie are left alone: whatever
+      set them is responsible for clearing them.
+    mode: queued
+    triggers:
+      - trigger: time
+        at: input_datetime.morning_starts
+        id: Morning
+      - trigger: time
+        at: input_datetime.day_starts
+        id: Day
+      - trigger: sun
+        event: sunset
+        offset: "-00:45:00"
+        id: Evening
+      - trigger: time
+        at: input_datetime.night_starts
+        id: Night
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: input_select.house_mode
+            state:
+              - Away
+              - Movie
+      # In midsummer, sunset can come after Night has started. Night wins.
+      - condition: template
+        value_template: >-
+          {{ not (trigger.id == 'Evening'
+                  and is_state('input_select.house_mode', 'Night')) }}
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: "{{ trigger.id }}"
