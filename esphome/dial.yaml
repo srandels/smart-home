@@ -14,8 +14,11 @@ substitutions:
   streamer: media_player.wiim_pro
   turntable_source: "Line In"
   max_volume_entity: input_number.speaker_max_volume
-  # Percent per detent.
-  step: "2"
+  # A slow click moves 1%. Quick turns move further per click: clicks closer
+  # together than these gaps (milliseconds) move 2%, 3% and 4%.
+  accel_2: "90"
+  accel_3: "50"
+  accel_4: "25"
 
 esphome:
   name: ${name}
@@ -68,6 +71,21 @@ globals:
   - id: last_turn_ms
     type: uint32_t
     initial_value: "0"
+  # Direction of the previous click, so reversing never starts accelerated.
+  - id: last_dir
+    type: int
+    initial_value: "0"
+  # Last value actually sent to the speaker, and the last one it reported.
+  - id: last_sent
+    type: int
+    initial_value: "-1"
+  - id: reported_volume
+    type: int
+    initial_value: "-1"
+  # True from the first click until the knob has settled and re-synced.
+  - id: turning
+    type: bool
+    initial_value: "false"
   - id: volume_known
     type: bool
     initial_value: "false"
@@ -186,20 +204,52 @@ script:
             if (!id(volume_known)) return std::string("--");
             return to_string(id(target_volume));
 
-  # Send target_volume to the speaker. Restarting debounces a fast spin into
-  # a handful of calls instead of one per detent.
+  # Send target_volume to the speaker, at most one call every 120 ms, and
+  # keep going until the latest target has been sent. A fast spin becomes a
+  # few calls, and the final position is never dropped.
   - id: send_volume
+    mode: single
+    then:
+      - while:
+          condition:
+            lambda: "return id(target_volume) != id(last_sent);"
+          then:
+            - lambda: "id(last_sent) = id(target_volume);"
+            - homeassistant.action:
+                action: media_player.volume_set
+                data:
+                  entity_id: ${speaker}
+                data_template:
+                  volume_level: "{{ level }}"
+                variables:
+                  level: "return id(last_sent) / 100.0;"
+            - delay: 120ms
+
+  # Runs once the knob has been still for a moment. If the speaker did not
+  # end up where the knob asked, ask once more; then take whatever the
+  # speaker reports as the truth, so the two cannot stay out of step.
+  - id: settle
     mode: restart
     then:
-      - delay: 60ms
-      - homeassistant.action:
-          action: media_player.volume_set
-          data:
-            entity_id: ${speaker}
-          data_template:
-            volume_level: "{{ level }}"
-          variables:
-            level: "return id(target_volume) / 100.0;"
+      - delay: 1500ms
+      - if:
+          condition:
+            lambda: "return id(reported_volume) != id(target_volume);"
+          then:
+            - homeassistant.action:
+                action: media_player.volume_set
+                data:
+                  entity_id: ${speaker}
+                data_template:
+                  volume_level: "{{ level }}"
+                variables:
+                  level: "return id(target_volume) / 100.0;"
+            - delay: 1500ms
+      - lambda: |-
+          id(turning) = false;
+          if (id(reported_volume) >= 0) id(target_volume) = id(reported_volume);
+          id(last_sent) = id(target_volume);
+      - script.execute: draw_volume
 
   # Full brightness on any interaction, dim after a quiet spell.
   - id: idle_timer
@@ -217,17 +267,30 @@ script:
     mode: queued
     max_runs: 20
     parameters:
-      delta: int
+      dir: int
     then:
       - lambda: |-
           if (!id(volume_known)) return;
-          int v = id(target_volume) + delta;
-          if (v > id(volume_cap)) v = id(volume_cap);
+          uint32_t now = millis();
+          uint32_t gap = now - id(last_turn_ms);
+          int step = 1;
+          if (dir == id(last_dir)) {
+            if (gap < ${accel_4}) step = 4;
+            else if (gap < ${accel_3}) step = 3;
+            else if (gap < ${accel_2}) step = 2;
+          }
+          id(last_dir) = dir;
+          id(last_turn_ms) = now;
+          int v = id(target_volume) + dir * step;
+          // Turning up stops at the cap. If the speaker is already above the
+          // cap (set from elsewhere), the knob can still turn it down.
+          if (dir > 0 && v > id(volume_cap)) v = max(id(target_volume), id(volume_cap));
           if (v < 0) v = 0;
           id(target_volume) = v;
-          id(last_turn_ms) = millis();
+          id(turning) = true;
+          if (!id(send_volume).is_running()) id(send_volume).execute();
       - script.execute: draw_volume
-      - script.execute: send_volume
+      - script.execute: settle
       - script.execute: idle_timer
 
 sensor:
@@ -242,11 +305,11 @@ sensor:
     on_clockwise:
       - script.execute:
           id: turn
-          delta: ${step}
+          dir: 1
     on_anticlockwise:
       - script.execute:
           id: turn
-          delta: -${step}
+          dir: -1
 
   # Speaker volume as Home Assistant sees it, 0.0-1.0.
   - platform: homeassistant
@@ -255,10 +318,14 @@ sensor:
     attribute: volume_level
     on_value:
       - lambda: |-
-          // While the knob is being turned, the knob is the source of truth.
-          // Otherwise follow changes made from anywhere else.
-          if (id(volume_known) && millis() - id(last_turn_ms) < 1500) return;
-          id(target_volume) = (int) lroundf(x * 100.0f);
+          id(reported_volume) = (int) lroundf(x * 100.0f);
+          // While the knob is being turned, the knob is the source of truth
+          // and late reports of in-between values are only remembered. The
+          // settle script adopts the last one. Otherwise follow changes made
+          // from anywhere else straight away.
+          if (id(volume_known) && id(turning)) return;
+          id(target_volume) = id(reported_volume);
+          id(last_sent) = id(target_volume);
           id(volume_known) = true;
       - script.execute: draw_volume
 
