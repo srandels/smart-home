@@ -36,6 +36,7 @@ publish homeassistant/packages/lighting.yaml "two"
 is "a new commit is pulled"           "$(run pull | tail -1)" "UPDATED"
 is "hub moved to the new commit"      "$(hub_head)" "$(origin_head)"
 is "changed lists the files"          "$(run changed)" "homeassistant/packages/lighting.yaml"
+run confirm >/dev/null
 
 good="$(origin_head)"
 publish homeassistant/packages/a.yaml "broken: ["
@@ -48,6 +49,38 @@ is "hub stays on the good commit"     "$(hub_head)" "$good"
 publish homeassistant/packages/a.yaml "fixed"
 is "a fix on top is pulled"           "$(run pull | tail -1)" "UPDATED"
 is "hub is at the fix"                "$(hub_head)" "$(origin_head)"
+
+# Until a pull is confirmed it stays pending, so an interrupted run is re-checked.
+is "an unconfirmed pull is offered again" "$(run pull | tail -1)" "UPDATED"
+is "confirm reports it"               "$(run confirm | tail -1)" "CONFIRMED"
+is "after confirm nothing is pending" "$(run pull | tail -1)" "UP_TO_DATE"
+
+# Two pulls with no check in between: rollback must reach the last confirmed commit.
+confirmed="$(hub_head)"
+publish homeassistant/packages/b.yaml "unchecked"
+run pull >/dev/null
+publish homeassistant/packages/b.yaml "broken: ["
+run pull >/dev/null
+run rollback >/dev/null
+is "rollback skips an unchecked commit" "$(hub_head)" "$confirmed"
+publish homeassistant/packages/b.yaml "fixed"
+run pull >/dev/null; run confirm >/dev/null
+
+# History rewritten on GitHub: the hub follows it instead of getting stuck.
+git -C "$AUTHOR" reset -q --hard HEAD~1
+printf 'rewritten\n' > "$AUTHOR/homeassistant/packages/b.yaml"
+git -C "$AUTHOR" add -A; git -C "$AUTHOR" commit -qm rewritten; git -C "$AUTHOR" push -q --force origin main
+is "a rewritten history is followed"  "$(run pull | tail -1)" "UPDATED"
+is "hub is at the rewritten commit"   "$(hub_head)" "$(origin_head)"
+run confirm >/dev/null
+
+# A stray edit on the hub's copy does not block updates.
+echo "stray" >> "$HUB/repo/homeassistant/packages/a.yaml"
+publish homeassistant/packages/a.yaml "newer"
+is "a stray local edit is overwritten" "$(run pull | tail -1)" "UPDATED"
+is "hub is at the new commit"         "$(hub_head)" "$(origin_head)"
+is "and the tree is clean"            "$(git -C "$HUB/repo" status --porcelain)" ""
+run confirm >/dev/null
 
 # A rollback with nothing recorded must not move anything.
 rm -f "$HUB/.repo_prev"
