@@ -356,7 +356,9 @@ does not affect anything else.
    - lights left on in empty rooms, and rooms where presence delays feel wrong.
 3. Claude writes a short report and opens pull requests against this repo, one per
    proposed change, each explaining the evidence.
-4. The owner merges or closes each one. Merged changes deploy to the Green.
+4. Each one is merged or closed. Since 2026-12-18 the owner lets Claude merge its
+   own pull requests (auto-merge once checks pass); the owner can still close or
+   revert any of them. Merged changes deploy to the Green.
 5. Closed proposals are recorded so the same idea is not suggested again.
 
 Usage reports contain presence patterns, so they stay on the owner's machine and

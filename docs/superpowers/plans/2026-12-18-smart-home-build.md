@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Public repo: no secrets, street address, coordinates, residents' names, network details, device serials (including serial fragments in entity IDs), or usage and presence history. Children are "the toddler" and "the infant".
-- An automation written by an agent goes live only when the owner merges its pull request.
+- An automation written by an agent goes live only through a merged pull request. Since 2026-12-18 the owner lets the agent merge its own pull requests, with auto-merge once checks pass; the owner can still close or revert any of them.
 - Renting: everything plugs in or screws in. No switch or wiring changes.
 - Either adult must be able to do every everyday thing from Apple Home or Siri.
 - Lights must keep working with the internet down. Nothing in lighting or presence may depend on a cloud service.
@@ -119,7 +119,7 @@ Hub setup, Zigbee network, floors and rooms, speakers, printer, voice satellite,
 **Files:** `homeassistant/packages/modes.yaml`, `lighting.yaml` (PR #3).
 
 - [ ] **Step 1:** Install Adaptive Lighting from the hub store; restart.
-- [ ] **Step 2:** Merge PR #3 (owner) and deploy. Set the three mode times and `input_number.presence_dark_below` (start at 60 lx). Restart once for the `adaptive_lighting:` section.
+- [ ] **Step 2:** PR #3 is merged; deploy it. Set the three mode times and `input_number.presence_dark_below` (start at 60 lx). Restart once for the `adaptive_lighting:` section.
 - [ ] **Step 3:** Test: four `switch.adaptive_lighting_<room>` entities exist. With a room on, `adaptive_lighting.apply` moves it to the expected colour temperature for the sun's position.
 - [ ] **Step 4:** Test manual-wins: set the living room to 30% from Apple Home; over the next 5 minutes it does not drift back. Turn it off and on; it returns to the daylight setting.
 - [ ] **Step 5 (Review Focus 5):** Unplug the router's fibre connection for 10 minutes in the evening. Confirm a mode change and a light adaptation still happen.
