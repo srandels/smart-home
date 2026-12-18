@@ -101,43 +101,36 @@ per-zone counts, zone corners, status LED).
   owner's computer and in CI on every pull request.
 - CI: the `checks` workflow must pass before a pull request can merge.
 
-## Deploy path (built, not yet switched on)
+## Deploy path (live since 2026-12-18)
 
-`homeassistant/packages/deploy.yaml` and `homeassistant/deploy.sh` are in the
-repo and tested off the hub. Nothing on the hub uses them until the one-time
-setup below is done.
+The hub keeps a copy of this repo at `/config/repo` and loads
+`homeassistant/packages` straight from it. `configuration.yaml` holds only the
+packages line and the one-off `config_bootstrap` clone command; everything else
+is in this repo.
 
-One-time setup on the hub (owner):
+- `sensor.config_commit` shows the commit the hub is running.
+- `input_button.deploy_config` deploys on demand; the hub also checks every
+  15 minutes.
+- A change that fails the configuration check, or fails to reload, is rolled
+  back to the last version that worked, and a notification is sent.
+- `shell_command.config_branch` with `name: some-branch` makes the hub follow
+  that branch, to try a change before merging; `name: main` goes back.
+  `sensor.config_branch` shows which branch is being followed.
+- Home Assistant's check does not catch a wrong option inside one
+  integration's section, so CI and review are the guard for those.
 
-1. Install the "File editor" add-on (Settings, Add-ons).
-2. Add this to `configuration.yaml`, then restart Home Assistant:
+Tested on the hub 2026-12-18: a merged change went live from the button press
+(commit sensor and automation description both updated).
 
-   ```yaml
-   homeassistant:
-     packages: !include_dir_named repo/homeassistant/packages
-
-   shell_command:
-     config_bootstrap: git clone --branch main https://github.com/srandels/smart-home.git /config/repo
-   ```
-
-After that the agent runs `shell_command.config_bootstrap` once, installs
-Adaptive Lighting from the store (the lighting package needs it), removes the
-hand-made volume ceiling helper so the package's one takes over, restarts, and
-runs the two deploy tests from the build plan.
-
-Once live: `sensor.config_commit` shows the commit the hub is running,
-`input_button.deploy_config` deploys on demand, and the hub also checks every
-15 minutes. A change that fails the configuration check, or fails to reload, is
-rolled back to the last version that worked. Home Assistant's check does not
-catch a wrong option inside one integration's section, so CI and review are
-the guard for those.
+Set on the hub the same day: mode times Morning 06:30, Day 09:00, Night 22:00;
+dark threshold 60 lx; Adaptive Lighting installed from the store; the volume
+ceiling helper now comes from the audio package (65).
 
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).
 - Hatch sign-in.
 - Google Nest linking for the doorbell (Google Cloud and Device Access setup).
-- Deploy path: the one-time `configuration.yaml` edit above.
 - A separate, non-owner hub account for the agent, replacing the admin token.
 - Confirm the backup encryption key is saved somewhere outside the house.
 

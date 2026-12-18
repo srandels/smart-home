@@ -23,6 +23,9 @@ shell_command:
   config_confirm: sh /config/repo/homeassistant/deploy.sh confirm
   config_rollback: sh /config/repo/homeassistant/deploy.sh rollback
   config_changed: sh /config/repo/homeassistant/deploy.sh changed
+  # Follow another branch to try a change before merging: call with
+  # name: some-branch, then press Deploy config. name: main goes back.
+  config_branch: sh /config/repo/homeassistant/deploy.sh branch {{ name }}
 
 command_line:
   - sensor:
@@ -30,6 +33,12 @@ command_line:
       unique_id: config_commit
       icon: mdi:source-commit
       command: sh /config/repo/homeassistant/deploy.sh commit
+      scan_interval: 300
+  - sensor:
+      name: Config branch
+      unique_id: config_branch
+      icon: mdi:source-branch
+      command: sh /config/repo/homeassistant/deploy.sh branch
       scan_interval: 300
 
 input_button:
@@ -87,7 +96,9 @@ script:
       - action: homeassistant.update_entity
         continue_on_error: true
         target:
-          entity_id: sensor.config_commit
+          entity_id:
+            - sensor.config_commit
+            - sensor.config_branch
       - variables:
           title: >-
             {{ 'Config update rejected' if rollback.returncode == 0

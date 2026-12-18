@@ -82,6 +82,25 @@ is "hub is at the new commit"         "$(hub_head)" "$(origin_head)"
 is "and the tree is clean"            "$(git -C "$HUB/repo" status --porcelain)" ""
 run confirm >/dev/null
 
+# Following a test branch: a bad change can be tried on the hub without touching main.
+main_head="$(hub_head)"
+git -C "$AUTHOR" checkout -q -b trial
+printf 'broken: [\n' > "$AUTHOR/homeassistant/packages/a.yaml"
+git -C "$AUTHOR" add -A; git -C "$AUTHOR" commit -qm trial; git -C "$AUTHOR" push -q origin trial
+trial_head="$(git -C "$AUTHOR" rev-parse --short HEAD)"
+git -C "$AUTHOR" checkout -q main
+is "branch switches to a test branch" "$(run branch trial | tail -1)" "BRANCH trial"
+is "branch with no name prints it"    "$(run branch)" "trial"
+is "the test branch is pulled"        "$(run pull | tail -1)" "UPDATED"
+is "hub is at the test branch"        "$(hub_head)" "$trial_head"
+run rollback >/dev/null
+is "rollback returns to main's commit" "$(hub_head)" "$main_head"
+is "the rejected commit is skipped"   "$(run pull | tail -1)" "SKIPPED_BAD"
+is "branch main switches back"        "$(run branch main | tail -1)" "BRANCH main"
+is "main is up to date again"         "$(run pull | tail -1)" "UP_TO_DATE"
+run branch 'bad name; rm -rf x' >/dev/null; is "an unsafe branch name is refused" "$?" "2"
+is "and the branch is unchanged"      "$(run branch)" "main"
+
 # A rollback with nothing recorded must not move anything.
 rm -f "$HUB/.repo_prev"
 before="$(hub_head)"
