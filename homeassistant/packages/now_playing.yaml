@@ -1,0 +1,66 @@
+# Now playing: one record of what the living room speakers are playing and
+# where it comes from. The volume knob and the wall display read this instead
+# of each working it out.
+#
+#   state        the title, or "Nothing"
+#   source       Streaming, WiiM, Apple TV, Turntable or TV ("" when off)
+#   artist, album, artwork_url
+#   playing      true while sound should be coming out
+#
+# How the source is decided, in order:
+#   1. Speakers off or offline: nothing.
+#   2. Speakers on their optical input and the streamer on Line In: the
+#      turntable. A record has no track info, so the title is "Vinyl" until
+#      record tags name it.
+#   3. Speakers on optical otherwise: whatever the streamer is playing.
+#   4. Speakers on their TV input: the Apple TV's programme if it reports one,
+#      otherwise just "TV".
+#   5. Anything else (Wi-Fi, Bluetooth, USB): the speakers' own track.
+#
+# Expected entity IDs: media_player.kef, media_player.wiim_pro,
+# media_player.apple_tv (not paired yet; rule 4 falls back to "TV" until it is).
+
+template:
+  - sensor:
+      - name: Now playing
+        unique_id: now_playing
+        icon: mdi:music-circle
+        variables:
+          kef_state: "{{ states('media_player.kef') }}"
+          kef_input: "{{ state_attr('media_player.kef', 'source') or '' }}"
+          wiim_state: "{{ states('media_player.wiim_pro') }}"
+          wiim_input: "{{ state_attr('media_player.wiim_pro', 'source') or '' }}"
+          tv_state: "{{ states('media_player.apple_tv') }}"
+          tv_title: "{{ state_attr('media_player.apple_tv', 'media_title') or '' }}"
+          source: >-
+            {% if kef_state not in ['on', 'playing', 'paused', 'idle'] %}
+            {% elif kef_input == 'optical' and wiim_input == 'Line In' %}Turntable
+            {% elif kef_input == 'optical' %}WiiM
+            {% elif kef_input == 'tv' and tv_state in ['playing', 'paused'] and tv_title %}Apple TV
+            {% elif kef_input == 'tv' %}TV
+            {% else %}Streaming
+            {% endif %}
+          # The player whose track details describe what is heard.
+          player: >-
+            {{ {'WiiM': 'media_player.wiim_pro',
+                'Apple TV': 'media_player.apple_tv',
+                'Streaming': 'media_player.kef'}.get(source, '') }}
+          title: >-
+            {% if source == 'Turntable' %}Vinyl
+            {% elif source == 'TV' %}TV
+            {% elif player %}{{ state_attr(player, 'media_title') or '' }}
+            {% endif %}
+        state: "{{ (title | trim)[:250] or 'Nothing' }}"
+        attributes:
+          source: "{{ source | trim }}"
+          artist: "{{ (state_attr(player, 'media_artist') or '') if player else '' }}"
+          album: "{{ (state_attr(player, 'media_album_name') or '') if player else '' }}"
+          artwork_url: "{{ (state_attr(player, 'entity_picture') or '') if player else '' }}"
+          playing: >-
+            {% set s = source | trim %}
+            {% if s in ['Turntable', 'TV'] %}{{ kef_state in ['on', 'playing'] }}
+            {% elif s == 'Apple TV' %}{{ tv_state == 'playing' }}
+            {% elif s == 'WiiM' %}{{ wiim_state == 'playing' }}
+            {% elif s == 'Streaming' %}{{ kef_state == 'playing' }}
+            {% else %}{{ false }}
+            {% endif %}
