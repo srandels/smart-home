@@ -60,7 +60,7 @@ These make the project a failure even if it technically works:
 See [inventory](../../inventory.md). In short: Green, ZBT-2, Voice Preview Edition,
 two MTR-1 radar multisensors with CO2, one PLT-1 plant sensor with temperature probe,
 an M5Stack Dial, a few spare Hue bulbs, Govee outdoor lights, smart plugs, Apple TVs,
-KEF LSX II speakers, a WiiM Pro with turntable, and a Nest doorbell.
+KEF LSX II LT speakers, a WiiM Pro with turntable, and a Nest doorbell.
 
 ## Approaches considered
 
@@ -290,17 +290,25 @@ far into a side the needle is, but groove spacing varies so the estimate is
 rough, it still needs the album from somewhere, and a camera in the living room
 is a larger privacy cost than a cable tap. It remains a possible side project.
 
-**Layout.** The turntable is moving to the side of the room, 12 to 15 feet from
-the speakers and 6 to 8 feet from the router. Proposed (designer's call, owner
-leaning the same way):
+**Layout and signal path.** The turntable is moving to the side of the room, 12
+to 15 feet from the speakers. The speakers are the KEF LSX II LT, which has HDMI,
+optical and USB-C inputs but no analogue input, and accepts AirPlay 2, Google
+Cast and UPnP over the network.
 
-- The WiiM moves with the turntable, on a short analogue cable, and a long
-  optical cable carries the sound to the KEF. A long digital run does not pick
-  up hum the way a long analogue run can.
+Chosen direction (designer's call, pending a listening test): replace the long
+cable with an Apollo CAST PRO-1 at the turntable.
+
+- Preamp line-out goes into the CAST PRO-1's line input. It appears in Music
+  Assistant as a source, and Music Assistant plays it to the KEF over the
+  network. No cable crosses the room.
+- Sound starts a moment after the needle drops. That is acceptable for records.
+- The CAST PRO-1 runs open ESPHome firmware. To be confirmed on the device:
+  whether it can also report signal level, which would let it do needle-drop and
+  track-gap detection and remove the need for a separate cable-tap board.
+- Fallback, and the arrangement until the above is proven: the current chain
+  (preamp to WiiM line-in, optical to the KEF) with a longer optical cable.
 - The Dial lives at the turntable, since that is where sleeves get tapped and
   where volume is adjusted when a record goes on.
-- The audio tap is a small wireless board at the turntable, so no extra cable
-  crosses the room to the Green.
 - The now-playing display sits under the TV by the speakers and briefly shows
   the volume level whenever it changes, so there is still a volume readout there.
 

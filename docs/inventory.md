@@ -21,8 +21,9 @@
 | Govee outdoor lights | Govee local (LAN control) | Model numbers to confirm |
 | Smart plugs | Per brand | Brands to confirm |
 | Apple TVs | Apple TV integration | Also the Apple Home hubs |
-| KEF LSX II | Kef Connector (HACS) | Also AirPlay 2 |
-| WiiM Pro + turntable | WiiM integration | |
+| KEF LSX II LT | Kef Connector (HACS), LT support to confirm | HDMI, optical, USB-C in. No analogue in. AirPlay 2, Google Cast, UPnP |
+| WiiM Pro | WiiM integration | Currently carries the turntable to the KEF over optical |
+| U-Turn Orbit turntable + external phono preamp | None directly | Line-level RCA out |
 | Nest doorbell | Google Nest | Wired or battery still unknown |
 
 ## Ordered, not yet delivered
@@ -37,3 +38,5 @@
 |---|---|---|
 | Apollo MSR-2 presence radar (base, outlet mount and US plug) | 2 | Kitchen and office |
 | Zigbee battery motion sensor | 2 | First-floor bathroom and primary walk-in closet |
+| Apollo CAST PRO-1 | 1 | Turntable line-in to Music Assistant, then to the KEF over the network |
+| RCA to 3.5 mm stereo cable | 1 | Preamp to CAST PRO-1 |
