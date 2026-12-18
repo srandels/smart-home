@@ -1,0 +1,229 @@
+# Deploy path: the hub keeps a copy of this repo at /config/repo and loads the
+# packages in this folder straight from it.
+#
+# Every 15 minutes, and when the "Deploy config" button is pressed, the hub
+# fetches main. If something new arrived it checks the whole configuration.
+# A config that passes is reloaded and then confirmed. A config that fails the
+# check, or fails to reload, is rolled back to the last confirmed commit, is
+# not fetched again, and the owner is told. A pull stays "pending" until it is
+# confirmed, so a run cut short by a restart is checked again next time.
+#
+# Reloading restarts any script whose definition changed, including these. A
+# deploy that changes this file is therefore cut short after the reload and
+# finishes on the next run, which finds it still pending.
+#
+# Known limit: Home Assistant's check catches broken YAML and core errors, but
+# only warns about a wrong option inside one integration's section. CI and
+# review are the guard for those.
+#
+# One-time setup on the hub is in docs/as-built.md.
+
+shell_command:
+  config_pull: sh /config/repo/homeassistant/deploy.sh pull
+  config_confirm: sh /config/repo/homeassistant/deploy.sh confirm
+  config_rollback: sh /config/repo/homeassistant/deploy.sh rollback
+  config_changed: sh /config/repo/homeassistant/deploy.sh changed
+
+command_line:
+  - sensor:
+      name: Config commit
+      unique_id: config_commit
+      icon: mdi:source-commit
+      command: sh /config/repo/homeassistant/deploy.sh commit
+      scan_interval: 300
+
+input_button:
+  deploy_config:
+    name: Deploy config
+    icon: mdi:source-pull
+
+input_boolean:
+  # Each is set by its script only when that step succeeds.
+  config_check_passed:
+    name: Config check passed
+    icon: mdi:check-decagram
+  config_reload_passed:
+    name: Config reload passed
+    icon: mdi:check-decagram
+
+script:
+  # The check raises an error on a bad config, which stops this script before
+  # the flag is set. The flag is how deploy_config learns the result.
+  config_check:
+    alias: Check config
+    mode: single
+    sequence:
+      - action: homeassistant.check_config
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.config_check_passed
+
+  config_reload:
+    alias: Reload config
+    mode: single
+    sequence:
+      - action: homeassistant.reload_all
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.config_reload_passed
+
+  # Go back to the last confirmed commit and tell the owner what happened.
+  # Field "stage" is "check" or "reload".
+  config_reject:
+    alias: Reject config update
+    mode: single
+    fields:
+      stage:
+        description: Where the update failed, check or reload.
+    sequence:
+      - action: shell_command.config_rollback
+        response_variable: rollback
+      - if:
+          - condition: template
+            value_template: "{{ stage == 'reload' }}"
+        then:
+          - action: homeassistant.reload_all
+            continue_on_error: true
+      - action: homeassistant.update_entity
+        continue_on_error: true
+        target:
+          entity_id: sensor.config_commit
+      - variables:
+          title: >-
+            {{ 'Config update rejected' if rollback.returncode == 0
+               else 'Config update failed and could not be undone' }}
+          message: >-
+            {% if rollback.returncode == 0 %}
+            The latest change in the smart-home repo failed at the {{ stage }}
+            step, so the hub went back to the last version that worked. The
+            rejected change will not be tried again; a fix on top of it will be.
+            {% else %}
+            The latest change in the smart-home repo failed at the {{ stage }}
+            step, and going back to the previous version also failed. The hub
+            may be running a mix of old and new config. Please look at it.
+            {% endif %}
+      - action: persistent_notification.create
+        data:
+          notification_id: deploy_config
+          title: "{{ title }}"
+          message: "{{ message }}"
+      - action: notify.notify
+        continue_on_error: true
+        data:
+          title: "Smart home: {{ title }}"
+          message: "{{ message }}"
+
+  deploy_config:
+    alias: Deploy config
+    mode: single
+    sequence:
+      - action: shell_command.config_pull
+        response_variable: pull
+      - variables:
+          outcome: "{{ (pull.stdout | default('', true)).strip().split('\n') | last }}"
+      - if:
+          - condition: template
+            value_template: "{{ pull.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: deploy_config_fetch
+              title: Config update could not be fetched
+              message: >-
+                The hub could not get the latest config from GitHub. It is
+                still running what it had. It will try again in 15 minutes.
+          - stop: Fetch failed
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: deploy_config_fetch
+      - if:
+          - condition: template
+            value_template: "{{ outcome not in ['UPDATED', 'CLONED'] }}"
+        then:
+          - stop: Nothing new
+
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.config_check_passed
+            - input_boolean.config_reload_passed
+      - action: script.config_check
+        continue_on_error: true
+      - if:
+          - condition: state
+            entity_id: input_boolean.config_check_passed
+            state: "off"
+        then:
+          - action: script.config_reject
+            data:
+              stage: check
+          - stop: Check failed
+
+      - action: shell_command.config_changed
+        response_variable: changed
+      - action: script.config_reload
+        continue_on_error: true
+      - action: homeassistant.update_entity
+        continue_on_error: true
+        target:
+          entity_id: sensor.config_commit
+      # The reload must have finished, and this package must still be alive.
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state('input_boolean.config_reload_passed', 'off')
+                 or states.sensor.config_commit is none
+                 or states.input_button.deploy_config is none }}
+        then:
+          - action: script.config_reject
+            data:
+              stage: reload
+          - stop: Reload failed
+
+      - action: shell_command.config_confirm
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: deploy_config
+      # Daylight-following settings are read only at start-up.
+      - if:
+          - condition: template
+            value_template: "{{ 'packages/lighting.yaml' in (changed.stdout | default('', true)) }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: deploy_config_restart
+              title: Restart needed for lighting changes
+              message: >-
+                The lighting package changed. Automations are already live, but
+                daylight-following settings only take effect after Home
+                Assistant restarts (Settings, System, Restart).
+
+automation:
+  - id: deploy_config_schedule
+    alias: Deploy config on a schedule or button press
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: state
+        entity_id: input_button.deploy_config
+    actions:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ states.script.deploy_config is not none }}"
+            sequence:
+              - action: script.deploy_config
+        # A change that broke this package's own scripts: undo it directly.
+        default:
+          - action: shell_command.config_rollback
+          - action: homeassistant.reload_all
+            continue_on_error: true
+          - action: persistent_notification.create
+            data:
+              notification_id: deploy_config
+              title: Config update broke the deploy scripts
+              message: >-
+                The latest change in the smart-home repo stopped the deploy
+                scripts from loading, so the hub tried to go back to the last
+                version that worked. Please check that it did.

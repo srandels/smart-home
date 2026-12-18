@@ -61,12 +61,12 @@ Hub setup, Zigbee network, floors and rooms, speakers, printer, voice satellite,
 
 **Files:** Create `scripts/check-secrets.sh`, `.githooks/pre-commit`. Modify `README.md`, `docs/as-built.md`.
 
-- [ ] **Step 1 (owner):** In Settings → System → Backups, turn on automatic daily backups to Home Assistant Link storage and save the encryption key somewhere outside the house.
-- [ ] **Step 2:** Verify: `backup/info` over the websocket lists a backup dated today and the `no_current_backup` issue is gone.
-- [ ] **Step 3:** Write `scripts/check-secrets.sh`: exits non-zero if staged changes contain a long-lived token shape (`eyJ` followed by 100+ base64 characters), a private IPv4 address, a 32-byte base64 key outside `secrets.example.yaml`, or a filename `secrets.yaml` or `.env`. `.githooks/pre-commit` calls it; `git config core.hooksPath .githooks`.
-- [ ] **Step 4:** Test: stage a scratch file containing a private network address and confirm the commit is refused; unstage it and confirm a clean commit passes.
+- [x] **Step 1 (owner):** In Settings → System → Backups, turn on automatic daily backups to Home Assistant Link storage and save the encryption key somewhere outside the house.
+- [x] **Step 2:** Verify: `backup/info` over the websocket lists a backup dated today and the `no_current_backup` issue is gone.
+- [x] **Step 3:** Write `scripts/check-secrets.sh`: exits non-zero if staged changes contain a long-lived token shape (`eyJ` followed by 100+ base64 characters), a private IPv4 address, a 32-byte base64 key outside `secrets.example.yaml`, or a filename `secrets.yaml` or `.env`. `.githooks/pre-commit` calls it; `git config core.hooksPath .githooks`.
+- [x] **Step 4:** Test: stage a scratch file containing a private network address and confirm the commit is refused; unstage it and confirm a clean commit passes.
 - [ ] **Step 5 (owner):** Create a second hub user for the agent that is not an owner account, issue its token, replace `HA_TOKEN` in `.env`, and delete the original admin token. Verify: the old token returns 401.
-- [ ] **Step 6:** Commit.
+- [x] **Step 6:** Commit.
 
 ### Task 2: Deploy path from this repo to the hub
 
@@ -77,8 +77,10 @@ Hub setup, Zigbee network, floors and rooms, speakers, printer, voice satellite,
 **Interfaces — Produces:** `script.deploy_config` (pull, validate, reload or roll back); `sensor.config_commit` (short commit hash now live); packages directory `/config/repo/homeassistant/packages`.
 
 - [ ] **Step 1 (owner, once):** Install the "File editor" add-on. In `configuration.yaml` add `homeassistant: packages: !include_dir_named repo/homeassistant/packages`. This is the only hand edit on the hub.
-- [ ] **Step 2:** `deploy.yaml` defines `shell_command.config_pull` (`git clone` on first run, otherwise `git -C /config/repo pull --ff-only`), `shell_command.config_rollback` (`git -C /config/repo reset --hard ORIG_HEAD`), a `command_line` sensor `sensor.config_commit`, and `script.deploy_config`: pull → `homeassistant.check_config` → if a `homeassistant.check_config` persistent notification appeared, roll back and notify the owner's phone; otherwise `homeassistant.reload_all`.
-- [ ] **Step 3:** An automation runs `script.deploy_config` every 15 minutes and from a dashboard button. A change to an `adaptive_lighting:` section needs a restart, which the script announces rather than performs.
+- [x] **Step 2:** `deploy.yaml` defines `shell_command.config_pull` (`git clone` on first run, otherwise `git -C /config/repo pull --ff-only`), `shell_command.config_rollback` (`git -C /config/repo reset --hard ORIG_HEAD`), a `command_line` sensor `sensor.config_commit`, and `script.deploy_config`: pull → `homeassistant.check_config` → if a `homeassistant.check_config` persistent notification appeared, roll back and notify the owner's phone; otherwise `homeassistant.reload_all`.
+- [x] **Step 3:** An automation runs `script.deploy_config` every 15 minutes and from a dashboard button. A change to an `adaptive_lighting:` section needs a restart, which the script announces rather than performs.
+Changes made while building (2026-12-18): the pull and rollback logic lives in `homeassistant/deploy.sh` so it can be tested off the hub; rollback returns to the last confirmed commit rather than `ORIG_HEAD`, which goes stale when a pull finds nothing; a pull stays pending until the reload succeeds and is confirmed, so an interrupted run is checked again; a failed reload is rolled back as well as a failed check; pull uses a hard reset so rewritten history or a stray edit on the hub cannot block it; a rejected commit is remembered and not pulled again; the check result is read from `input_boolean.config_check_passed`, because `homeassistant.check_config` raises an error on a bad config; the first clone is a `config_bootstrap` shell command in `configuration.yaml`, since the package cannot load before the repo exists. CI (`checks`) was added with Task 1 and is required on `main`. Known limit: `homeassistant.check_config` only warns about a wrong option inside one integration's section, so those are not rolled back automatically; running Home Assistant's own config check in CI would close this and is not built yet.
+
 - [ ] **Step 4:** Test the happy path: merge a pull request that changes an automation's description, press the button, confirm `sensor.config_commit` matches `git rev-parse --short origin/main` and the description changed on the hub.
 - [ ] **Step 5 (Review Focus 4):** Test the failure path: on a throwaway branch pulled manually into `/config/repo`, break a package's YAML, run the script, confirm the hub still runs the previous automations, `sensor.config_commit` shows the previous hash, and a notification arrived.
 - [ ] **Step 6:** Commit. Remove `homeassistant/packages/audio.yaml`'s duplicate helper from the hub UI so the package version owns it; re-set the ceiling to 65.
