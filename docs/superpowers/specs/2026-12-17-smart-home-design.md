@@ -50,10 +50,11 @@ These make the project a failure even if it technically works:
 - Wall switches stay on. The owner has said switches are not a concern, so no
   switch guards or remotes are planned. A bulb that has been switched off simply
   rejoins when power returns.
-- Home Assistant Link is the paid cloud subscription. It is used only for remote
-  access and for agent sign-in from outside the house. Nothing in the lighting,
-  presence or media paths depends on it, and the weekly job reaches the Green
-  over the local network.
+- Home Assistant Link is the paid cloud subscription. It is used for remote
+  access, for agent sign-in from outside the house, and for speech recognition
+  and speech output on the voice satellite, which the Green is too slow to do
+  well locally. Nothing in the lighting, presence or media paths depends on it,
+  and the weekly job reaches the Green over the local network.
 
 ## Hardware on hand
 
@@ -242,8 +243,10 @@ The M5Stack Dial, mounted and USB-powered, is the KEF volume knob and display.
 - Turning changes KEF volume. The screen shows the level as a large number and a
   ring. Pressing toggles play and pause (mute when the turntable is the source).
 - When idle the screen dims and shows the current track and source.
-- Volume is capped at a maximum set in Home Assistant, because the knob is at
-  toddler height.
+- Volume is capped because the knob is at toddler height. The KEF has its own
+  maximum-volume setting, exposed by the KEF integration; set the cap there so
+  it also limits the remote and the KEF app. The cap in Home Assistant stays as
+  a second limit on the knob alone.
 - It runs ESPHome and talks to the speakers through Home Assistant rather than
   to the speakers directly (designer's call). That costs a few milliseconds but
   means the cap, the track info and every later feature come from one place. It

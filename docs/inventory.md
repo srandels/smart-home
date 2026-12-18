@@ -21,9 +21,12 @@
 | Govee outdoor lights | Govee local (LAN control) | Model numbers to confirm |
 | Smart plugs | Per brand | Brands to confirm |
 | Apple TVs | Apple TV integration | Also the Apple Home hubs |
-| KEF LSX II LT | Kef Connector (HACS), LT support to confirm | HDMI, optical, USB-C in. No analogue in. AirPlay 2, Google Cast, UPnP |
+| KEF LSX II LT | KEF Connector (store), working | HDMI, optical, USB-C in. No analogue in. AirPlay 2, Google Cast, UPnP |
 | WiiM Pro | WiiM integration | Currently carries the turntable to the KEF over optical |
 | U-Turn Orbit turntable + external phono preamp | None directly | Line-level RCA out |
+| HP ENVY 6000 printer | IPP | Status and ink levels; printing stays on AirPrint from each device |
+| Hatch Rest Mini sound machine | Hatch (store), cloud | Needs the Hatch account sign-in |
+| Nanit baby monitor | None | Not integrating |
 | Google Nest Doorbell (wired, 3rd generation) | Google Nest, support for this model to confirm | Needs a 16-24 VAC, 10-40 VA transformer and a wired chime |
 
 ## Ordered, not yet delivered
