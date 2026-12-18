@@ -6,6 +6,7 @@ to presence, reacts to media, and proposes its own improvements for a human to a
 - [Design](docs/superpowers/specs/2026-12-17-smart-home-design.md)
 - [Inventory](docs/inventory.md)
 - [As built](docs/as-built.md)
+- [Build plan](docs/superpowers/plans/2026-12-18-smart-home-build.md)
 
 ## Layout
 
