@@ -31,12 +31,12 @@
 | Item | Qty | Notes |
 |---|---|---|
 | Third Reality BR30 Zigbee colour bulb | 20 | Confirm the box says Zigbee before opening more than one pack |
+| Apollo MSR-2 presence radar (base) with outlet mount and US plug | 2 | Kitchen and office |
+| Apollo CAST PRO-1, with USB-C cable and charger | 1 | Turntable line-in to Music Assistant, then to the KEF over the network |
+| Third Reality Zigbee motion sensor (battery) | 4 | First-floor bathroom and primary walk-in closet; two spare |
 
 ## To buy
 
 | Item | Qty | Notes |
 |---|---|---|
-| Apollo MSR-2 presence radar (base, outlet mount and US plug) | 2 | Kitchen and office |
-| Zigbee battery motion sensor | 2 | First-floor bathroom and primary walk-in closet |
-| Apollo CAST PRO-1 | 1 | Turntable line-in to Music Assistant, then to the KEF over the network |
 | RCA to 3.5 mm stereo cable | 1 | Preamp to CAST PRO-1 |
