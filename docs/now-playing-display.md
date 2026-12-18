@@ -36,7 +36,22 @@ Bought elsewhere:
 | Frame, backplate and diffuser | 1 | See below. |
 
 Not buying: Apollo's wall plugs and 1.5 m cables (the charger replaces four of
-each), and the microphone add-on. The display must not be able to hear the room.
+each).
+
+### Microphone add-on
+
+The owner is adding Apollo's microphone add-on to the order (decided
+2026-12-18). It may go unused. If it is used, these rules hold:
+
+- Sound is processed on the display itself. No audio, and no fingerprint of
+  audio, leaves the device: not to the hub, not to any cloud.
+- The only thing the firmware may publish is a loudness or frequency-band
+  level, for a visualiser. No recording, no wake word, no speech or music
+  recognition.
+- The firmware does not set up the microphone at all unless a feature needs
+  it, and that firmware lives in this repo so the rule can be checked.
+- Turntable recognition stays as designed: from the WiiM's line-in state and
+  record tags, never from listening to the room.
 
 ## Size
 
