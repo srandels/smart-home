@@ -140,6 +140,14 @@ attributes. Checked on the real speakers for off, Turntable, Streaming and TV.
 The volume knob still works the source out itself until its new firmware is
 flashed.
 
+## Home Assistant Cloud
+
+The owner has the paid Home Assistant Cloud (Home Assistant Link) subscription,
+and the hub is signed in and connected. Remote control (reaching the hub from
+the app away from home) was off as of 2026-12-18. It is one toggle under
+Settings → Home Assistant Cloud → Remote control, so set no other remote access
+up (no Tailscale, no port forwarding).
+
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).
