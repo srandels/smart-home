@@ -127,9 +127,18 @@ Tested on the hub 2026-12-18: a merged change went live from the button press
 broken test branch failed the check, was rolled back with automations still
 running, raised the notification, and was not fetched again.
 
-Set on the hub the same day: mode times Morning 06:30, Day 09:00, Night 22:00;
+Set on the hub the same day: mode times Morning 06:00 (or sunrise, whichever
+is first), Day 09:00, Night 22:00;
 dark threshold 60 lx; Adaptive Lighting installed from the store; the volume
 ceiling helper now comes from the audio package (65).
+
+## Now playing
+
+`sensor.now_playing` (from `homeassistant/packages/now_playing.yaml`) is live:
+the title, with `source`, `artist`, `album`, `artwork_url` and `playing`
+attributes. Checked on the real speakers for off, Turntable, Streaming and TV.
+The volume knob still works the source out itself until its new firmware is
+flashed.
 
 ## Waiting on the owner
 
