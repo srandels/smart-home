@@ -15,6 +15,8 @@ homeassistant/packages/   Home Assistant YAML packages, one per feature
 esphome/                  ESPHome device configs
 learning/                 weekly usage review that opens pull requests
 docs/                     design, inventory, plans
+scripts/                  checks that keep private details out of the repo
+tests/                    tests for the scripts, run by CI
 ```
 
 ## Rules for this repo
@@ -22,3 +24,15 @@ docs/                     design, inventory, plans
 It is public. Never commit secrets, addresses, coordinates, residents' names,
 network details, device serials or usage history. Secrets belong in `secrets.yaml`
 on the hub, which is ignored by Git.
+
+After cloning, turn on the commit check once:
+
+```
+git config core.hooksPath .githooks
+```
+
+It refuses a commit that contains an access token, a private network address, a
+device key, a `secrets.yaml` or `.env` file, or any word you list in
+`.git/info/private-words` (one per line: names, the network name). That list
+stays on your computer. CI runs the same check, the script tests and a YAML parse
+on every pull request.

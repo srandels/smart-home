@@ -59,6 +59,14 @@ Spotify results. Playback through Music Assistant not yet checked.
 - ESPHome Device Builder 2026.12.1
 - Music Assistant 2.11.0
 
+## Safety net
+
+- Backups: automatic daily backups are on (confirmed 2026-12-18: one backup that
+  day, the next one scheduled, and the hub no longer flags a missing backup).
+- Commit check: `scripts/check-secrets.sh` runs before every commit on the
+  owner's computer and in CI on every pull request.
+- CI: the `checks` workflow must pass before a pull request can merge.
+
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).

@@ -1,0 +1,23 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No private details in the repo
+        run: scripts/check-secrets.sh --all
+      - name: Tests
+        run: for t in tests/test-*.sh; do echo "== $t"; bash "$t" || exit 1; done
+      - name: YAML parses
+        run: |
+          pip install --quiet pyyaml
+          python3 tests/check-yaml.py
