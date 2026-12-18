@@ -1,0 +1,13 @@
+# Audio: shared settings for speakers and the volume knob.
+
+input_number:
+  speaker_max_volume:
+    name: Speaker max volume
+    icon: mdi:volume-high
+    min: 10
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: slider
+    # No initial value on purpose: the last value set in the UI survives restarts.
+    # Set it once after first install; until then it sits at the minimum.
