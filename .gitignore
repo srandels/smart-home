@@ -1,0 +1,30 @@
+# Secrets and credentials
+secrets.yaml
+*.secret
+.env
+.env.*
+*.pem
+*.key
+
+# Home Assistant runtime state
+.storage/
+.cloud/
+*.db
+*.db-shm
+*.db-wal
+*.log
+home-assistant_v2.db*
+backups/
+
+# ESPHome build output
+esphome/.esphome/
+esphome/secrets.yaml
+
+# Usage reports contain presence patterns
+learning/reports/
+
+# Personal planning notes (contain names)
+Smart home plan 2027.md
+
+.DS_Store
+.claude/
