@@ -238,21 +238,38 @@ cares about music reads it: the display, the Dial, album-art lighting.
 | Apple TV | The Apple TV reports it |
 | Turntable | Nothing reports it. See below. |
 
-**Turntable.** Home Assistant knows a record is playing because the WiiM is on its
-line input. Identifying it has two workable routes:
+**Turntable.** Wiring is turntable to WiiM line-in to KEF (confirmed). Home
+Assistant knows a record is playing because the WiiM is on its line input.
 
-1. *Listen.* A small always-on device hears the audio (a tap on the line-level
-   signal, or a microphone near the speakers), fingerprints a few seconds every
-   so often, and reports the track. Fully hands-off and gives track-level
-   detail. Can miss obscure pressings.
-2. *Tag.* An NFC sticker on each sleeve, tapped on a reader when the record goes
-   on. Always right about the album, but manual, and tracks are only estimated
-   from the tracklist timing.
+Privacy rule set by the owner: nothing that can hear the room may send audio or
+fingerprints to the cloud. So there is no microphone anywhere in this feature.
 
-Chosen direction (designer's call): build route 1 and fall back to "Vinyl" with
-a generic image when recognition fails. Before building it, check whether the
-WiiM itself can identify line-in audio, which would remove the extra device.
-Recognised vinyl plays can also be scrobbled to Last.fm.
+How a record is identified:
+
+1. *Which album and side: an NFC tag.* Each sleeve carries a sticker per side.
+   Tapping it on the volume knob, which has a tag reader built in, sets the album
+   and side. The first tap of an unknown tag asks which album it is and remembers
+   the answer. Tracklists and artwork come from a public music database.
+2. *Which track: a tap on the cable.* A splitter on the turntable's line-level
+   output feeds a small audio input. This hears only what is in the groove and
+   cannot hear the room. It detects the needle drop and the silences between
+   tracks, and combines that with the known track lengths to follow along.
+   All of this is local.
+3. *Untagged records (optional, off by default).* The same cable tap can
+   fingerprint a few seconds of the record and look it up online. Only a
+   fingerprint of the record itself is sent, never room audio.
+
+If nothing identifies the record, the display shows "Vinyl" and a generic image.
+Identified plays can be scrobbled to Last.fm.
+
+Considered and set aside: a camera reading tonearm position. It can estimate how
+far into a side the needle is, but groove spacing varies so the estimate is
+rough, it still needs the album from somewhere, and a camera in the living room
+is a larger privacy cost than a cable tap. It remains a possible side project.
+
+Left to the builder: what the audio input is (a USB line-in on the Green, or a
+small microcontroller with an audio converter at the shelf), which depends on
+how far the Green is from the turntable.
 
 **Display.** Two candidates: a 64x64 LED pixel matrix showing album art as pixel
 art with scrolling title, or a small colour screen showing full artwork. The
@@ -322,7 +339,8 @@ docs/                     plan, inventory, design
 | 3b. Child's room | Radar mounted, out-of-bed nightlight, then games | Phase 0 and one colour light |
 | 4. Media | Movie scene, album-art accents | Phase 2 and 4a |
 | 4a. Now playing | Unified record for KEF, WiiM and Apple TV, then a display | Phase 0b |
-| 4b. Turntable recognition | Records identified automatically | Phase 4a |
+| 4b. Turntable: tags | Tap a sleeve on the knob to set album and side | Phase 0b, 4a |
+| 4c. Turntable: track following | Cable tap follows tracks locally | Phase 4b |
 | 5. Learning loop | Weekly review producing pull requests | Phases 2–3 running for two weeks |
 | 6. Voice | Voice Preview Edition with Claude | Phase 0 |
 | Later | Second floor, more radars, TV backlight | Owner's call |
@@ -353,7 +371,7 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
 2. Exact count of first-floor BR30 fixtures, by room.
 3. Which Govee models are outdoors (decides local control support).
 4. Now-playing display: LED pixel matrix or a screen, and where it sits.
-5. How the turntable is wired (turntable to WiiM line-in to KEF is assumed).
+5. How far the Green is from the turntable (decides the audio input device).
 6. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
    cap, no light changes)? Bedrooms are upstairs and out of scope for now; the
    "never auto-on at night" rule is recorded for when they are added.
