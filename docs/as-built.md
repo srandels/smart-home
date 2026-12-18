@@ -120,7 +120,9 @@ is in this repo.
   integration's section, so CI and review are the guard for those.
 
 Tested on the hub 2026-12-18: a merged change went live from the button press
-(commit sensor and automation description both updated).
+(commit sensor and automation description both updated). A deliberately
+broken test branch failed the check, was rolled back with automations still
+running, raised the notification, and was not fetched again.
 
 Set on the hub the same day: mode times Morning 06:30, Day 09:00, Night 22:00;
 dark threshold 60 lx; Adaptive Lighting installed from the store; the volume
