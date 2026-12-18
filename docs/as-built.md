@@ -67,12 +67,43 @@ Spotify results. Playback through Music Assistant not yet checked.
   owner's computer and in CI on every pull request.
 - CI: the `checks` workflow must pass before a pull request can merge.
 
+## Deploy path (built, not yet switched on)
+
+`homeassistant/packages/deploy.yaml` and `homeassistant/deploy.sh` are in the
+repo and tested off the hub. Nothing on the hub uses them until the one-time
+setup below is done.
+
+One-time setup on the hub (owner):
+
+1. Install the "File editor" add-on (Settings, Add-ons).
+2. Add this to `configuration.yaml`, then restart Home Assistant:
+
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named repo/homeassistant/packages
+
+   shell_command:
+     config_bootstrap: git clone --branch main https://github.com/srandels/smart-home.git /config/repo
+   ```
+
+After that the agent runs `shell_command.config_bootstrap` once, installs
+Adaptive Lighting from the store (the lighting package needs it), removes the
+hand-made volume ceiling helper so the package's one takes over, restarts, and
+runs the two deploy tests from the build plan.
+
+Once live: `sensor.config_commit` shows the commit the hub is running,
+`input_button.deploy_config` deploys on demand, and the hub also checks every
+15 minutes. A change that fails the configuration check is rolled back before
+anything is reloaded.
+
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).
 - Hatch sign-in.
 - Google Nest linking for the doorbell (Google Cloud and Device Access setup).
-- Backups.
+- Deploy path: the one-time `configuration.yaml` edit above.
+- A separate, non-owner hub account for the agent, replacing the admin token.
+- Confirm the backup encryption key is saved somewhere outside the house.
 
 ## CAST PRO-1 setup (when it arrives)
 
