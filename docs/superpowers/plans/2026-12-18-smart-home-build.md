@@ -64,7 +64,7 @@ Hub setup, Zigbee network, floors and rooms, speakers, printer, voice satellite,
 - [ ] **Step 1 (owner):** In Settings → System → Backups, turn on automatic daily backups to Home Assistant Link storage and save the encryption key somewhere outside the house.
 - [ ] **Step 2:** Verify: `backup/info` over the websocket lists a backup dated today and the `no_current_backup` issue is gone.
 - [ ] **Step 3:** Write `scripts/check-secrets.sh`: exits non-zero if staged changes contain a long-lived token shape (`eyJ` followed by 100+ base64 characters), a private IPv4 address, a 32-byte base64 key outside `secrets.example.yaml`, or a filename `secrets.yaml` or `.env`. `.githooks/pre-commit` calls it; `git config core.hooksPath .githooks`.
-- [ ] **Step 4:** Test: stage a scratch file containing `192.168.0.10` and confirm the commit is refused; unstage it and confirm a clean commit passes.
+- [ ] **Step 4:** Test: stage a scratch file containing a private network address and confirm the commit is refused; unstage it and confirm a clean commit passes.
 - [ ] **Step 5 (owner):** Create a second hub user for the agent that is not an owner account, issue its token, replace `HA_TOKEN` in `.env`, and delete the original admin token. Verify: the old token returns 401.
 - [ ] **Step 6:** Commit.
 
