@@ -21,11 +21,20 @@
 # media_player.apple_tv (not paired yet; rule 4 falls back to "TV" until it is).
 
 template:
-  - sensor:
-      - name: Now playing
-        unique_id: now_playing
-        icon: mdi:music-circle
-        variables:
+  # Recomputed whenever any of the three players changes, and when Home
+  # Assistant starts or templates are reloaded.
+  - triggers:
+      - trigger: state
+        entity_id:
+          - media_player.kef
+          - media_player.wiim_pro
+          - media_player.apple_tv
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    actions:
+      - variables:
           kef_state: "{{ states('media_player.kef') }}"
           kef_input: "{{ state_attr('media_player.kef', 'source') or '' }}"
           wiim_state: "{{ states('media_player.wiim_pro') }}"
@@ -50,6 +59,10 @@ template:
             {% elif source == 'TV' %}TV
             {% elif player %}{{ state_attr(player, 'media_title') or '' }}
             {% endif %}
+    sensor:
+      - name: Now playing
+        unique_id: now_playing
+        icon: mdi:music-circle
         state: "{{ (title | trim)[:250] or 'Nothing' }}"
         attributes:
           source: "{{ source | trim }}"
