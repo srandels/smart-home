@@ -35,6 +35,7 @@ this repo uses the IDs.
 | Both, plus the voice satellite | Music Assistant 2.11.0 add-on | `media_player.kef_music_assistant`, `media_player.wiim_pro_music_assistant` |
 | Voice Preview Edition | ESPHome | In `kitchen`. Wake word "Okay Nabu". Uses the Home Assistant Link pipeline |
 | M5Stack Dial V1.1 | ESPHome (`esphome/dial.yaml`) | Volume knob in `living_room`. Allowed to call hub actions. Updates over Wi-Fi |
+| Apollo MTR-1 (living room radar) | ESPHome (`esphome/living_room_radar.yaml`, Apollo 26.3.2.1) | `binary_sensor.living_room_presence`, `sensor.living_room_target_count`, `sensor.living_room_illuminance`, `sensor.living_room_co2`. See below |
 | HP printer | IPP (built in) | Status and ink levels only |
 | Hatch sound machine | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
 
@@ -48,6 +49,39 @@ is done by hand until the CAST PRO-1 is set up.
 
 Spotify is linked as a Music Assistant provider. A search from the hub returns
 Spotify results. Playback through Music Assistant not yet checked.
+
+## Living room radar (MTR-1)
+
+Added 2026-12-18 from the hub's discovery. The device is named "Living Room
+Radar", in `living_room`. Every entity was renamed to drop the serial fragment
+from its ID: the four the lighting package reads are listed above; the rest are
+`*.living_room_radar_*` (CO2 calibration, pressure, UV, per-target X/Y,
+per-zone counts, zone corners, status LED).
+
+- **Placement is temporary.** It sits on the kitchen counter facing the living
+  room until cables are run; it will be mounted higher later. Until then the
+  light level reads at counter height and may not match the room, and the
+  field of view is lower than it will be. Don't tune `presence_dark_below` or
+  draw zones against this position.
+- **Zones are off** (`select.living_room_radar_zone_type` is Disabled), so
+  `binary_sensor.living_room_presence` is on for anyone in the radar's view.
+  Once it is mounted, set zone type to Detection and draw zones that stop at
+  the kitchen boundary (build plan, task 7 step 2). In Detection mode the
+  radar ignores targets outside the zones, so presence and target count then
+  mean "someone in a living room zone" with no template needed.
+- **LD2450 Bluetooth is off.** It only serves the manufacturer's phone app,
+  which uses a default password.
+- Hold-off (`number.living_room_radar_timeout`) is the stock 5 s. The lighting
+  package adds its own 2 minutes before turning lights off.
+- **Firmware is ours**, built from `esphome/living_room_radar.yaml`: Apollo's
+  published config pinned to the 26.3.2.1 commit, with an API encryption key
+  (`living_room_radar_api_key` in `secrets.yaml`), the shared OTA password, a
+  password on the fallback hotspot, and Apollo's unauthenticated web page
+  removed. Hostname `living-room-radar`. Flash from this Mac like the Dial:
+  `esphome run esphome/living_room_radar.yaml --device living-room-radar.local --no-logs`.
+- Detection checked: a person walking and jumping about 8 ft in front of it
+  turned presence on within a second and was tracked throughout, with one
+  5-second loss of the target.
 
 ## Helpers
 
