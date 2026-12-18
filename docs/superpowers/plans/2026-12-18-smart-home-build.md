@@ -176,7 +176,7 @@ Done 2026-12-18. Step 5 ran on a throwaway branch through `shell_command.config_
 - [ ] **Step 3:** Change the Dial to read `sensor.now_playing` instead of working the source out itself; delete that logic from `dial.yaml`. Flash and confirm the screen matches the sensor.
 - [ ] **Step 4 (owner):** Choose the room display: LED pixel matrix or small screen (open question 4). It gets its own plan.
 
-Progress 2026-12-18: step 1 is live. It is a trigger-based template sensor, because a state-based one with variables did not update when a player changed. Step 2 is partly done: off, Turntable, Streaming (idle) and TV were checked by switching the real speakers; a real track through the streamer or over Wi-Fi, and the Apple TV rule, are not checked yet. Step 3 is written and compiles (pull request #12) but is not flashed, because the Dial was off the network.
+Progress 2026-12-18: step 1 is live. It is a trigger-based template sensor, because a state-based one with variables did not update when a player changed. Step 2 is partly done: off, Turntable, Streaming (idle) and TV were checked by switching the real speakers; a real track through the streamer or over Wi-Fi, and the Apple TV rule, are not checked yet. Step 3 is flashed and merged (pull request #12): the Dial's log shows it reading `sensor.now_playing` with no errors. The Apple TV is now set up in Home Assistant as `media_player.apple_tv`; its rule still needs a check with something playing on it.
 
 ### Task 11: Turntable over the network (when the CAST PRO-1 arrives)
 

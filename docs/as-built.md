@@ -137,8 +137,12 @@ ceiling helper now comes from the audio package (65).
 `sensor.now_playing` (from `homeassistant/packages/now_playing.yaml`) is live:
 the title, with `source`, `artist`, `album`, `artwork_url` and `playing`
 attributes. Checked on the real speakers for off, Turntable, Streaming and TV.
-The volume knob still works the source out itself until its new firmware is
-flashed.
+The volume knob reads this sensor (firmware flashed 2026-12-18). The Apple TV
+is set up as `media_player.apple_tv`; its rule is not yet checked with
+something playing.
+
+House mode is set from the clock and sun when Home Assistant starts, so a
+restart does not leave it stale (checked by restarting with the wrong mode).
 
 ## Home Assistant Cloud
 
