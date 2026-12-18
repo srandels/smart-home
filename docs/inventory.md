@@ -35,4 +35,5 @@
 
 | Item | Qty | Notes |
 |---|---|---|
-| Apollo MSR-2 presence radar | 2 | Kitchen, plus the next busiest first-floor room |
+| Apollo MSR-2 presence radar (base, outlet mount and US plug) | 2 | Kitchen and office |
+| Zigbee battery motion sensor | 2 | First-floor bathroom and primary walk-in closet |

@@ -182,6 +182,29 @@ Decided by the owner:
 
 Zones are named and drawn after mounting.
 
+### Sensor map
+
+First floor: living room and kitchen (mostly open to each other), office, full
+bathroom. Second floor: primary bedroom with bathroom and walk-in closet, two
+smaller bedrooms (toddler, infant), one more bathroom.
+
+| Space | Sensor | Status |
+|---|---|---|
+| Living room | MTR-1 zoned radar | Owned |
+| Kitchen | MSR-2 presence radar, outlet mount at counter height | To buy |
+| Office | MSR-2 presence radar | To buy |
+| First-floor bathroom | Zigbee battery motion sensor | To buy |
+| Toddler's bedroom | MTR-1 zoned radar | Owned |
+| Primary walk-in closet | Zigbee battery motion sensor | To buy |
+| Infant's bedroom | None yet. Revisit when the infant moves in, in a couple of months. | Later |
+| Primary bedroom and bathrooms upstairs | None yet | Later |
+
+A sensor only helps where the light it controls is smart. The bathroom and the
+closet each need a smart bulb; the spare Hue bulbs cover these if the sockets
+are standard. Motion sensors in the closet and bathroom hold the light for
+several minutes after the last movement, since they cannot see someone
+standing still.
+
 ### Child's room
 
 This room is in scope even though the rest of the bedrooms are not.
@@ -360,7 +383,8 @@ docs/                     plan, inventory, design
 | Item | Qty | Approx. cost |
 |---|---|---|
 | Third Reality BR30 colour bulbs | 20 | Ordered by the owner |
-| Apollo MSR-2 presence radar | 2 | about $70. Kitchen, plus the next busiest first-floor room |
+| Apollo MSR-2 presence radar, base, outlet mount and plug | 2 | about $106. Kitchen and office |
+| Zigbee battery motion sensor | 2 | about $30-50. First-floor bathroom and primary closet |
 | Home Assistant Link (yearly) | 1 | $65 |
 | Google Device Access (one time) | 1 | $5 |
 
