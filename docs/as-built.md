@@ -50,6 +50,16 @@ is done by hand until the CAST PRO-1 is set up.
 Spotify is linked as a Music Assistant provider. A search from the hub returns
 Spotify results. Playback through Music Assistant not yet checked.
 
+Music Assistant creates its own device for each player. On 2026-12-18 the KEF's
+and the WiiM's were put in `living_room` and the voice satellite's in `kitchen`
+(hub settings, not files). The WiiM's Music Assistant player is hidden from the
+voice assistant, so the KEF is the only music target in the living room.
+
+Voice "play ..." is handled by `homeassistant/packages/voice_music.yaml`, which
+picks the room (named, or a default per satellite) and the best Spotify match.
+Its choices were checked on the hub with playback left out; playing by voice
+not yet checked.
+
 ## Living room radar (MTR-1)
 
 Added 2026-12-18 from the hub's discovery. The device is named "Living Room

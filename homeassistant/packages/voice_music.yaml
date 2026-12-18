@@ -1,0 +1,164 @@
+# Voice: "play ..." on the right speakers, from Spotify through Music Assistant.
+#
+#   "play Miles Davis"                        the default room for the satellite
+#                                             that heard you
+#   "play Kind of Blue in the living room"    that room
+#   "play So What by Miles Davis"             narrowed to that artist
+#   "play music"                              carry on with what was playing
+#
+# Which room, in order:
+#   1. A room named at the end ("in the kitchen", "on the bedroom"), if it has
+#      music speakers. A room without them gets "no speakers" back.
+#   2. The satellite's own room, if it has music speakers.
+#   3. default_room below for the satellite's room.
+#   4. The living room (also used when the phone app is asked).
+#
+# To add speakers or a satellite, add a line to music_players or default_room.
+# Rooms are area IDs (see docs/as-built.md).
+#
+# This catches every "play ..." phrase before Home Assistant's own media
+# commands, so it handles named rooms itself rather than passing them on.
+
+automation:
+  - id: voice_play_music
+    alias: Voice - play music
+    description: Plays a search on the speakers in the named or default room.
+    mode: parallel
+    triggers:
+      - trigger: conversation
+        command:
+          - "play {query}"
+          - "put on {query}"
+    actions:
+      - variables:
+          music_players:
+            living_room: media_player.kef_music_assistant
+          default_room:
+            kitchen: living_room
+          fallback_room: living_room
+          said: "{{ trigger.slots.query | trim }}"
+          # "<music> in|on [the] <room>": the last "in" or "on" wins, and only
+          # counts when what follows is a room, so "Songs in the Key of Life"
+          # stays whole.
+          split: "{{ said | regex_findall('^(.+) (?:in|on) (?:the )?(.+)$') | first | default(['', '']) }}"
+          named_room: >-
+            {% set words = split[1] | trim %}
+            {% set id = area_id(words) or '' %}
+            {% if not id and (words | slugify) in areas() %}{% set id = words | slugify %}{% endif %}
+            {{ id if words else '' }}
+          music: "{{ split[0] | trim if named_room else said }}"
+          satellite_room: "{{ area_id(trigger.device_id) if trigger.device_id else '' }}"
+          room: >-
+            {% if named_room %}{{ named_room }}
+            {% elif satellite_room in music_players %}{{ satellite_room }}
+            {% elif satellite_room in default_room %}{{ default_room[satellite_room] }}
+            {% else %}{{ fallback_room }}{% endif %}
+          player: "{{ music_players.get(room, '') }}"
+          room_name: "{{ area_name(room) or room }}"
+          # "<track> by <artist>"; tried first, then the whole phrase, so
+          # "Stand by Me" still works.
+          by_split: "{{ music | regex_findall('^(.+) by (.+)$') | first | default(['', '']) }}"
+      - if:
+          - condition: template
+            value_template: "{{ not player }}"
+        then:
+          - set_conversation_response: "There are no speakers in the {{ room_name }} yet."
+          - stop: No speakers in that room
+      - if:
+          - condition: template
+            value_template: "{{ music | lower in ['music', 'some music', 'the music', 'something'] }}"
+        then:
+          - action: media_player.media_play
+            target:
+              entity_id: "{{ player }}"
+          - set_conversation_response: "Playing in the {{ room_name }}."
+          - stop: Resumed
+      - variables:
+          pick: {}
+      - if:
+          - condition: template
+            value_template: "{{ by_split[0] != '' }}"
+        then:
+          - action: music_assistant.search
+            data:
+              config_entry_id: "{{ config_entry_id(player) }}"
+              name: "{{ by_split[0] | trim }}"
+              artist: "{{ by_split[1] | trim }}"
+              limit: 5
+            response_variable: found
+          - variables:
+              pick: >-
+                {% set q = by_split[0] | trim | lower %}
+                {% set who = by_split[1] | trim | lower %}
+                {% set ns = namespace(track=none, album=none) %}
+                {% for t in found.tracks | default([]) %}
+                  {% if ns.track is none and t.name | lower == q
+                        and who in (t.artists | map(attribute='name') | map('lower') | list) %}
+                    {% set ns.track = t %}
+                  {% endif %}
+                {% endfor %}
+                {% for a in found.albums | default([]) %}
+                  {% if ns.album is none and a.name | lower == q
+                        and who in (a.artists | map(attribute='name') | map('lower') | list) %}
+                    {% set ns.album = a %}
+                  {% endif %}
+                {% endfor %}
+                {% set p = ns.track or ns.album %}
+                {{ {'uri': p.uri, 'type': p.media_type,
+                    'label': p.name ~ ' by ' ~ p.artists[0].name} if p else {} }}
+      - if:
+          - condition: template
+            value_template: "{{ not pick }}"
+        then:
+          - action: music_assistant.search
+            data:
+              config_entry_id: "{{ config_entry_id(player) }}"
+              name: "{{ music }}"
+              limit: 5
+            response_variable: found
+          # Prefer an exact name: an album by someone else (so "Kind of Blue"
+          # is the Miles Davis album, not a band called Kind Of Blue), then an
+          # artist, the artist's own album, a playlist, a track. Otherwise the
+          # top track.
+          - variables:
+              pick: >-
+                {% set q = music | lower %}
+                {% set ns = namespace(artist=none, album_other=none, album_self=none,
+                                      playlist=none, track=none) %}
+                {% for a in found.artists | default([]) %}
+                  {% if ns.artist is none and a.name | lower == q %}{% set ns.artist = a %}{% endif %}
+                {% endfor %}
+                {% for a in found.albums | default([]) %}
+                  {% if a.name | lower == q %}
+                    {% set by_self = q in (a.artists | map(attribute='name') | map('lower') | list) %}
+                    {% if by_self and ns.album_self is none %}{% set ns.album_self = a %}
+                    {% elif not by_self and ns.album_other is none %}{% set ns.album_other = a %}{% endif %}
+                  {% endif %}
+                {% endfor %}
+                {% for p in found.playlists | default([]) %}
+                  {% if ns.playlist is none and p.name | lower == q %}{% set ns.playlist = p %}{% endif %}
+                {% endfor %}
+                {% for t in found.tracks | default([]) %}
+                  {% if ns.track is none and t.name | lower == q %}{% set ns.track = t %}{% endif %}
+                {% endfor %}
+                {% set top = (found.tracks | default([]) | first) if found.tracks | default([]) else none %}
+                {% set p = ns.album_other or ns.artist or ns.album_self or ns.playlist or ns.track or top %}
+                {% if p %}
+                  {% set label = p.name ~ (' by ' ~ p.artists[0].name
+                     if p.media_type in ['album', 'track'] and p.artists | default([]) else '') %}
+                  {{ {'uri': p.uri, 'type': p.media_type, 'label': label} }}
+                {% else %}{{ {} }}{% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ not pick }}"
+        then:
+          - set_conversation_response: "I couldn't find {{ music }}."
+          - stop: Nothing found
+      - action: music_assistant.play_media
+        target:
+          entity_id: "{{ player }}"
+        data:
+          media_id: "{{ pick.uri }}"
+          media_type: "{{ pick.type }}"
+          enqueue: replace
+      - set_conversation_response: "Playing {{ pick.label }} in the {{ room_name }}."
