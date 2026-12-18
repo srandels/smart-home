@@ -13,7 +13,12 @@
 #                       rejected commit so it is not pulled again.
 #   deploy.sh changed   list the files changed since the last confirmed commit.
 #   deploy.sh commit    print the short hash of the commit now on the hub.
+#   deploy.sh branch [name]
+#                       follow another branch instead of main, to try a change
+#                       on the hub before it is merged. "branch main" goes
+#                       back. With no name, print the branch being followed.
 #
+# .repo_branch holds the branch being followed when it is not main.
 # .repo_prev holds the last confirmed commit while a pull is pending. It is
 # written before the files move and is never overwritten by a later pull, so a
 # rollback always lands on a commit that was checked.
@@ -29,6 +34,9 @@ REPO_DIR="${REPO_DIR:-/config/repo}"
 STATE_DIR="${STATE_DIR:-/config}"
 PREV="$STATE_DIR/.repo_prev"
 BAD="$STATE_DIR/.repo_bad"
+BRANCH_FILE="$STATE_DIR/.repo_branch"
+BRANCH="main"
+[ -s "$BRANCH_FILE" ] && BRANCH="$(cat "$BRANCH_FILE")"
 
 g() { git -c safe.directory='*' -C "$REPO_DIR" "$@"; }
 
@@ -41,8 +49,8 @@ main() {
         echo CLONED
         return 0
       fi
-      g fetch --quiet origin main || return 1
-      new="$(g rev-parse origin/main)" || return 1
+      g fetch --quiet origin "$BRANCH" || return 1
+      new="$(g rev-parse FETCH_HEAD)" || return 1
       old="$(g rev-parse HEAD)" || return 1
       if [ "$new" = "$old" ]; then
         if [ -s "$PREV" ]; then echo UPDATED; else echo UP_TO_DATE; fi
@@ -50,7 +58,7 @@ main() {
       fi
       if [ -f "$BAD" ] && [ "$new" = "$(cat "$BAD")" ]; then echo SKIPPED_BAD; return 0; fi
       [ -s "$PREV" ] || echo "$old" > "$PREV" || return 1
-      g reset --quiet --hard origin/main || return 1
+      g reset --quiet --hard "$new" || return 1
       echo UPDATED
       ;;
     confirm)
@@ -71,8 +79,16 @@ main() {
     commit)
       g rev-parse --short HEAD
       ;;
+    branch)
+      if [ -z "${2:-}" ]; then echo "$BRANCH"; return 0; fi
+      case "$2" in
+        *[!A-Za-z0-9._/-]*|-*) echo "not a usable branch name" >&2; return 2 ;;
+      esac
+      if [ "$2" = "main" ]; then rm -f "$BRANCH_FILE"; else echo "$2" > "$BRANCH_FILE" || return 1; fi
+      echo "BRANCH $2"
+      ;;
     *)
-      echo "usage: deploy.sh pull|confirm|rollback|changed|commit" >&2
+      echo "usage: deploy.sh pull|confirm|rollback|changed|commit|branch [name]" >&2
       return 2
       ;;
   esac
