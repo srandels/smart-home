@@ -42,7 +42,9 @@ Checked on the KEF: volume set and read-back within a second, mute state and
 track title, artist and album are all reported while streaming. Not yet checked
 on the TV input.
 
-The WiiM reports the turntable input as source `Line In`.
+The WiiM reports the turntable input as source `Line In`. It is left on that
+input, so nothing switches the KEF on or to optical when a record starts. That
+is done by hand until the CAST PRO-1 is set up.
 
 Spotify is linked as a Music Assistant provider. A search from the hub returns
 Spotify results. Playback through Music Assistant not yet checked.
@@ -63,6 +65,30 @@ Spotify results. Playback through Music Assistant not yet checked.
 - Hatch sign-in.
 - Google Nest linking for the doorbell (Google Cloud and Device Access setup).
 - Backups.
+
+## CAST PRO-1 setup (when it arrives)
+
+So the turntable starts the music by itself. Steps from Apollo's
+[Analog In (Line In) page](https://wiki.apolloautomation.com/products/castpro1/additional-info/analog-in/).
+
+1. Adopt it in ESPHome and update the firmware to 26.12.5.4 or newer (needed for
+   auto-start).
+2. In Music Assistant, add it once with "Connect unpaired with audio input". The
+   input then shows up as "Sendspin Source".
+3. Turn on "Line In Signal Detection" on the device page, under Configuration.
+   It is off by default.
+4. In the CAST PRO-1's Music Assistant player settings, set "Automatically play
+   line-in on" to the KEF.
+5. Tune "Line In Signal Threshold" (default -50 dBFS) against "Line In Level".
+   Both are under "+N entities not shown". Check that a quiet lead-in groove
+   starts it and that surface noise alone does not.
+6. With the KEF in standby, drop a needle. Check that the KEF wakes and plays,
+   that track gaps do not stop it, and that it stops about a minute after the
+   side ends.
+7. Leave "Line In Streaming" on Compressed unless it sounds poor. Changing it
+   restarts the device.
+8. Record the entity IDs here and fix the Dial: it currently decides "turntable"
+   from the WiiM's `Line In` source.
 
 ## Not integrating
 
