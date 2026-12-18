@@ -1,0 +1,136 @@
+# Stats: keep a year of history and count things worth charting later.
+#
+# Home Assistant keeps two kinds of history:
+#   - every state change, deleted after purge_keep_days (default 10, set to 365 here);
+#   - hourly long-term statistics for numeric sensors with a state class, never deleted.
+# The sensors below turn activity into numbers, so their totals also end up in
+# the long-term statistics and survive the purge.
+#
+# This only covers devices on the hub today (speakers). Add lighting and presence
+# stats here as those devices are paired.
+#
+# Usage history is personal. Export it to your own machine, never into this repo.
+
+recorder:
+  purge_keep_days: 365
+  # If the database grows too large, exclude noisy entities here, e.g.:
+  # exclude:
+  #   entity_globs:
+  #     - sensor.*_wifi_signal
+
+template:
+  - binary_sensor:
+      # Until the CAST PRO-1 is set up, the turntable path is WiiM (always on
+      # "Line In") into the KEF's optical input. So "records" means the KEF is on
+      # and switched to optical. Leaving the KEF idle on optical also counts.
+      - name: Listening to records
+        unique_id: stats_listening_to_records
+        icon: mdi:record-player
+        state: >
+          {{ is_state_attr('media_player.wiim_pro', 'source', 'Line In')
+             and is_state_attr('media_player.kef', 'source', 'optical')
+             and states('media_player.kef') not in ['off', 'standby', 'unavailable', 'unknown'] }}
+        delay_off: "00:01:00"
+
+      # Anything else the KEF plays: Spotify, AirPlay, Cast, the TV.
+      - name: Listening to streaming
+        unique_id: stats_listening_to_streaming
+        icon: mdi:music-circle
+        state: >
+          {{ is_state('media_player.kef', 'playing')
+             and not is_state_attr('media_player.kef', 'source', 'optical') }}
+        # Bridges the short gap between tracks.
+        delay_off: "00:01:00"
+
+      - name: Music playing
+        unique_id: stats_music_playing
+        icon: mdi:music
+        state: >
+          {{ is_state('binary_sensor.listening_to_records', 'on')
+             or is_state('binary_sensor.listening_to_streaming', 'on') }}
+
+  - sensor:
+      # The speaker's volume as a plain number, so it gets hourly mean/min/max
+      # kept forever.
+      - name: Speaker volume
+        unique_id: stats_speaker_volume
+        icon: mdi:volume-high
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: >
+          {% set v = state_attr('media_player.kef', 'volume_level') %}
+          {{ (v * 100) | round(0) if v is number else none }}
+        availability: >
+          {{ state_attr('media_player.kef', 'volume_level') is number }}
+
+sensor:
+  - platform: history_stats
+    name: Record listening today
+    unique_id: stats_record_listening_today
+    entity_id: binary_sensor.listening_to_records
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: Streaming listening today
+    unique_id: stats_streaming_listening_today
+    entity_id: binary_sensor.listening_to_streaming
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  # Each time music starts counts as one session.
+  - platform: history_stats
+    name: Music sessions today
+    unique_id: stats_music_sessions_today
+    entity_id: binary_sensor.music_playing
+    state: "on"
+    type: count
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: Record sessions today
+    unique_id: stats_record_sessions_today
+    entity_id: binary_sensor.listening_to_records
+    state: "on"
+    type: count
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+# Running totals built from the daily sensors above. Utility meters are
+# total_increasing, so their sums are kept in long-term statistics forever.
+utility_meter:
+  record_listening_monthly:
+    name: Record listening this month
+    unique_id: stats_record_listening_monthly
+    source: sensor.record_listening_today
+    cycle: monthly
+  record_listening_yearly:
+    name: Record listening this year
+    unique_id: stats_record_listening_yearly
+    source: sensor.record_listening_today
+    cycle: yearly
+  streaming_listening_monthly:
+    name: Streaming listening this month
+    unique_id: stats_streaming_listening_monthly
+    source: sensor.streaming_listening_today
+    cycle: monthly
+  streaming_listening_yearly:
+    name: Streaming listening this year
+    unique_id: stats_streaming_listening_yearly
+    source: sensor.streaming_listening_today
+    cycle: yearly
+  record_sessions_monthly:
+    name: Record sessions this month
+    unique_id: stats_record_sessions_monthly
+    source: sensor.record_sessions_today
+    cycle: monthly
+  music_sessions_monthly:
+    name: Music sessions this month
+    unique_id: stats_music_sessions_monthly
+    source: sensor.music_sessions_today
+    cycle: monthly
