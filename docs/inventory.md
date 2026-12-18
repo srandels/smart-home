@@ -25,7 +25,7 @@
 | WiiM Pro | WiiM integration | Currently carries the turntable to the KEF over optical |
 | U-Turn Orbit turntable + external phono preamp | None directly | Line-level RCA out |
 | HP ENVY 6000 printer | IPP | Status and ink levels; printing stays on AirPrint from each device |
-| Hatch Rest Mini sound machine | Hatch (store), cloud | Needs the Hatch account sign-in |
+| Hatch sound machine (model to confirm) | Hatch (store), cloud | Needs the Hatch account sign-in |
 | Nanit baby monitor | None | Not integrating |
 | Google Nest Doorbell (wired, 3rd generation) | Google Nest, support for this model to confirm | Needs a 16-24 VAC, 10-40 VA transformer and a wired chime |
 

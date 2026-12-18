@@ -35,7 +35,7 @@ this repo uses the IDs.
 | Both, plus the voice satellite | Music Assistant 2.11.0 add-on | `media_player.kef_music_assistant`, `media_player.wiim_pro_music_assistant` |
 | Voice Preview Edition | ESPHome | In `kitchen`. Wake word "Okay Nabu". Uses the Home Assistant Link pipeline |
 | HP printer | IPP (built in) | Status and ink levels only |
-| Hatch Rest Mini | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
+| Hatch sound machine | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
 
 Checked on the KEF: volume set and read-back within a second, mute state and
 track title, artist and album are all reported while streaming. Not yet checked
