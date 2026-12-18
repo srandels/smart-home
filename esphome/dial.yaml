@@ -284,7 +284,7 @@ script:
     then:
       - lvgl.arc.update:
           id: volume_arc
-          value: !lambda "return id(target_volume);"
+          value: !lambda "return id(volume_known) ? id(target_volume) : 0;"
       - lvgl.label.update:
           id: volume_label
           text: !lambda |-
@@ -292,7 +292,7 @@ script:
             return to_string(id(target_volume));
       - lvgl.arc.update:
           id: now_arc
-          value: !lambda "return id(target_volume);"
+          value: !lambda "return id(volume_known) ? id(target_volume) : 0;"
       - lvgl.label.update:
           id: now_volume_label
           text: !lambda |-
@@ -308,6 +308,11 @@ script:
           std::string state = id(speaker_state).state;
           std::string input = id(speaker_source).state;
           std::string heading, title, artist;
+          // Home Assistant sends these words when an attribute has no value.
+          auto clean = [](std::string s) {
+            if (s == "None" || s == "unknown" || s == "unavailable") s = "";
+            return s;
+          };
           bool active = (state == "playing" || state == "on");
           if (input == "${streamer_input}") {
             if (id(streamer_source).state == "${turntable_source}") {
@@ -315,16 +320,16 @@ script:
               title = "Turntable";
             } else {
               heading = "WiiM";
-              title = id(streamer_title).state;
-              artist = id(streamer_artist).state;
+              title = clean(id(streamer_title).state);
+              artist = clean(id(streamer_artist).state);
             }
           } else if (input == "tv") {
             title = "TV";
           } else {
             if (input == "bluetooth") heading = "Bluetooth";
             else if (input == "usb") heading = "USB";
-            title = id(media_title).state;
-            artist = id(media_artist).state;
+            title = clean(id(media_title).state);
+            artist = clean(id(media_artist).state);
             // Streaming with nothing playing is not worth a screen.
             if (state != "playing") active = false;
           }
@@ -506,6 +511,13 @@ sensor:
     attribute: volume_level
     on_value:
       - lambda: |-
+          // A speaker that is off reports no volume at all. Show "--" until
+          // it comes back, instead of a number made from nothing.
+          if (std::isnan(x)) {
+            id(volume_known) = false;
+            id(reported_volume) = -1;
+            return;
+          }
           id(reported_volume) = (int) lroundf(x * 100.0f);
           // While the knob is being turned, the knob is the source of truth
           // and late reports of in-between values are only remembered. The
@@ -607,7 +619,9 @@ text_sensor:
     on_value:
       - lvgl.label.update:
           id: title_label
-          text: !lambda "return x;"
+          text: !lambda |-
+            if (x == "None" || x == "unknown" || x == "unavailable") return std::string("");
+            return x;
       - script.execute: refresh_now
 
   - platform: homeassistant
