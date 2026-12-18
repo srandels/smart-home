@@ -264,7 +264,9 @@ cares about music reads it: the display, the Dial, album-art lighting.
 | Apple TV | The Apple TV reports it |
 | Turntable | Nothing reports it. See below. |
 
-**Turntable.** Wiring is turntable to WiiM line-in to KEF (confirmed). Home
+**Turntable.** Wiring is turntable to external preamp to WiiM line-in (RCA), then
+optical to the KEF (confirmed). The TV uses the KEF's HDMI input. The preamp moves
+with the turntable. Home
 Assistant knows a record is playing because the WiiM is on its line input.
 
 Privacy rule set by the owner: nothing that can hear the room may send audio or
@@ -416,7 +418,6 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
 2. Exact count of first-floor BR30 fixtures, by room.
 3. Which Govee models are outdoors (decides local control support).
 4. Now-playing display: LED pixel matrix or a screen, and where it sits.
-5. Does the turntable have a built-in preamp, and is the KEF's optical input free?
-6. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
+5. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
    cap, no light changes)? Bedrooms are upstairs and out of scope for now; the
    "never auto-on at night" rule is recorded for when they are added.
