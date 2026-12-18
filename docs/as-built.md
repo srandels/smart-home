@@ -34,6 +34,7 @@ this repo uses the IDs.
 | WiiM Pro | Google Cast (built in) | `media_player.wiim_pro_cast` |
 | Both, plus the voice satellite | Music Assistant 2.11.0 add-on | `media_player.kef_music_assistant`, `media_player.wiim_pro_music_assistant` |
 | Voice Preview Edition | ESPHome | In `kitchen`. Wake word "Okay Nabu". Uses the Home Assistant Link pipeline |
+| M5Stack Dial V1.1 | ESPHome (`esphome/dial.yaml`) | Volume knob in `living_room`. Allowed to call hub actions. Updates over Wi-Fi |
 | HP printer | IPP (built in) | Status and ink levels only |
 | Hatch sound machine | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
 
@@ -42,6 +43,14 @@ track title, artist and album are all reported while streaming. Not yet checked
 on the TV input.
 
 The WiiM reports the turntable input as source `Line In`.
+
+Spotify is linked as a Music Assistant provider. A search from the hub returns
+Spotify results. Playback through Music Assistant not yet checked.
+
+## Helpers
+
+- `input_number.speaker_max_volume`: the ceiling the volume knob will not raise
+  past. Set to 65.
 
 ## Add-ons
 
@@ -52,6 +61,7 @@ The WiiM reports the turntable input as source `Line In`.
 
 - Apple TV pairing (needs the PIN shown on the TV).
 - Hatch sign-in.
+- Google Nest linking for the doorbell (Google Cloud and Device Access setup).
 - Backups.
 
 ## Not integrating
