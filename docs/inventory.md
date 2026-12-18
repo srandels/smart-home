@@ -24,7 +24,7 @@
 | KEF LSX II LT | Kef Connector (HACS), LT support to confirm | HDMI, optical, USB-C in. No analogue in. AirPlay 2, Google Cast, UPnP |
 | WiiM Pro | WiiM integration | Currently carries the turntable to the KEF over optical |
 | U-Turn Orbit turntable + external phono preamp | None directly | Line-level RCA out |
-| Nest doorbell | Google Nest | Wired or battery still unknown |
+| Google Nest Doorbell (wired, 3rd generation) | Google Nest, support for this model to confirm | Needs a 16-24 VAC, 10-40 VA transformer and a wired chime |
 
 ## Ordered, not yet delivered
 
