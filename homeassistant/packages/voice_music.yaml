@@ -1,23 +1,86 @@
-# Voice: "play ..." on the right speakers, from Spotify through Music Assistant.
+# Voice: music on the right speakers.
 #
 #   "play Miles Davis"                        the default room for the satellite
 #                                             that heard you
 #   "play Kind of Blue in the living room"    that room
 #   "play So What by Miles Davis"             narrowed to that artist
-#   "play music"                              carry on with what was playing
+#   "play music", "resume", "play"            carry on with what was paused
+#   "pause", "stop the music"
+#   "next", "skip", "previous", "go back"
+#   "volume 30", "set the volume to 30", "louder", "turn it down"
 #
-# Which room, in order:
-#   1. A room named at the end ("in the kitchen", "on the bedroom"), if it has
-#      music speakers. A room without them gets "no speakers" back.
-#   2. The satellite's own room, if it has music speakers.
-#   3. default_room below for the satellite's room.
+# Any of these can end with a room: "pause in the bedroom", "volume 20 in the
+# living room".
+#
+# Which room, in order (script.voice_music_target):
+#   1. A room named at the end, if it has speakers. A room without them gets
+#      "no speakers" back.
+#   2. The satellite's own room, if it has speakers.
+#   3. default_room for the satellite's room.
 #   4. The living room (also used when the phone app is asked).
 #
-# To add speakers or a satellite, add a line to music_players or default_room.
+# Per room: "music" is the Music Assistant player that plays searches,
+# "speaker" is the speakers themselves (volume, and pause for whatever else is
+# on them), "others" are players whose sound comes out of those speakers.
+# Pause, skip and resume go to whichever of music, others, speaker is playing
+# (or paused, for resume), in that order. Volume always goes to the speaker and
+# is capped at input_number.speaker_max_volume, like the knob.
+#
+# To add speakers or a satellite, add to rooms or default_room in the script.
 # Rooms are area IDs (see docs/as-built.md).
 #
-# This catches every "play ..." phrase before Home Assistant's own media
-# commands, so it handles named rooms itself rather than passing them on.
+# These catch the phrases before Home Assistant's own media commands, so they
+# handle rooms themselves. The duplicate players (Cast, Music Assistant) are
+# hidden from the voice assistant on the hub, so a phrase that does reach the
+# built-in commands finds one player per device.
+
+script:
+  voice_music_target:
+    alias: Voice - which speakers
+    description: Picks the room and players for a voice music command.
+    mode: parallel
+    fields:
+      satellite:
+        description: Device ID of the satellite that heard the command, or empty.
+      words:
+        description: Words that may name a room ("in the bedroom", "kitchen").
+    sequence:
+      - variables:
+          rooms:
+            living_room:
+              music: media_player.kef_music_assistant
+              speaker: media_player.kef
+              others:
+                - media_player.apple_tv
+          default_room:
+            kitchen: living_room
+          fallback_room: living_room
+          # The last "in|on [the] <x>", otherwise the words without "the".
+          room_words: >-
+            {% set w = (words or '') | lower | trim %}
+            {% set m = w | regex_findall('(?:^|\s)(?:in|on) (?:the )?(.+)$') %}
+            {{ (m | last) if m else (w | regex_replace('^the ', '')) }}
+          named_room: >-
+            {% set w = room_words | trim %}
+            {% set id = (area_id(w) or '') if w else '' %}
+            {% if w and not id and (w | slugify) in areas() %}{% set id = w | slugify %}{% endif %}
+            {{ id }}
+          satellite_room: "{{ (area_id(satellite) or '') if satellite else '' }}"
+          room: >-
+            {% if named_room %}{{ named_room }}
+            {% elif satellite_room in rooms %}{{ satellite_room }}
+            {% elif satellite_room in default_room %}{{ default_room[satellite_room] }}
+            {% else %}{{ fallback_room }}{% endif %}
+          picked: "{{ rooms.get(room, {}) }}"
+          target:
+            room: "{{ room }}"
+            room_name: "{{ area_name(room) or room }}"
+            named: "{{ named_room != '' }}"
+            music: "{{ picked.get('music', '') }}"
+            speaker: "{{ picked.get('speaker', '') }}"
+            others: "{{ picked.get('others', []) }}"
+      - stop: Picked
+        response_variable: target
 
 automation:
   - id: voice_play_music
@@ -31,30 +94,20 @@ automation:
           - "put on {query}"
     actions:
       - variables:
-          music_players:
-            living_room: media_player.kef_music_assistant
-          default_room:
-            kitchen: living_room
-          fallback_room: living_room
           said: "{{ trigger.slots.query | trim }}"
           # "<music> in|on [the] <room>": the last "in" or "on" wins, and only
           # counts when what follows is a room, so "Songs in the Key of Life"
           # stays whole.
           split: "{{ said | regex_findall('^(.+) (?:in|on) (?:the )?(.+)$') | first | default(['', '']) }}"
-          named_room: >-
-            {% set words = split[1] | trim %}
-            {% set id = area_id(words) or '' %}
-            {% if not id and (words | slugify) in areas() %}{% set id = words | slugify %}{% endif %}
-            {{ id if words else '' }}
-          music: "{{ split[0] | trim if named_room else said }}"
-          satellite_room: "{{ area_id(trigger.device_id) if trigger.device_id else '' }}"
-          room: >-
-            {% if named_room %}{{ named_room }}
-            {% elif satellite_room in music_players %}{{ satellite_room }}
-            {% elif satellite_room in default_room %}{{ default_room[satellite_room] }}
-            {% else %}{{ fallback_room }}{% endif %}
-          player: "{{ music_players.get(room, '') }}"
-          room_name: "{{ area_name(room) or room }}"
+      - action: script.voice_music_target
+        data:
+          satellite: "{{ trigger.device_id or '' }}"
+          words: "{{ split[1] }}"
+        response_variable: target
+      - variables:
+          music: "{{ split[0] | trim if target.named else said }}"
+          player: "{{ target.music }}"
+          room_name: "{{ target.room_name }}"
           # "<track> by <artist>"; tried first, then the whole phrase, so
           # "Stand by Me" still works.
           by_split: "{{ music | regex_findall('^(.+) by (.+)$') | first | default(['', '']) }}"
@@ -162,3 +215,115 @@ automation:
           media_type: "{{ pick.type }}"
           enqueue: replace
       - set_conversation_response: "Playing {{ pick.label }} in the {{ room_name }}."
+
+  - id: voice_music_controls
+    alias: Voice - music controls
+    description: Pause, resume, skip and volume on the speakers in the named or default room.
+    mode: parallel
+    triggers:
+      - trigger: conversation
+        id: pause
+        command:
+          - "pause"
+          - "pause {where}"
+          - "stop [the] music"
+          - "stop [the] music {where}"
+      - trigger: conversation
+        id: resume
+        command:
+          - "play"
+          - "resume"
+          - "resume {where}"
+          - "unpause"
+          - "unpause {where}"
+      - trigger: conversation
+        id: next
+        command:
+          - "next"
+          - "next {where}"
+          - "skip"
+          - "skip {where}"
+      - trigger: conversation
+        id: previous
+        command:
+          - "previous"
+          - "previous {where}"
+          - "go back"
+          - "go back {where}"
+      # "volume up" and "volume 30" both land here; the words decide which.
+      - trigger: conversation
+        id: volume
+        command:
+          - "volume {level}"
+          - "set [the] volume to {level}"
+          - "set [the] volume {where} to {level}"
+          - "turn (it|the volume|the music) (up|down)"
+          - "turn (up|down) [the] (volume|music)"
+          - "louder"
+          - "quieter"
+          - "softer"
+    actions:
+      - variables:
+          level_words: "{{ (trigger.slots.level | default('')) | lower | trim }}"
+          sentence: "{{ trigger.sentence | lower }}"
+      - action: script.voice_music_target
+        data:
+          satellite: "{{ trigger.device_id or '' }}"
+          # Room words: the {where} slot, or what follows the number or
+          # direction ("volume 20 in the bedroom").
+          words: >-
+            {{ trigger.slots.where | default('')
+               or level_words | regex_replace('^(\d+|up|down)( percent| %)?\s*', '') }}
+        response_variable: target
+      - if:
+          - condition: template
+            value_template: "{{ not target.speaker }}"
+        then:
+          - set_conversation_response: "There are no speakers in the {{ target.room_name }} yet."
+          - stop: No speakers in that room
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: volume
+            sequence:
+              - variables:
+                  cap: "{{ states('input_number.speaker_max_volume') | int(100) }}"
+                  now: "{{ ((state_attr(target.speaker, 'volume_level') or 0) * 100) | round(0) | int }}"
+                  number: "{{ level_words | regex_findall('^(\\d+)') | first | default('') }}"
+                  wanted: >-
+                    {% if number %}{{ number | int }}
+                    {% elif 'down' in level_words or 'down' in sentence
+                            or 'quieter' in sentence or 'softer' in sentence %}{{ now - 10 }}
+                    {% else %}{{ now + 10 }}{% endif %}
+                  level: "{{ [[wanted | int, 0] | max, cap] | min }}"
+              - action: media_player.volume_set
+                target:
+                  entity_id: "{{ target.speaker }}"
+                data:
+                  volume_level: "{{ level / 100 }}"
+              - set_conversation_response: >-
+                  Volume {{ level }}{{ ' (the limit)' if (wanted | int) > cap else '' }}.
+        default:
+          # Whichever player in the room is doing what the command needs.
+          - variables:
+              want: "{{ 'paused' if trigger.id == 'resume' else 'playing' }}"
+              candidates: "{{ ([target.music] + target.others + [target.speaker]) | select | list }}"
+              player: >-
+                {{ candidates | select('is_state', want) | first | default('') }}
+              service: >-
+                {{ {'pause': 'media_pause', 'resume': 'media_play',
+                    'next': 'media_next_track', 'previous': 'media_previous_track'}[trigger.id] }}
+          - if:
+              - condition: template
+                value_template: "{{ not player }}"
+            then:
+              - set_conversation_response: >-
+                  {{ 'Nothing is paused' if trigger.id == 'resume' else 'Nothing is playing' }}
+                  in the {{ target.room_name }}.
+              - stop: Nothing to control
+          - action: "media_player.{{ service }}"
+            target:
+              entity_id: "{{ player }}"
+          - set_conversation_response: >-
+              {{ {'pause': 'Paused.', 'resume': 'Playing.', 'next': 'Next.',
+                  'previous': 'Going back.'}[trigger.id] }}

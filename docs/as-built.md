@@ -52,13 +52,18 @@ Spotify results. Playback through Music Assistant not yet checked.
 
 Music Assistant creates its own device for each player. On 2026-12-18 the KEF's
 and the WiiM's were put in `living_room` and the voice satellite's in `kitchen`
-(hub settings, not files). The WiiM's Music Assistant player is hidden from the
-voice assistant, so the KEF is the only music target in the living room.
+(hub settings, not files).
 
-Voice "play ..." is handled by `homeassistant/packages/voice_music.yaml`, which
-picks the room (named, or a default per satellite) and the best Spotify match.
-Its choices were checked on the hub with playback left out; playing by voice
-not yet checked.
+The voice assistant sees one player per device: `media_player.kef`,
+`media_player.apple_tv` and the satellite's own speaker. The Cast and Music
+Assistant duplicates, the WiiM and Music Assistant's Apple TV player
+(`media_player.living_room`) are hidden from it (hub settings).
+
+Voice music commands (play, pause, resume, skip, volume) are handled by
+`homeassistant/packages/voice_music.yaml`, which picks the room (named, or a
+default per satellite) and the player. "Play ..." by voice was checked
+end to end on 2026-12-18: Spotify through Music Assistant to the KEF. Pause,
+skip and volume were checked on the hub with the actions left out.
 
 ## Living room radar (MTR-1)
 
