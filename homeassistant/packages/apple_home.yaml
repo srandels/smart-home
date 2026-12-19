@@ -64,6 +64,12 @@ homekit:
         - script.voice_*
         # Run by the laundry automation when a load finishes.
         - script.laundry_*
+        # The washer's and dryer's remote power switches (LG ThinQ). Nobody
+        # powers the laundry from the Home app.
+        - switch.washer_power
+        - switch.dryer_power
+        # Run by the doorbell automation when someone presses the button.
+        - script.doorbell_*
         # The tree jingle runs from the trees themselves. The plain group of
         # plugs stays out: "Christmas Trees" (switch.christmas_trees_show) is
         # the one people use.
