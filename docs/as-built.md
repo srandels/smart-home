@@ -85,7 +85,9 @@ switches, fans, covers, climate, locks, scenes and scripts are in by default; th
 house mode selector and the living room radar's presence, CO2, light level and
 temperature are added by name. Config and diagnostic entities, hidden entities,
 media players (already native in Apple Home over AirPlay) and internal plumbing
-are left out. Anything people should start by hand is a scene or a script, since
+are left out. So are the single bulbs of a room's ceiling group
+(`light.<room>_ceiling_<n>`): each room is one light, `light.<room>_ceiling`.
+Anything people should start by hand is a scene or a script, since
 HomeKit shows an automation only as an enable/disable switch.
 
 Apple Home does not take rooms from the hub: accessories land in the bridge's
