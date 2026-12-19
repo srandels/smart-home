@@ -116,7 +116,7 @@ TIME_CASES = [
 - Modify: `tests/hub-voice-alarms.py`
 
 **Interfaces:**
-- Produces: `sensor.voice_alarms` (trigger-based template sensor, trigger `event: voice_alarms_changed`; state = how many; attribute `alarms` = list of `{id, at, name, label_clock}` sorted by `at`; restored on restart).
+- Produces: `sensor.voice_alarms` (trigger-based template sensor, trigger `event: voice_alarms_changed`; state = how many; attribute `alarms` = list of `{id, at, name, clock}` sorted by `at`; restored on restart).
 - Produces: `script.voice_alarm_store`, `mode: queued`, fields `op` (`add` | `remove` | `clear`), `at`, `name`, `clock` (for add), `ids` (list, for remove). Fires `voice_alarms_changed` with the new list and returns `{ok: bool, reason: "" | "full", alarms: [...]}`. `id` is the `at` timestamp plus a random suffix. At most 10 alarms: the 11th returns `ok: false, reason: full` and changes nothing. `name` is stored lower-cased and trimmed, `""` when none.
 
 - [ ] **Step 1: Write the failing test** `store_cases()`: save the current list; `clear` → sensor state `0`; `add` two (4 pm "pickup", 2 pm "") → state `2`, first item is the 2 pm one, names as given; `remove` the first by id → state `1`; add until 10 → eleventh returns `reason == "full"` and state stays `10`; `clear`; restore the saved list. Wait up to 5 s for the sensor after each call.
