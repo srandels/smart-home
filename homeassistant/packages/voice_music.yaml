@@ -117,7 +117,7 @@ script:
   #   anything else  one of your playlists with exactly that name ("Discover
   #                  Weekly", "Adele"), the artist meant, their album or track
   #                  of that name, a playlist of that name (Spotify-made
-  #                  first), Spotify's top track if it has that name ("Hello"),
+  #                  first), a track of that name in your library,
   #                  a Spotify playlist with the words in its name ("jazz"), an
   #                  exact top artist, any exact track, top track
   # Playlists and artists play shuffled; albums and tracks in order.
@@ -298,7 +298,12 @@ script:
                   {% if ns3.track is none and n(t.name) == q and n(t.artists[0].name) == who %}{% set ns3.track = t %}{% endif %}
                 {% endfor %}
                 {% set top_exact_artist = top_artist if top_artist and n(top_artist.name) == q else none %}
-                {% set top_exact_track = top_track if top_track and n(top_track.name) == q else none %}
+                {# A track of exactly that name that is in your library. #}
+                {% set ns4 = namespace(t=none) %}
+                {% for t in tracks %}
+                  {% if ns4.t is none and n(t.name) == q and t.uri.startswith('library://') %}{% set ns4.t = t %}{% endif %}
+                {% endfor %}
+                {% set top_exact_track = ns4.t %}
                 {% if parsed.type %}
                   {% set of_type = {'artist': artists, 'album': albums, 'playlist': mine + playlists,
                                     'track': tracks}[parsed.type] %}
