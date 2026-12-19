@@ -1,9 +1,10 @@
 # House mode: one shared answer to "what is the house doing right now".
 # Other packages read this instead of each working it out again.
 #
-# This first version follows the clock and the sun only. Away (both phones
-# gone) and Movie (Apple TV playing in the evening) are added with the
-# presence and media packages.
+# The clock and the sun set Morning, Day, Evening and Night. Away is set when
+# nobody's phone has been home for 10 minutes and cleared when anyone comes
+# back. Movie (Apple TV playing in the evening) is added with the media
+# package.
 
 input_select:
   house_mode:
@@ -47,7 +48,8 @@ automation:
       first. Day and Night start at the times in their helpers. Evening starts
       45 minutes before sunset, but never before the "Evening starts no
       earlier than" time: whichever comes later wins. Away and Movie are left
-      alone: whatever set them is responsible for clearing them. When Home
+      alone, except that Away ends here when someone comes home: the mode goes
+      to what the clock and sun say it should be. When Home
       Assistant starts, the mode is set to what the clock and sun say it
       should be, so a restart that spans a change does not leave it stale.
     mode: queued
@@ -76,6 +78,11 @@ automation:
       - trigger: homeassistant
         event: start
         id: Start
+      # Someone's phone came home. Only acts when the house is Away.
+      - trigger: numeric_state
+        entity_id: zone.home
+        above: 0
+        id: Return
     variables:
       # What the mode should be right now, going only by the clock and the sun.
       # Used after a restart. Times are minutes since midnight.
@@ -113,13 +120,13 @@ automation:
         {% else %}Morning
         {% endif %}
     conditions:
-      - condition: not
-        conditions:
-          - condition: state
-            entity_id: input_select.house_mode
-            state:
-              - Away
-              - Movie
+      # A return ends Away and does nothing else. Every other trigger leaves
+      # Away and Movie alone.
+      - condition: template
+        value_template: >-
+          {% set mode = states('input_select.house_mode') %}
+          {{ mode == 'Away' if trigger.id == 'Return'
+             else mode not in ['Away', 'Movie'] }}
       # Evening starts on the later of its two triggers: the earlier one finds
       # the other not yet due and does nothing.
       - condition: template
@@ -144,6 +151,33 @@ automation:
           entity_id: input_select.house_mode
         data:
           option: >-
-            {{ clock_mode | trim if trigger.id == 'Start'
+            {{ clock_mode | trim if trigger.id in ['Start', 'Return']
                else 'Morning' if trigger.id == 'Sunrise'
                else trigger.id }}
+
+  - id: house_mode_away
+    alias: "House mode: Away when nobody is home"
+    description: >-
+      Away when no one's phone has been in the home zone for 10 minutes. The
+      10 minutes stops a GPS blip, or a quick walk to the mailbox with the
+      other person already out, from switching the house. Coming back is
+      handled by "House mode: follow the clock and the sun". A phone that is
+      not reporting its location counts as not home.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: zone.home
+        below: 1
+        for: "00:10:00"
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: input_select.house_mode
+            state: Away
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Away
