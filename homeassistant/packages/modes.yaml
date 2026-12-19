@@ -28,6 +28,11 @@ input_datetime:
     has_date: false
     has_time: true
     icon: mdi:white-balance-sunny
+  evening_earliest:
+    name: Evening starts no earlier than
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-down
   night_starts:
     name: Night starts
     has_date: false
@@ -40,10 +45,11 @@ automation:
     description: >-
       Morning starts at the time in the helper or at sunrise, whichever comes
       first. Day and Night start at the times in their helpers. Evening starts
-      45 minutes before sunset. Away and Movie are left alone: whatever set
-      them is responsible for clearing them. When Home Assistant starts, the
-      mode is set to what the clock and sun say it should be, so a restart
-      that spans a change does not leave it stale.
+      45 minutes before sunset, but never before the "Evening starts no
+      earlier than" time: whichever comes later wins. Away and Movie are left
+      alone: whatever set them is responsible for clearing them. When Home
+      Assistant starts, the mode is set to what the clock and sun say it
+      should be, so a restart that spans a change does not leave it stale.
     mode: queued
     triggers:
       - trigger: time
@@ -60,6 +66,10 @@ automation:
         event: sunset
         offset: "-00:45:00"
         id: Evening
+      # In winter sunset is early; Evening waits for this time.
+      - trigger: time
+        at: input_datetime.evening_earliest
+        id: Evening
       - trigger: time
         at: input_datetime.night_starts
         id: Night
@@ -72,7 +82,8 @@ automation:
       now_min: "{{ now().hour * 60 + now().minute }}"
       morning_min: "{{ (state_attr('input_datetime.morning_starts', 'timestamp') | int(360)) // 60 }}"
       day_min: "{{ (state_attr('input_datetime.day_starts', 'timestamp') | int(540)) // 60 }}"
-      night_min: "{{ (state_attr('input_datetime.night_starts', 'timestamp') | int(1320)) // 60 }}"
+      evening_min: "{{ (state_attr('input_datetime.evening_earliest', 'timestamp') | int(1200)) // 60 }}"
+      night_min: "{{ (state_attr('input_datetime.night_starts', 'timestamp') | int(1380)) // 60 }}"
       # The sun has already risen today when its next rising is tomorrow's.
       risen: >-
         {% set r = state_attr('sun.sun', 'next_rising') %}
@@ -83,15 +94,17 @@ automation:
         {% set s = as_local(as_datetime(s)) if s is not none else none %}
         {{ s is not none and (s.date() > now().date()
                               or now() >= s - timedelta(minutes=45)) }}
+      # Evening needs both: the sun is low enough and the earliest time has come.
+      evening_time: "{{ now_min >= ([day_min | int, evening_min | int] | max) }}"
       clock_mode: >-
         {% set morning_started = risen or now_min >= morning_min %}
         {% if night_min > day_min %}
           {% set night_now = now_min >= night_min or not morning_started %}
-          {% set evening_now = evening_started and now_min >= day_min %}
+          {% set evening_now = evening_started and evening_time %}
         {% else %}
           {# Night is set to start after midnight. #}
           {% set night_now = now_min >= night_min and not morning_started %}
-          {% set evening_now = (evening_started and now_min >= day_min)
+          {% set evening_now = (evening_started and evening_time)
                                or (now_min < night_min and not morning_started) %}
         {% endif %}
         {% if night_now %}Night
@@ -107,6 +120,13 @@ automation:
             state:
               - Away
               - Movie
+      # Evening starts on the later of its two triggers: the earlier one finds
+      # the other not yet due and does nothing.
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'Evening'
+             or ((trigger.platform == 'sun' or evening_started)
+                 and evening_time) }}
       # In midsummer, sunset can come after Night has started. Night wins.
       - condition: template
         value_template: >-
