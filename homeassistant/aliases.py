@@ -9,7 +9,8 @@ Output has one line per item it touched or checked:
   SET <kind> <id>         aliases changed to match the file
   CURRENT <kind> <id>     already matched
   CLEARED <kind> <id>     no longer in the file; the aliases it was given are gone
-  MISSING <kind> <id>     in the file but not on the hub (a typo, or not set up yet)
+  MISSING <kind> <id>     in the file but not on the hub (a typo?)
+  WAITING <kind> <id>     not on the hub, and listed under not_yet in the file
   FAILED <kind> <id|-> <reason>
 Exits 1 if anything is MISSING or FAILED.
 
@@ -61,7 +62,7 @@ def validate(data):
         data = {}
     if not isinstance(data, dict):
         raise BadFile("the file must be a mapping of entities, areas and floors")
-    unknown = set(data) - set(KINDS)
+    unknown = set(data) - set(KINDS) - {"not_yet"}
     if unknown:
         raise BadFile(f"unknown section {sorted(unknown)[0]!r}")
     out = {}
@@ -89,6 +90,14 @@ def validate(data):
                 seen[folded] = key
                 clean.append(name)
             out[kind][key] = clean
+    not_yet = data.get("not_yet") or []
+    if not isinstance(not_yet, list) or not all(isinstance(i, str) for i in not_yet):
+        raise BadFile("not_yet must be a list of IDs")
+    listed = {key for kind in KINDS for key in out[kind]}
+    for key in not_yet:
+        if key not in listed:
+            raise BadFile(f"not_yet: {key!r} has no aliases in this file")
+    out["not_yet"] = list(not_yet)
     return out
 
 
@@ -113,14 +122,15 @@ def plan(desired, current, managed):
              absent.
     managed: {kind: [ids]} set from the file on an earlier run.
     Returns a list of (action, kind, id, aliases), action one of SET, CURRENT,
-    CLEARED, MISSING. aliases is None except for SET and CLEARED.
+    CLEARED, MISSING, WAITING. aliases is None except for SET and CLEARED.
     """
     steps = []
+    not_yet = set(desired.get("not_yet", []))
     for kind in KINDS:
         have = current.get(kind, {})
         for key, names in desired.get(kind, {}).items():
             if key not in have:
-                steps.append(("MISSING", kind, key, None))
+                steps.append(("WAITING" if key in not_yet else "MISSING", kind, key, None))
                 continue
             want = wanted(kind, names)
             if same(kind, have[key], want):

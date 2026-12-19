@@ -199,3 +199,65 @@ automation:
           entity_id: "{{ light }}"
         data:
           transition: 8
+
+  # "Turn the lights on" with no room named. On its own the assistant takes
+  # that to mean only the room it heard it in. Here each room that hears it
+  # can stand for several: said in the kitchen it means the shared downstairs
+  # rooms, not the office. A room not listed under heard_in means itself.
+  # Naming a room ("turn on the office lights") never comes through here.
+  - id: lighting_voice_the_lights
+    alias: "Lighting: voice, the lights with no room named"
+    mode: parallel
+    max: 5
+    triggers:
+      - trigger: conversation
+        id: "on"
+        command:
+          - "(turn|switch|put) on [the] lights"
+          - "(turn|switch|put) [the] lights on"
+          - "lights on"
+      - trigger: conversation
+        id: "off"
+        command:
+          - "(turn|switch|put) off [the] lights"
+          - "(turn|switch|put) [the] lights off"
+          - "lights off"
+    variables:
+      # Room that heard it (area ID) -> rooms it means.
+      heard_in:
+        kitchen:
+          - living_room
+          - kitchen
+          - downstairs_bathroom
+      lights:
+        living_room: light.living_room_ceiling
+        kitchen: light.kitchen_ceiling
+        office: light.office_ceiling
+        downstairs_bathroom: light.downstairs_bathroom
+      room: "{{ (area_id(trigger.device_id) or '') if trigger.device_id else '' }}"
+      rooms: "{{ heard_in.get(room, [room] if room in lights else []) }}"
+      # Only lights that are set up and reachable.
+      targets: >-
+        {% set ns = namespace(found=[]) %}
+        {% for r in rooms if has_value(lights[r]) %}
+          {% set ns.found = ns.found + [lights[r]] %}
+        {% endfor %}
+        {{ ns.found }}
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ rooms | count == 0 }}"
+        then:
+          # The phone app, or a room with no lights of its own in this package.
+          - set_conversation_response: "Say which room, like the kitchen lights."
+          - stop: No room to go by
+      - if:
+          - condition: template
+            value_template: "{{ targets | count == 0 }}"
+        then:
+          - set_conversation_response: "There are no lights set up there yet."
+          - stop: No lights
+      - action: "light.turn_{{ trigger.id }}"
+        target:
+          entity_id: "{{ targets }}"
+      - set_conversation_response: "Lights {{ trigger.id }}."

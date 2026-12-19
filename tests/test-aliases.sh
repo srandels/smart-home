@@ -26,7 +26,8 @@ def bad(name, data):
         is_(name, "accepted", "refused")
 
 # Reading the file
-is_("empty file is fine", a.validate(None), {"entities": {}, "areas": {}, "floors": {}})
+is_("empty file is fine", a.validate(None), {"entities": {}, "areas": {}, "floors": {}, "not_yet": []})
+bad("not_yet must name something in the file", {"not_yet": ["light.x"]})
 is_("names are trimmed", a.validate({"areas": {"kitchen": [" cookhouse "]}})["areas"],
     {"kitchen": ["cookhouse"]})
 bad("unknown section refused", {"rooms": {"kitchen": ["x"]}})
@@ -41,7 +42,7 @@ except ImportError:
 else:
     with open(sys.argv[1] + "/homeassistant/aliases.yaml") as f:
         real = a.validate(yaml.safe_load(f))
-    is_("the repo's aliases.yaml is valid", "switch.christmas_trees" in real["entities"], True)
+    is_("the repo's aliases.yaml is valid", "switch.christmas_trees_show" in real["entities"], True)
 
 # Working out changes
 desired = {"entities": {"switch.trees": ["Trees"]}, "areas": {"patio": ["yard"]}, "floors": {}}
@@ -58,6 +59,12 @@ is_("area alias order does not matter",
 is_("an item not on the hub is reported",
     a.plan({"entities": {"switch.gone": ["x"]}}, {"entities": {}}, {}),
     [("MISSING", "entities", "switch.gone", None)])
+is_("an item listed as not_yet is waited for, not reported",
+    a.plan({"entities": {"light.soon": ["x"]}, "not_yet": ["light.soon"]}, {"entities": {}}, {}),
+    [("WAITING", "entities", "light.soon", None)])
+is_("a not_yet item that has appeared gets its aliases",
+    a.plan({"entities": {"light.soon": ["x"]}, "not_yet": ["light.soon"]}, {"entities": {"light.soon": [None]}}, {}),
+    [("SET", "entities", "light.soon", [None, "x"])])
 is_("an item taken out of the file is cleared",
     a.plan({"entities": {}}, {"entities": {"switch.old": [None, "Old"]}, "areas": {"p": ["x"]}},
            {"entities": ["switch.old"], "areas": ["p"]}),
