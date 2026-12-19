@@ -118,6 +118,14 @@ and a second start while one is running. Not yet checked: KEF off (with the TV
 on, a waking KEF jumps to the TV input), the voice satellite route, and a song
 that fails to start.
 
+TV sound during a jingle or voice-requested music: when the KEF leaves the TV
+input, the Samsung TV falls back to its built-in speakers. The TV is not in
+Home Assistant, so the workaround is on the TV itself: the built-in speaker
+volume is set to 0 (Sound Output, TV Speaker, volume 0, then back to the KEF).
+It survives turning the TV off with the remote; not yet known whether it
+survives a power cut. If TV sound and music ever overlap again, check that
+setting first.
+
 Known limit: the songs come from Spotify through Music Assistant, and Spotify
 allows one stream per account, so a jingle pauses Spotify for anyone listening
 on that account elsewhere. Also, the jingle stays in the Music Assistant queue
