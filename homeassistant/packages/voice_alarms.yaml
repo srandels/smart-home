@@ -1,0 +1,145 @@
+# Voice: alarms on the kitchen voice unit.
+#
+#   "set an alarm for 3", "for 7:30 am", "for quarter past 3", "for noon"
+#   "set an alarm for tomorrow at 6", "for 8 tonight"
+#   "set an alarm in 20 minutes"
+#   "set a pickup alarm for 3"            a name, said back when it rings
+#
+# For daytime reminders, not for waking up: the only thing that rings is the
+# voice unit in the kitchen, whichever device heard the request. One-off
+# alarms only.
+#
+# How a time is read (script.voice_alarm_time):
+#   "3", "3 o'clock", "7:30", "seven thirty", "half past 3", "quarter to 4"
+#       no morning or evening said: the next time the clock shows it, so "3"
+#       asked at 10 am is 3 pm today and asked at 4 pm is 3 am tomorrow. The
+#       answer always says which.
+#   "9 am", "7 p.m.", "6 in the evening", "8 tonight", "15:30", "noon"
+#       that time today if it is still ahead, otherwise tomorrow
+#   "tomorrow at 6", "6 tomorrow"
+#       tomorrow; with no morning or evening said, the morning
+#   "in 20 minutes", "in 2 hours", "half an hour"
+#       that long from now, up to 24 hours
+# Anything else gets "I didn't catch the time" and sets nothing.
+
+script:
+  # Turns what was said after "for" into a time. Reads only; sets nothing, so
+  # it can be tried safely (tests/hub-voice-alarms.py). Returns {} when the
+  # words are not a time, otherwise:
+  #   at     the moment it should ring, local time with offset
+  #   label  how to say it back: "3 pm today", "7:30 am tomorrow", "noon today"
+  #   clock  what the clock will show, "3:00", for matching "the 3 o'clock alarm"
+  #
+  # Backslashes in the patterns are doubled because Jinja reads "\b" in a
+  # string as a backspace.
+  voice_alarm_time:
+    alias: Voice - what time an alarm is for
+    description: Reads a spoken time. Returns at, label and clock, or nothing.
+    mode: parallel
+    fields:
+      words:
+        description: What was said after "for" or "at" ("quarter past 3").
+        example: 7:30 am
+      now:
+        description: The moment to count from, for trying phrases. Empty for now.
+        example: "2026-12-21T10:00:00"
+    sequence:
+      - variables:
+          result: >-
+            {% set given = now if now is defined and now is string else '' %}
+            {% set t0 = as_local(as_datetime(given)) if given else as_local(utcnow()) %}
+            {% set w = (words if words is defined and words else '') | string | lower | trim
+                 | regex_replace('[.!?,]+$', '')
+                 | regex_replace('a\\.m\\.?', 'am') | regex_replace('p\\.m\\.?', 'pm')
+                 | regex_replace('(\\d)\\s*(am|pm)\\b', '\\1 \\2') %}
+            {% set mer = 'am' if w is search('\\b(am|in the morning|this morning)\\b')
+                 else 'pm' if w is search('\\b(pm|in the afternoon|in the evening|this afternoon|this evening|tonight|at night)\\b')
+                 else '' %}
+            {% set tom = w is search('\\btomorrow\\b') %}
+            {% set w = w
+                 | regex_replace('\\b(am|pm|in the morning|this morning|in the afternoon|in the evening|this afternoon|this evening|tonight|at night|tomorrow|today|o.?clock|sharp|at|for)\\b', ' ')
+                 | regex_replace('\\s+', ' ') | trim %}
+            {% set nums = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
+                 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
+                 'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16,
+                 'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20,
+                 'thirty': 30, 'forty': 40, 'fifty': 50} %}
+            {# Number words to digits: "forty five" is one number, "oh five" is 05. #}
+            {% set t = namespace(out=[], tens=false) %}
+            {% for tok in w.split(' ') if tok %}
+              {% set v = nums.get(tok) %}
+              {% if v is not none and t.tens and v < 10 %}
+                {% set t.out = t.out[:-1] + [(t.out[-1] | int + v) | string] %}
+                {% set t.tens = false %}
+              {% elif v is not none %}
+                {% set t.out = t.out + [v | string] %}
+                {% set t.tens = v in [20, 30, 40, 50] %}
+              {% else %}
+                {% set t.out = t.out + ['oh' if tok == 'o' else tok] %}
+                {% set t.tens = false %}
+              {% endif %}
+            {% endfor %}
+            {% set s = t.out | join(' ') | regex_replace('\\boh (\\d)\\b', '0\\1') %}
+            {% set p = namespace(h=none, m=0, exact=false, rel=none) %}
+            {% set rel = s | regex_findall('^(?:in )?(an?|\\d+) (minute|min|hour)s?$') %}
+            {% set past = s | regex_findall('^(quarter|half|\\d{1,2})(?: minutes?)? (past|after|to|till|before) (\\d{1,2})$') %}
+            {% set colon = s | regex_findall('^(\\d{1,2})[: ](\\d{2})$') %}
+            {% if s is match('(?:in )?half an hour$') %}
+              {% set p.rel = 30 %}
+            {% elif rel %}
+              {% set n = 1 if rel[0][0] in ['a', 'an'] else rel[0][0] | int %}
+              {% set p.rel = n * (60 if rel[0][1] == 'hour' else 1) %}
+            {% elif s in ['noon', 'midday', '12 noon'] %}
+              {% set p.h = 12 %}{% set p.exact = true %}
+            {% elif s in ['midnight', '12 midnight'] %}
+              {% set p.h = 0 %}{% set p.exact = true %}
+            {% elif past %}
+              {% set n = {'quarter': 15, 'half': 30}.get(past[0][0]) or past[0][0] | int(0) %}
+              {% set hour = past[0][2] | int %}
+              {% if past[0][1] in ['past', 'after'] %}
+                {% set p.h = hour %}{% set p.m = n %}
+              {% else %}
+                {% set p.h = 12 if hour == 1 else hour - 1 %}{% set p.m = 60 - n %}
+              {% endif %}
+            {% elif colon %}
+              {% set p.h = colon[0][0] | int %}{% set p.m = colon[0][1] | int %}
+            {% elif s is match('\\d{3,4}$') %}
+              {% set p.h = s | int // 100 %}{% set p.m = s | int % 100 %}
+            {% elif s is match('\\d{1,2}$') %}
+              {% set p.h = s | int %}
+            {% endif %}
+            {% set day0 = t0.replace(hour=0, minute=0, second=0, microsecond=0) %}
+            {% set at = none %}
+            {% if p.rel is not none %}
+              {% if 0 < p.rel <= 1440 %}
+                {% set at = t0.replace(second=0, microsecond=0) + timedelta(minutes=p.rel) %}
+              {% endif %}
+            {% elif p.h is not none and p.h <= 23 and 0 <= p.m <= 59 %}
+              {% set h = p.h + 12 if mer == 'pm' and p.h < 12 else 0 if mer == 'am' and p.h == 12 else p.h %}
+              {% if p.exact or mer or h > 12 or h == 0 %}
+                {% set at = day0 + timedelta(hours=h, minutes=p.m) %}
+                {% if tom or at <= t0 %}{% set at = at + timedelta(days=1) %}{% endif %}
+              {% elif tom %}
+                {% set at = day0 + timedelta(days=1, hours=h, minutes=p.m) %}
+              {% else %}
+                {% set first = day0 + timedelta(hours=h % 12, minutes=p.m) %}
+                {% set pick = namespace(at=none) %}
+                {% for add in [0, 12, 24] if pick.at is none and first + timedelta(hours=add) > t0 %}
+                  {% set pick.at = first + timedelta(hours=add) %}
+                {% endfor %}
+                {% set at = pick.at %}
+              {% endif %}
+            {% endif %}
+            {% if at is none %}
+              {{ {} }}
+            {% else %}
+              {% set hh = at.hour % 12 or 12 %}
+              {% set said = 'noon' if at.hour == 12 and at.minute == 0
+                   else 'midnight' if at.hour == 0 and at.minute == 0
+                   else hh ~ (':%02d' % at.minute if at.minute else '') ~ (' am' if at.hour < 12 else ' pm') %}
+              {{ {'at': at.isoformat(),
+                  'label': said ~ (' today' if at.date() == t0.date() else ' tomorrow'),
+                  'clock': hh ~ ':%02d' % at.minute} }}
+            {% endif %}
+      - stop: Read
+        response_variable: result
