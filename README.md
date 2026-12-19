@@ -12,6 +12,7 @@ to presence, reacts to media, and proposes its own improvements for a human to a
 
 ```
 homeassistant/packages/   Home Assistant YAML packages, one per feature
+homeassistant/aliases.yaml  extra names for voice: devices, scenes, rooms, floors
 esphome/                  ESPHome device configs
 learning/                 weekly usage review that opens pull requests
 docs/                     design, inventory, plans
