@@ -209,7 +209,7 @@ Track following from the cable signal (Phase 4c) gets its own plan after Task 11
 **Files:** Create `homeassistant/packages/starters.yaml`, `air_plants.yaml`, `esphome/plant.yaml`.
 
 - [ ] **Step 1:** Doorbell: a press announces "Someone is at the door" on the kitchen voice satellite, and on the KEF if it is already on, restoring volume afterwards. Not between Night start and Morning start. Test by pressing; if no press event arrives, the Google-side fault noted in the inventory applies and the trigger falls back to a person event at the door.
-- [ ] **Step 2 (owner):** Name the Govee outdoor models (open question 3). Outdoor lights on at sunset, off at Night start.
+- [x] **Step 2 (owner):** Name the Govee outdoor models (open question 3). Outdoor lights on at sunset, off at Night start. Done 2026-12-18: one H8025, `homeassistant/packages/outdoor.yaml`.
 - [ ] **Step 3:** Goodnight scene, exposed to Apple Home: everything downstairs off, mode Night.
 - [ ] **Step 4:** Living room CO2 above 1200 ppm for 30 minutes suggests fresh air. Plant soil moisture below the PLT-1's calibrated dry point for 6 hours asks for water. Both notify once per episode.
 - [ ] **Step 5:** Test each by forcing the trigger state. Pull request.

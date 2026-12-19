@@ -89,6 +89,13 @@ HomeKit shows an automation only as an enable/disable switch.
 Apple Home does not take rooms from the hub: accessories land in the bridge's
 room and are moved by hand in the Home app.
 
+## Outdoor lights
+
+`homeassistant/packages/outdoor.yaml`: `light.outdoor_string_lights` turns on at
+sunset (not if the house is already in Night or Away) and off when the house mode
+becomes Night, with sunrise as a backstop. It comes on at its last brightness and
+colour. Manual changes are left alone until the next sunset or Night.
+
 ## Living room radar (MTR-1)
 
 Added 2026-12-18 from the hub's discovery. The device is named "Living Room
