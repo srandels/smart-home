@@ -36,11 +36,6 @@ entities:
     - Outdoor lights
     - Outside lights
 
-  # The small status light on the living room radar.
-  light.living_room_radar_rgb_light:
-    - Radar light
-    - Sensor light
-
   # One Zigbee group per room (lighting.yaml).
   light.living_room_ceiling:
     - Living room light
