@@ -190,6 +190,10 @@ something playing.
 House mode is set from the clock and sun when Home Assistant starts, so a
 restart does not leave it stale (checked by restarting with the wrong mode).
 
+Away comes from presence: both people (each from their iPhone's Home Assistant
+app) out of the home zone for 10 minutes sets Away; either one coming back sets
+the clock's mode again. The second account and phone were set up 2026-12-18.
+
 ## Home Assistant Cloud
 
 The owner has the paid Home Assistant Cloud (Home Assistant Link) subscription,
