@@ -17,7 +17,7 @@ rest of the year.
   of names and rooms (the repo). A "Christmas Trees" group stands in for the Kasa
   app's tree group.
 - Trees go from all off to any on: a random 10 s from a random classic Christmas
-  song on the KEF at volume 30.
+  song on the KEF at volume 45.
 - Trees go from any on to all off: 10 s of something grinchy (a "You're a Mean
   One, Mr. Grinch" or a sad trombone), same rules.
 - Afterwards the KEF goes back to what it was doing.
@@ -30,7 +30,7 @@ rest of the year.
 
 ## Anti-goals
 
-- Leaving the KEF on the wrong input or at volume 30 after the jingle.
+- Leaving the KEF on the wrong input or at volume 45 after the jingle.
 - Duplicate plugs in Apple Home.
 - Jingles in February.
 

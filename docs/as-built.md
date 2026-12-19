@@ -98,7 +98,7 @@ and `switch.christmas_trees`, which switches all three and reads on when any is
 on. All four are outlets in Apple Home.
 
 From December 1 to January 6, when the group goes from off to on, about ten
-seconds of a random Christmas song plays on the KEF at volume 30; when it goes
+seconds of a random Christmas song plays on the KEF at volume 45; when it goes
 from on to off, something grinchy or a sad trombone. One tree coming on while
 another is already on plays nothing. The jingles follow
 `binary_sensor.christmas_trees_lit`, which is unavailable while any plug is
