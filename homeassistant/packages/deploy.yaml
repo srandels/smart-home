@@ -8,9 +8,16 @@
 # not fetched again, and the owner is told. A pull stays "pending" until it is
 # confirmed, so a run cut short by a restart is checked again next time.
 #
-# Reloading restarts any script whose definition changed, including these. A
-# deploy that changes this file is therefore cut short after the reload and
-# finishes on the next run, which finds it still pending.
+# Reloading stops any script whose definition changed, including these, and
+# stopping a script cancels whatever it is waiting for. So the reload is never
+# run from a script: deploy_config asks the "Reload config for a deploy"
+# automation to do it and waits for the result. A deploy that changes
+# deploy_config is cut short while it waits, the reload itself carries on, and
+# the next run finds the pull still pending and finishes the job.
+#
+# 2026-12-19: before this, the reload ran inside deploy_config. A deploy that
+# changed deploy_config cancelled its own reload half-way, which left scripts
+# half loaded and the HomeKit Bridge stuck until a restart.
 #
 # Known limit: Home Assistant's check catches broken YAML and core errors, but
 # only warns about a wrong option inside one integration's section. CI and
@@ -28,6 +35,8 @@ shell_command:
   config_branch: sh /config/repo/homeassistant/deploy.sh branch {{ name }}
   # Community integrations pinned in homeassistant/custom_components.txt.
   custom_components_install: sh /config/repo/homeassistant/custom_components.sh
+  # Voice aliases from homeassistant/aliases.yaml.
+  config_aliases: python3 /config/repo/homeassistant/aliases.py
 
 command_line:
   - sensor:
@@ -98,6 +107,37 @@ script:
                 loads it after a restart (Settings, System, Restart).
                 {{ out }}
 
+  # Make the hub's voice aliases match homeassistant/aliases.yaml. Run on every
+  # deploy, like the integrations, so a fix on the hub side (a device that was
+  # missing, the sign-in token) is picked up without a new commit. Named
+  # config_* so Apple Home leaves it out. Its own failure never stops a deploy.
+  config_aliases:
+    alias: Apply voice aliases
+    mode: single
+    sequence:
+      - action: shell_command.config_aliases
+        response_variable: result
+        continue_on_error: true
+      - variables:
+          out: "{{ result.stdout | default('', true) if result is defined else '' }}"
+      - if:
+          - condition: template
+            value_template: "{{ result is not defined or result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: config_aliases
+              title: Voice aliases could not all be applied
+              message: >-
+                Some names in homeassistant/aliases.yaml are not on the hub
+                yet. Lines with MISSING name something the hub does not have;
+                FAILED says what went wrong. It tries again on the next deploy.
+                {{ out }}
+        else:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: config_aliases
+
   # The check raises an error on a bad config, which stops this script before
   # the flag is set. The flag is how deploy_config learns the result.
   config_check:
@@ -108,15 +148,6 @@ script:
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.config_check_passed
-
-  config_reload:
-    alias: Reload config
-    mode: single
-    sequence:
-      - action: homeassistant.reload_all
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.config_reload_passed
 
   # Go back to the last confirmed commit and tell the owner what happened.
   # Field "stage" is "check" or "reload".
@@ -129,12 +160,6 @@ script:
     sequence:
       - action: shell_command.config_rollback
         response_variable: rollback
-      - if:
-          - condition: template
-            value_template: "{{ stage == 'reload' }}"
-        then:
-          - action: homeassistant.reload_all
-            continue_on_error: true
       - action: homeassistant.update_entity
         continue_on_error: true
         target:
@@ -165,6 +190,12 @@ script:
         data:
           title: "Smart home: {{ title }}"
           message: "{{ message }}"
+      # Last, because loading the old config back may stop this script.
+      - if:
+          - condition: template
+            value_template: "{{ stage == 'reload' }}"
+        then:
+          - event: config_deploy_reload
 
   deploy_config:
     alias: Deploy config
@@ -195,6 +226,8 @@ script:
         then:
           - action: script.config_custom_components
             continue_on_error: true
+          - action: script.config_aliases
+            continue_on_error: true
           - stop: Nothing new
 
       - action: input_boolean.turn_off
@@ -216,8 +249,12 @@ script:
 
       - action: shell_command.config_changed
         response_variable: changed
-      - action: script.config_reload
-        continue_on_error: true
+      # Reloaded by the automation below, never from here (see the top of
+      # this file). Reloads have taken about 5 s.
+      - event: config_deploy_reload
+      - wait_template: "{{ is_state('input_boolean.config_reload_passed', 'on') }}"
+        timeout: "00:02:00"
+        continue_on_timeout: true
       - action: homeassistant.update_entity
         continue_on_error: true
         target:
@@ -241,6 +278,8 @@ script:
           notification_id: deploy_config
       - action: script.config_custom_components
         continue_on_error: true
+      - action: script.config_aliases
+        continue_on_error: true
       # Daylight-following settings are read only at start-up.
       - if:
           - condition: template
@@ -256,6 +295,22 @@ script:
                 Assistant restarts (Settings, System, Restart).
 
 automation:
+  # The only place a deploy reloads from. An automation is restarted by a
+  # reload only when its own definition changes, so leave this one as it is:
+  # a change to it would cancel its own reload. If it must change, put the
+  # new config on the hub with shell_command.config_pull and restart instead.
+  - id: deploy_config_reload
+    alias: Reload config for a deploy
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: config_deploy_reload
+    actions:
+      - action: homeassistant.reload_all
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.config_reload_passed
+
   - id: deploy_config_schedule
     alias: Deploy config on a schedule or button press
     mode: single
@@ -268,7 +323,7 @@ automation:
       - choose:
           - conditions:
               - condition: template
-                value_template: "{{ states.script.deploy_config is not none }}"
+                value_template: "{{ states('script.deploy_config') not in ['unknown', 'unavailable'] }}"
             sequence:
               - action: script.deploy_config
         # A change that broke this package's own scripts: undo it directly.

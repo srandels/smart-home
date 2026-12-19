@@ -187,6 +187,25 @@ per-zone counts, zone corners, status LED).
 - `input_number.speaker_max_volume`: the ceiling the volume knob will not raise
   past. Set to 65.
 
+## Voice aliases
+
+Extra names the voice assistant understands ("the trees" for Christmas Trees)
+are kept in `homeassistant/aliases.yaml`: entities (scenes and scripts
+included), areas and floors. Every deploy run makes the hub's registries match
+it with `homeassistant/aliases.py` (`script.config_aliases`); a name the hub
+does not have, or a failed update, raises a notification. Taking an item out
+of the file clears what the file gave it; aliases set by hand on items never
+in the file are left alone. The area and floor aliases already set by hand
+(patio, main floor, and so on) were moved into the file on 2026-12-19.
+
+On the hub the script signs in as the long-lived access token named
+"Voice aliases" in the owner's profile. It signs a five-minute access token from
+that token's key in the hub's auth storage, so the token itself is never stored
+anywhere. Deleting that token stops the sync; the deploy then notifies.
+
+Checked 2026-12-19 with typed Assist commands: "turn off the trees", "turn off
+the tree lights" and "are the trees on" all found the trees.
+
 ## Add-ons
 
 - ESPHome Device Builder 2026.12.1
@@ -220,6 +239,15 @@ is in this repo.
   `sensor.config_branch` shows which branch is being followed.
 - The hub's own check does not catch a wrong option inside one integration's
   section. CI's configuration check does, before the change can merge.
+
+- The reload is run by the "Reload config for a deploy" automation, not by the
+  deploy script. On 2026-12-19 a deploy that changed the deploy script
+  cancelled its own reload half-way: reloading scripts stops a changed script,
+  and that stopped the reload the script had started. Scripts were left half
+  loaded and the HomeKit Bridge stuck "unloading" until Home Assistant was
+  restarted; every later reload then failed, so the change was rolled back.
+  A change to that one automation should go live with a restart
+  (`shell_command.config_pull`, then restart), not a reload.
 
 Tested on the hub 2026-12-18: a merged change went live from the button press
 (commit sensor and automation description both updated). A deliberately
