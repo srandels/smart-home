@@ -27,7 +27,7 @@
 | HP ENVY 6000 printer | IPP | Status and ink levels; printing stays on AirPrint from each device |
 | Hatch sound machine (model to confirm) | Hatch (store), cloud | Needs the Hatch account sign-in |
 | Nanit baby monitor | None | Not integrating |
-| Google Nest Doorbell (wired, 3rd generation) | Google Nest (not yet linked). Others report live view and motion/person events working; button-press events have a Google-side bug, reportedly fixed by using a freshly created Device Access project | Installed, set up in Google Home |
+| Google Nest Doorbell (wired, 3rd generation) | Google Nest, linked 2026-12-19. Live view, motion/person events and button presses all arrive; the Google-side fault with presses was avoided by using a freshly created Device Access project | Installed, set up in Google Home |
 
 ## Ordered, not yet delivered
 
