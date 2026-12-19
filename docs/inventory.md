@@ -18,7 +18,7 @@
 | Item | Integration path | Notes |
 |---|---|---|
 | Philips Hue bulbs (a few spares) | Zigbee, direct to ZBT-2 | No Hue Bridge needed |
-| Govee outdoor lights | Govee local (LAN control) | Model numbers to confirm |
+| Govee outdoor string lights (H8025) | Govee Light Local (LAN control on), `light.outdoor_string_lights` | Set up 2026-12-18. RGB + colour temp. Also offers Matter, unused |
 | Smart plugs | Per brand | Brands to confirm |
 | Apple TVs | Apple TV integration | Also the Apple Home hubs |
 | KEF LSX II LT | KEF Connector (store), working | HDMI, optical, USB-C in. No analogue in. AirPlay 2, Google Cast, UPnP |

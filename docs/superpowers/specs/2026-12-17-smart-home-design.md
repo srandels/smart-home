@@ -436,7 +436,7 @@ Prices are from buying guides in December 2026 and should be confirmed at purcha
 1. Sleep window times for the child's room, and whether the out-of-bed alert
    should also make a sound.
 2. Exact count of first-floor BR30 fixtures, by room.
-3. Which Govee models are outdoors (decides local control support).
+3. ~~Which Govee models are outdoors~~ Answered: one H8025 string, local control works.
 4. Now-playing display: LED pixel matrix or a screen, and where it sits.
 5. Does the toddler's nap or bedtime need its own quiet mode downstairs (volume
    cap, no light changes)? Bedrooms are upstairs and out of scope for now; the
