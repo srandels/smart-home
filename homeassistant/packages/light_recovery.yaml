@@ -1,0 +1,229 @@
+# Light recovery: a bulb that lost power and got it back rejoins its group.
+#
+# The wall switches stay in use, so bulbs lose power. Every bulb is set (on
+# the bulb itself, when it is paired) to come back on at brightness 203 of 255
+# and 2700 K. That is the fallback when the hub cannot be reached, and it is
+# also how the hub notices: 203 is one step below what "80%" gives (204), so a
+# bulb reporting exactly 203 has almost certainly just been powered on.
+#
+# A few seconds after a bulb reports 203:
+#   - If other bulbs of its group are on at something else, the bulb copies
+#     their brightness and colour. A scene someone set by hand survives one
+#     bulb, or one switch leg, being flipped.
+#   - If no such bulb exists (the whole group came back together, or the light
+#     is a single bulb), the group gets the current daylight-following
+#     setting, if it has one. That includes the dim night setting.
+#   - Otherwise the bulb stays at its power-on default.
+#
+# Power cuts: when bulbs of two or more groups come back within 20 seconds of
+# each other, that was not a wall switch. Bulbs the hub had as off are turned
+# off again a few seconds later; bulbs that were on are handled as above. A
+# single group coming back is always taken as someone using the wall switch,
+# so off-and-on at the wall still turns on a light the hub had switched off.
+#
+# Running this on a bulb that did not lose power is harmless: it sets the bulb
+# to what its group already shows.
+#
+# Naming: the bulbs of a group are light.<group>_<n>, the group is
+# light.<group>. A light with one bulb has no number and is its own group.
+# Bulbs are listed here before they are paired; an ID that does not exist yet
+# never triggers.
+
+template:
+  # Which groups had a bulb come back, and when (Unix time). The automation
+  # below reads this to tell a wall switch from a power cut. Kept here and not
+  # worked out from the bulbs' states, which other things change within a
+  # second of the power returning.
+  - triggers:
+      - trigger: state
+        attribute: brightness
+        to: 203
+        entity_id: &bulbs
+        - light.kitchen_ceiling_1
+        - light.kitchen_ceiling_2
+        - light.kitchen_ceiling_3
+        - light.kitchen_ceiling_4
+        - light.kitchen_ceiling_5
+        - light.kitchen_ceiling_6
+        - light.kitchen_ceiling_7
+        - light.kitchen_ceiling_8
+        - light.kitchen_peninsula_1
+        - light.kitchen_peninsula_2
+        - light.kitchen_sink
+        - light.dining_chandelier_1
+        - light.dining_chandelier_2
+        - light.dining_chandelier_3
+        - light.dining_chandelier_4
+        - light.dining_chandelier_5
+        - light.dining_chandelier_6
+        - light.living_room_ceiling_1
+        - light.living_room_ceiling_2
+        - light.living_room_ceiling_3
+        - light.living_room_ceiling_4
+        - light.living_room_ceiling_5
+        - light.living_room_ceiling_6
+        - light.living_room_ceiling_7
+        - light.downstairs_hallway_1
+        - light.downstairs_hallway_2
+        - light.downstairs_bathroom
+    sensor:
+      - name: Light power returns
+        unique_id: light_power_returns
+        icon: mdi:power-plug-outline
+        state: "{{ now().isoformat() }}"
+        attributes:
+          groups: >-
+            {% set group = trigger.entity_id | regex_replace('_\d+$', '') %}
+            {% set old = this.attributes.get('groups') %}
+            {% set ns = namespace(d={group: as_timestamp(now())}) %}
+            {% if old is mapping %}
+              {% for k, v in old.items()
+                 if k != group and v > as_timestamp(now()) - 20 %}
+                {% set ns.d = dict(ns.d, **{k: v}) %}
+              {% endfor %}
+            {% endif %}
+            {{ ns.d }}
+
+automation:
+  - id: light_recovery_after_power
+    alias: "Lighting: a bulb that got its power back rejoins its group"
+    description: >-
+      Copies brightness and colour from the rest of the group to a bulb that
+      has just been switched back on at the wall, or applies daylight
+      following when the whole group came back. After a power cut, bulbs that
+      were off are turned off again.
+    mode: parallel
+    max: 60
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        attribute: brightness
+        to: 203
+        entity_id: *bulbs
+    variables:
+      power_on_brightness: 203
+      # Groups that follow daylight, and the switch of their profile
+      # (lighting.yaml).
+      daylight_switches:
+        light.living_room_ceiling: switch.adaptive_lighting_living_room
+        light.kitchen_ceiling: switch.adaptive_lighting_kitchen
+        light.kitchen_peninsula: switch.adaptive_lighting_kitchen
+        light.kitchen_sink: switch.adaptive_lighting_kitchen
+        light.dining_chandelier: switch.adaptive_lighting_kitchen
+        light.downstairs_hallway: switch.adaptive_lighting_downstairs_hallway
+        light.downstairs_bathroom: switch.adaptive_lighting_downstairs_bathroom
+      bulb: "{{ trigger.entity_id }}"
+      group: "{{ trigger.entity_id | regex_replace('_\\d+$', '') }}"
+      was_off: >-
+        {{ trigger.from_state is not none
+           and trigger.from_state.state == 'off' }}
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ was_off }}"
+        then:
+          # Give every group time to report before deciding it was a power
+          # cut.
+          - delay: 5
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set seen = state_attr('sensor.light_power_returns', 'groups') %}
+                  {{ seen is mapping
+                     and seen.values()
+                         | select('gt', as_timestamp(now()) - 20)
+                         | list | count >= 2 }}
+            then:
+              - action: light.turn_off
+                target:
+                  entity_id: "{{ bulb }}"
+              - stop: Power cut, and this bulb was off before it
+        else:
+          # Let the rest of a switch leg report in before looking at the
+          # group.
+          - delay: 3
+      # Something else (daylight following, an earlier run for the same
+      # group) may already have set this bulb.
+      - condition: template
+        value_template: >-
+          {{ is_state(bulb, 'on')
+             and state_attr(bulb, 'brightness') == power_on_brightness }}
+      - variables:
+          # Bulbs of the same group that are on and not at the power-on
+          # default: they still show what the group was set to.
+          settled: >-
+            {{ states.light
+               | selectattr('entity_id', 'match', '^' ~ group ~ '_\d+$')
+               | rejectattr('entity_id', 'eq', bulb)
+               | selectattr('state', 'eq', 'on')
+               | rejectattr('attributes.brightness', 'eq', power_on_brightness)
+               | map(attribute='entity_id') | list }}
+          # Every bulb of this group that has just come back. The group
+          # itself is left out: it shows the same brightness as its bulbs.
+          returned: >-
+            {{ [bulb] if group == bulb else
+               states.light
+               | selectattr('entity_id', 'match', '^' ~ group ~ '_\d+$')
+               | selectattr('state', 'eq', 'on')
+               | selectattr('attributes.brightness', 'eq', power_on_brightness)
+               | map(attribute='entity_id') | sort | list }}
+          daylight_switch: "{{ daylight_switches.get(group, '') }}"
+      - choose:
+          - alias: "Copy a bulb that kept its setting"
+            conditions:
+              - condition: template
+                value_template: "{{ settled | count > 0 }}"
+            sequence:
+              - variables:
+                  source: "{{ settled | first }}"
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ state_attr(source, 'color_mode') == 'color_temp' }}
+                then:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ bulb }}"
+                    data:
+                      brightness: "{{ state_attr(source, 'brightness') }}"
+                      color_temp_kelvin: >-
+                        {{ state_attr(source, 'color_temp_kelvin') }}
+                      transition: 1
+                else:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ bulb }}"
+                    data:
+                      brightness: "{{ state_attr(source, 'brightness') }}"
+                      xy_color: "{{ state_attr(source, 'xy_color') }}"
+                      transition: 1
+          # One run speaks for the group: the one for its first bulb.
+          - alias: "Whole group came back: daylight following"
+            conditions:
+              - condition: template
+                value_template: >-
+                  {{ daylight_switch != '' and returned | first == bulb }}
+            sequence:
+              - action: adaptive_lighting.set_manual_control
+                data:
+                  entity_id: "{{ daylight_switch }}"
+                  lights: "{{ group if has_value(group) else bulb }}"
+                  manual_control: false
+              - action: adaptive_lighting.apply
+                data:
+                  entity_id: "{{ daylight_switch }}"
+                  lights: "{{ group if has_value(group) else bulb }}"
+                  transition: 1
+                  turn_on_lights: false
+        # No daylight following for this light. The bulb is at its power-on
+        # default but does not report its colour, so the hub still shows the
+        # colour from before. Send the default so the two agree.
+        default:
+          - condition: template
+            value_template: "{{ daylight_switch == '' }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ bulb }}"
+            data:
+              brightness: "{{ power_on_brightness }}"
+              color_temp_kelvin: 2700

@@ -51,9 +51,12 @@ homekit:
         # Status LEDs on the radar and the voice satellite.
         - light.living_room_radar_*
         - light.*_led_ring
-        # Single bulbs of a room's Zigbee group (light.<room>_ceiling_<n>).
-        # The room group, light.<room>_ceiling, is the one light people use.
+        # Single bulbs of a Zigbee group (light.<group>_<n>). The group,
+        # light.<group>, is the one light people use.
         - light.*_ceiling_*
+        - light.kitchen_peninsula_*
+        - light.dining_chandelier_*
+        - light.downstairs_hallway_*
         # Deploy path and voice helpers.
         - script.config_*
         - script.deploy_config

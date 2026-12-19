@@ -3,11 +3,16 @@
 # Needs the Adaptive Lighting component from the hub's store, and the modes
 # package for the house mode.
 #
-# Entity IDs this package expects. Each room's bulbs are one Zigbee group,
-# created on the hub when the bulbs are paired, so a room changes as one.
+# Entity IDs this package expects. The bulbs on one wall switch are one
+# Zigbee group, created on the hub when the bulbs are paired, so they change
+# as one. A room can have several.
 #
 #   light.living_room_ceiling             Zigbee group
-#   light.kitchen_ceiling                 Zigbee group
+#   light.kitchen_ceiling                 Zigbee group (cans)
+#   light.kitchen_peninsula               Zigbee group (two pendants)
+#   light.kitchen_sink                    bulb (pendant)
+#   light.dining_chandelier               Zigbee group, in dining_room
+#   light.downstairs_hallway              Zigbee group
 #   light.office_ceiling                  Zigbee group
 #   light.downstairs_bathroom             bulb or group
 #   binary_sensor.living_room_presence    zoned radar, any zone occupied
@@ -44,9 +49,18 @@ adaptive_lighting:
       take_over_control: true
       take_over_control_mode: pause_changed
       detect_non_ha_changes: false
+  # The dining table is open to the kitchen and is lit with it.
   - name: kitchen
     lights:
       - light.kitchen_ceiling
+      - light.kitchen_peninsula
+      - light.kitchen_sink
+      - light.dining_chandelier
+    <<: *daylight
+  # No presence sensor here: the hallway is switched by hand and by voice.
+  - name: downstairs_hallway
+    lights:
+      - light.downstairs_hallway
     <<: *daylight
   - name: office
     lights:
@@ -86,6 +100,7 @@ automation:
           entity_id:
             - switch.adaptive_lighting_living_room_sleep_mode
             - switch.adaptive_lighting_kitchen_sleep_mode
+            - switch.adaptive_lighting_downstairs_hallway_sleep_mode
             - switch.adaptive_lighting_office_sleep_mode
             - switch.adaptive_lighting_downstairs_bathroom_sleep_mode
 
@@ -93,8 +108,8 @@ automation:
     alias: "Lighting: on when someone enters"
     description: >-
       Turns a room on when it goes from empty to occupied and is dark enough.
-      It acts only on arrival, so a light someone has turned off while still
-      in the room stays off. Brightness and colour come from daylight
+      It acts only on arrival and only when every light of the room is off,
+      so a light someone has turned off while still in the room stays off. Brightness and colour come from daylight
       following, including the dim night setting.
     mode: parallel
     max: 10
@@ -121,21 +136,32 @@ automation:
         id: downstairs_bathroom
     variables:
       lights:
-        living_room: light.living_room_ceiling
-        kitchen: light.kitchen_ceiling
-        office: light.office_ceiling
-        downstairs_bathroom: light.downstairs_bathroom
+        living_room:
+          - light.living_room_ceiling
+        kitchen:
+          - light.kitchen_ceiling
+          - light.kitchen_peninsula
+          - light.kitchen_sink
+          - light.dining_chandelier
+        office:
+          - light.office_ceiling
+        downstairs_bathroom:
+          - light.downstairs_bathroom
       # Only the living room radar measures light level. The kitchen is open
       # to it and shares the reading. Other rooms fall back to the sun.
       lux_sensors:
         living_room: sensor.living_room_illuminance
         kitchen: sensor.living_room_illuminance
-      light: "{{ lights[trigger.id] }}"
+      # Only lights that are set up and reachable.
+      light: "{{ lights[trigger.id] | select('has_value') | list }}"
       lux: "{{ states(lux_sensors.get(trigger.id, 'none')) | float(-1) }}"
       dark_below: "{{ states('input_number.presence_dark_below') | float(60) }}"
     conditions:
+      # Every light of the room is off. One left on means someone chose that.
       - condition: template
-        value_template: "{{ is_state(light, 'off') }}"
+        value_template: >-
+          {{ light | count > 0
+             and light | select('is_state', 'on') | list | count == 0 }}
       - condition: template
         value_template: >-
           {% if trigger.id == 'downstairs_bathroom' %}
@@ -181,12 +207,21 @@ automation:
         id: downstairs_bathroom
     variables:
       lights:
-        living_room: light.living_room_ceiling
-        kitchen: light.kitchen_ceiling
-        office: light.office_ceiling
-        downstairs_bathroom: light.downstairs_bathroom
-      light: "{{ lights[trigger.id] }}"
+        living_room:
+          - light.living_room_ceiling
+        kitchen:
+          - light.kitchen_ceiling
+          - light.kitchen_peninsula
+          - light.kitchen_sink
+          - light.dining_chandelier
+        office:
+          - light.office_ceiling
+        downstairs_bathroom:
+          - light.downstairs_bathroom
+      light: "{{ lights[trigger.id] | select('has_value') | list }}"
     conditions:
+      - condition: template
+        value_template: "{{ light | count > 0 }}"
       # The zoned radar follows three people at most. While it is tracking
       # three, a fourth may be standing unseen, so nothing it covers goes off.
       - condition: template
@@ -230,17 +265,24 @@ automation:
           - kitchen
           - downstairs_bathroom
       lights:
-        living_room: light.living_room_ceiling
-        kitchen: light.kitchen_ceiling
-        office: light.office_ceiling
-        downstairs_bathroom: light.downstairs_bathroom
+        living_room:
+          - light.living_room_ceiling
+        kitchen:
+          - light.kitchen_ceiling
+          - light.kitchen_peninsula
+          - light.kitchen_sink
+          - light.dining_chandelier
+        office:
+          - light.office_ceiling
+        downstairs_bathroom:
+          - light.downstairs_bathroom
       room: "{{ (area_id(trigger.device_id) or '') if trigger.device_id else '' }}"
       rooms: "{{ heard_in.get(room, [room] if room in lights else []) }}"
       # Only lights that are set up and reachable.
       targets: >-
         {% set ns = namespace(found=[]) %}
-        {% for r in rooms if has_value(lights[r]) %}
-          {% set ns.found = ns.found + [lights[r]] %}
+        {% for r in rooms %}
+          {% set ns.found = ns.found + (lights[r] | select('has_value') | list) %}
         {% endfor %}
         {{ ns.found }}
     actions:
