@@ -18,7 +18,7 @@ What is actually set up on the hub. Updated as things change. Dated 2026-12-18.
 
 | Floor | Area IDs |
 |---|---|
-| Downstairs | `living_room`, `kitchen`, `dining_room`, `office`, `downstairs_hallway`, `downstairs_bathroom` |
+| Downstairs | `living_room`, `kitchen`, `dining_room`, `office`, `downstairs_hallway`, `entryway`, `downstairs_bathroom` |
 | Upstairs | `bedroom` (primary bedroom), `primary_bathroom`, `primary_closet`, `upstairs_bathroom`, `toddler_room`, `infant_room` |
 | Outside | `back_patio` (more outdoor areas to come) |
 
@@ -154,7 +154,8 @@ one Zigbee group, so they change at the same instant.
 |---|---|---|
 | `light.kitchen_peninsula` (group) | `light.kitchen_peninsula_1`, `_2` | `kitchen` |
 | `light.kitchen_sink` | single bulb | `kitchen` |
-| `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_5`; the sixth did not join on the first try | `dining_room` |
+| `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_6` | `dining_room` |
+| `light.entryway` (group) | `light.entryway_1` to `_3`, one fixture inside the front door | `entryway` |
 
 Still to come: the BR30 cans (`light.kitchen_ceiling`, `light.living_room_ceiling`,
 `light.downstairs_hallway`). The office cans are on a Lutron dimmer and keep
@@ -175,7 +176,10 @@ their ordinary bulbs for now.
 - A bulb getting power back shows its last colour for a moment, then the
   default, then what the hub sends. The first flash is the bulb's own.
 - The kitchen cans, peninsula, sink and chandelier are one room for presence
-  and daylight following. The hallway follows daylight only.
+  and daylight following. The hallway and the entryway follow daylight only.
+- The chandelier and sink pendant have amber glass shades, so they look
+  warmer than the peninsula pendants at the same setting. All were read back
+  from the bulbs at the same colour temperature on 2026-12-19.
 - Apple Home shows the groups and single-bulb lights, not the bulbs inside a
   group.
 
