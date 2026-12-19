@@ -58,11 +58,12 @@ input_boolean:
     icon: mdi:check-decagram
 
 script:
-  # Install any community integration whose pin changed. Already-current ones
+  # Install any community integration whose pin changed. Named config_* so
+  # Apple Home leaves it out (apple_home.yaml). Already-current ones
   # are skipped without a download, so this is cheap to run on every deploy;
   # running it every time also retries one that failed. Its own failure never
   # stops a deploy.
-  custom_components_sync:
+  config_custom_components:
     alias: Install community integrations
     mode: single
     sequence:
@@ -192,7 +193,7 @@ script:
           - condition: template
             value_template: "{{ outcome not in ['UPDATED', 'CLONED'] }}"
         then:
-          - action: script.custom_components_sync
+          - action: script.config_custom_components
             continue_on_error: true
           - stop: Nothing new
 
@@ -238,7 +239,7 @@ script:
       - action: persistent_notification.dismiss
         data:
           notification_id: deploy_config
-      - action: script.custom_components_sync
+      - action: script.config_custom_components
         continue_on_error: true
       # Daylight-following settings are read only at start-up.
       - if:
