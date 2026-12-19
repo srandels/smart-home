@@ -2,8 +2,8 @@
 
 ## Intent
 
-Three Kasa EP25 plugs run the living-room Christmas trees ("Julia Tree", "Nora
-Tree", "That's A Big Tree"). Bring them into Home Assistant so the hub owns them,
+Three Kasa EP25 plugs run the living-room Christmas trees, one plug per
+tree. Bring them into Home Assistant so the hub owns them,
 and make switching the trees on and off fun: a random 10 seconds of Christmas
 music when they come on, something grinchy when they go off. The plugs get other
 jobs after the new year, so the fun is seasonal and the plugs are plain plugs the

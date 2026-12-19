@@ -54,6 +54,8 @@ homekit:
         - script.config_*
         - script.deploy_config
         - script.voice_*
+        # The tree jingle runs from the trees themselves.
+        - script.tree_jingle*
     entity_config:
       input_select.house_mode:
         name: House Mode
@@ -65,3 +67,15 @@ homekit:
         name: Living Room Light Level
       sensor.living_room_radar_dps310_temperature:
         name: Living Room Temperature
+      # Kasa plugs on the Christmas trees (christmas_trees.yaml). Outlets, not
+      # switches, so the Home app shows plug icons.
+      # The plugs take their names from the hub.
+      switch.kasa_plug_1:
+        type: outlet
+      switch.kasa_plug_2:
+        type: outlet
+      switch.kasa_plug_3:
+        type: outlet
+      switch.christmas_trees:
+        name: Christmas Trees
+        type: outlet
