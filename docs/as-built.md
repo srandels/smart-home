@@ -311,11 +311,32 @@ The Apple TV rule in `sensor.now_playing` was checked the same day with a
 live programme playing: title and channel shown, source "Apple TV". Live TV
 gives no artwork.
 
+## Doorbell
+
+The Nest doorbell is linked through the Google Nest integration (2026-12-19),
+with a Google Cloud project and a freshly created Device Access project. It is
+in `front_door`: `camera.front_door_doorbell` (live view),
+`event.front_door_doorbell_chime` (button, event `ring`) and
+`event.front_door_doorbell_motion` (motion, person, sound). Button presses and
+person events both arrive: the fresh Device Access project avoided the
+Google-side fault with presses.
+
+A press says "Someone is at the door" (`homeassistant/packages/doorbell.yaml`):
+
+| KEF is | Said on | Afterwards |
+|---|---|---|
+| Off, unreachable, or playing from a phone, Bluetooth or USB | Kitchen voice satellite | KEF untouched |
+| TV or record player | Kitchen voice satellite and KEF | Same input, same volume |
+| Music Assistant playing, paused or idle on Wi-Fi | Kitchen voice satellite and KEF | Music Assistant carries on |
+
+Nothing is said while the house mode is Night, or between the Night and
+Morning start times whatever the mode. `tests/hub-doorbell.py` checks the
+routing on the hub without making a sound.
+
 ## Waiting on the owner
 
 - Apple TV pairing (needs the PIN shown on the TV).
 - Hatch sign-in.
-- Google Nest linking for the doorbell (Google Cloud and Device Access setup).
 - A separate, non-owner hub account for the agent, replacing the admin token.
 - Confirm the backup encryption key is saved somewhere outside the house.
 

@@ -1,0 +1,170 @@
+# Doorbell: say "Someone is at the door" when the button is pressed.
+#
+# The Nest doorbell (Google Nest integration, through Google's cloud) raises a
+# "ring" event on event.front_door_doorbell_chime when the button is pressed.
+#
+# Where it is said (script.doorbell_route):
+#   always                          the Voice PE in the kitchen
+#   KEF on the TV or optical input  also the KEF, then back to that input
+#   KEF on Wi-Fi, playing Music Assistant's queue or nothing
+#                                   also the KEF; Music Assistant carries on
+#   KEF off, unreachable, or playing something else (a phone, Bluetooth, USB)
+#                                   KEF untouched
+# Quiet, nothing said anywhere: while the house mode is Night, and between the
+# "Night starts" and "Morning starts" times whatever the mode.
+#
+# On the KEF the words go through Music Assistant as an announcement: it
+# lowers what is playing, speaks, and puts the volume and the music back.
+# The KEF's volume is also set back here, in case it was on another input.
+
+automation:
+  - id: doorbell_pressed
+    alias: "Doorbell: announce a press"
+    description: >-
+      Runs when the doorbell button is pressed. The age check stops an old
+      press from being announced again when the hub restarts or the
+      integration reconnects. Presses while one is being announced are
+      ignored.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: event.front_door_doorbell_chime
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state is not none
+             and trigger.to_state.attributes.event_type == 'ring'
+             and as_datetime(trigger.to_state.state) is not none
+             and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 60 }}
+    actions:
+      - action: script.doorbell_announce
+
+script:
+  doorbell_route:
+    alias: "Doorbell: where a press is announced"
+    description: >-
+      Decides whether a press is announced, and whether the KEF joins in and
+      how it is put back, from the house mode, the clock and what the KEF is
+      doing. Reads only its fields and the two time helpers.
+    mode: parallel
+    fields:
+      mode:
+        description: House mode.
+      time:
+        description: Time of day as HH:MM; empty for now.
+      kef_state:
+        description: State of media_player.kef.
+      kef_source:
+        description: Source of media_player.kef (wifi, bluetooth, tv, optical, usb).
+      ma_state:
+        description: State of media_player.kef_music_assistant.
+    sequence:
+      - variables:
+          t: "{{ (time | default('', true)) or now().strftime('%H:%M') }}"
+          night: "{{ (states('input_datetime.night_starts') or '22:00')[:5] }}"
+          morning: "{{ (states('input_datetime.morning_starts') or '06:00')[:5] }}"
+          # Night normally starts in the evening and ends after midnight.
+          in_night_hours: >-
+            {% if night > morning %}{{ t >= night or t < morning }}
+            {% else %}{{ night <= t < morning }}{% endif %}
+          src: "{{ kef_source or '' }}"
+          kef: >-
+            {% if kef_state in ['off', 'unavailable', 'unknown', ''] %}no
+            {% elif src in ['tv', 'optical'] %}input
+            {% elif src == 'wifi' and (ma_state == 'playing' or (ma_state == 'paused' and kef_state not in ['playing', 'buffering'])) %}queue
+            {% elif src == 'wifi' and kef_state not in ['playing', 'paused', 'buffering'] %}idle
+            {% else %}no{% endif %}
+          result: >-
+            {% if mode == 'Night' or in_night_hours %}{{ {'announce': false, 'kef': 'no'} }}
+            {% else %}{{ {'announce': true, 'kef': kef | trim} }}{% endif %}
+      - stop: Routed
+        response_variable: result
+
+  doorbell_announce:
+    alias: "Doorbell: announce"
+    description: >-
+      Says the message on the kitchen Voice PE and, where
+      script.doorbell_route says so, on the KEF, then puts the KEF back.
+    mode: single
+    max_exceeded: silent
+    fields:
+      message:
+        description: What to say. Empty for "Someone is at the door."
+    sequence:
+      - variables:
+          say: "{{ message | default('', true) or 'Someone is at the door.' }}"
+          kef: media_player.kef
+          kef_music: media_player.kef_music_assistant
+          kef_source: "{{ state_attr(kef, 'source') or '' }}"
+          kef_volume: "{{ state_attr(kef, 'volume_level') }}"
+      - action: script.doorbell_route
+        data:
+          mode: "{{ states('input_select.house_mode') }}"
+          kef_state: "{{ states(kef) }}"
+          kef_source: "{{ kef_source }}"
+          ma_state: "{{ states(kef_music) }}"
+        response_variable: route
+      - condition: template
+        value_template: "{{ route.announce }}"
+      - parallel:
+          - action: assist_satellite.announce
+            continue_on_error: true
+            target:
+              entity_id: assist_satellite.home_assistant_voice_0b060d_assist_satellite
+            data:
+              message: "{{ say }}"
+          - if:
+              - condition: template
+                value_template: "{{ route.kef != 'no' }}"
+            then:
+              - variables:
+                  asked: "{{ now().timestamp() }}"
+              - action: tts.speak
+                continue_on_error: true
+                target:
+                  entity_id: tts.home_assistant_link
+                data:
+                  media_player_entity_id: "{{ kef_music }}"
+                  message: "{{ say }}"
+              # Music Assistant may hand back before the words are over. If
+              # it came back at once, wait for them to start and finish.
+              - if:
+                  - condition: template
+                    value_template: "{{ now().timestamp() - asked < 3 }}"
+                then:
+                  - wait_template: "{{ is_state(kef_music, 'playing') }}"
+                    timeout: 8
+                    continue_on_timeout: true
+                  - if:
+                      - condition: template
+                        value_template: "{{ route.kef != 'queue' }}"
+                    then:
+                      - wait_template: "{{ not is_state(kef_music, 'playing') }}"
+                        timeout: 15
+                        continue_on_timeout: true
+              - if:
+                  - condition: template
+                    value_template: "{{ route.kef == 'input' }}"
+                then:
+                  - sequence: &kef_volume_back
+                      - if:
+                          - condition: template
+                            value_template: "{{ kef_volume is number }}"
+                        then:
+                          - action: media_player.volume_set
+                            continue_on_error: true
+                            target:
+                              entity_id: "{{ kef }}"
+                            data:
+                              volume_level: "{{ kef_volume }}"
+                  - action: media_player.select_source
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ kef }}"
+                    data:
+                      source: "{{ kef_source }}"
+                  # Again once it has switched, in case the KEF keeps a
+                  # volume per input.
+                  - delay: 3
+                  - sequence: *kef_volume_back
