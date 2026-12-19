@@ -12,6 +12,7 @@
 | Apollo PLT-1 plant sensor (non-battery) | 1 | Soil moisture |
 | Apollo short temperature probe | 1 | Add-on for the PLT-1 |
 | M5Stack Dial | 1 | Volume and transport knob for the record shelf |
+| Third Reality A19 Zigbee colour bulb (3RCB01057Z) | 12 | Pendants and the dining chandelier. Judged and kept 2026-12-19 |
 
 ## Already owned
 
@@ -33,7 +34,7 @@
 
 | Item | Qty | Notes |
 |---|---|---|
-| Third Reality BR30 Zigbee colour bulb | 20 | Confirm the box says Zigbee before opening more than one pack |
+| Third Reality BR30 Zigbee colour bulb | 20 | For the kitchen, living room and hallway cans. Confirm the box says Zigbee before opening more than one pack |
 | Apollo MSR-2 presence radar (base) with outlet mount and US plug | 2 | Kitchen and office |
 | Apollo CAST PRO-1, with USB-C cable and charger | 1 | Turntable line-in to Music Assistant, then to the KEF over the network |
 | Third Reality Zigbee motion sensor (battery) | 4 | First-floor bathroom and primary walk-in closet; two spare |

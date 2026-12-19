@@ -11,14 +11,14 @@ What is actually set up on the hub. Updated as things change. Dated 2026-12-18.
 
 ## Radios
 
-- Connect ZBT-2 runs Zigbee firmware with a new network formed (ZHA). Nothing
-  paired yet.
+- Connect ZBT-2 runs Zigbee firmware with a new network formed (ZHA). See
+  "Zigbee bulbs" below.
 
 ## Floors and rooms
 
 | Floor | Area IDs |
 |---|---|
-| Downstairs | `living_room`, `kitchen`, `office`, `downstairs_bathroom` |
+| Downstairs | `living_room`, `kitchen`, `dining_room`, `office`, `downstairs_hallway`, `downstairs_bathroom` |
 | Upstairs | `bedroom` (primary bedroom), `primary_bathroom`, `primary_closet`, `upstairs_bathroom`, `toddler_room`, `infant_room` |
 | Outside | `back_patio` (more outdoor areas to come) |
 
@@ -143,6 +143,41 @@ as its last item.
 
 The plugs are for the trees only until the new year; when they move, rename
 them in Home Assistant and remove this package.
+
+## Zigbee bulbs (from 2026-12-19)
+
+Third Reality colour bulbs, paired straight to the ZBT-2. The A19 model is
+3RCB01057Z: colour and 2200 to 7040 K white. The bulbs on one wall switch are
+one Zigbee group, so they change at the same instant.
+
+| Light | Bulbs | Area |
+|---|---|---|
+| `light.kitchen_peninsula` (group) | `light.kitchen_peninsula_1`, `_2` | `kitchen` |
+| `light.kitchen_sink` | single bulb | `kitchen` |
+| `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_5`; the sixth did not join on the first try | `dining_room` |
+
+Still to come: the BR30 cans (`light.kitchen_ceiling`, `light.living_room_ceiling`,
+`light.downstairs_hallway`). The office cans are on a Lutron dimmer and keep
+their ordinary bulbs for now.
+
+- Pairing and naming are done with `zha_onboard.py`, next to the other local
+  tooling (outside the repo). It names bulbs `light.<group>_<n>`, sets the
+  area and the power-on default, and makes the group.
+- **Power-on default, set on every bulb:** on, brightness 203 of 255, 2700 K.
+  This is what a bulb does when the hub cannot be reached.
+- **Rejoining the group** (`homeassistant/packages/light_recovery.yaml`): a
+  bulb that comes back at the wall copies the rest of its group; a whole
+  group coming back gets the daylight-following setting; after a power cut
+  (two or more groups back within 20 seconds) bulbs that were off go off
+  again. Checked on the peninsula pendants 2026-12-19: one bulb unscrewed and
+  back, the wall switch with the group on, and the wall switch with the group
+  off. Not checked: a real power cut, where the hub restarts too.
+- A bulb getting power back shows its last colour for a moment, then the
+  default, then what the hub sends. The first flash is the bulb's own.
+- The kitchen cans, peninsula, sink and chandelier are one room for presence
+  and daylight following. The hallway follows daylight only.
+- Apple Home shows the groups and single-bulb lights, not the bulbs inside a
+  group.
 
 ## Outdoor lights
 
