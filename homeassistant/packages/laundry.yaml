@@ -1,0 +1,64 @@
+# Laundry: tell the household when a load is done.
+#
+# The dryer (and, once added, the washer) is on LG ThinQ through the built-in
+# LG ThinQ integration, which reaches the machines through LG's cloud. The
+# machines sit on the guest Wi-Fi and never talk to the hub directly.
+#
+# The dryer raises a "drying is complete" notification event when a cycle
+# ends. That sends a phone notification at any hour and a spoken announcement
+# on the Home Assistant Voice, which stays quiet from midnight to 7 am.
+#
+# To notify another phone, add its notify action to laundry_done below.
+
+script:
+  laundry_done:
+    alias: "Laundry: announce a finished load"
+    description: >-
+      Phone notification at any hour; spoken on the Home Assistant Voice from
+      7 am to midnight.
+    mode: queued
+    fields:
+      machine:
+        description: What finished, as it should be spoken ("dryer", "washer").
+        example: dryer
+    variables:
+      message: "The {{ machine }} is done."
+    sequence:
+      - action: notify.sam_s_iphone
+        continue_on_error: true
+        data:
+          title: Laundry
+          message: "{{ message }}"
+      - if:
+          - condition: template
+            value_template: "{{ now().hour >= 7 }}"
+        then:
+          - action: assist_satellite.announce
+            continue_on_error: true
+            target:
+              entity_id: assist_satellite.home_assistant_voice_0b060d_assist_satellite
+            data:
+              message: "{{ message }}"
+
+automation:
+  - id: laundry_dryer_done
+    alias: "Laundry: dryer done"
+    description: >-
+      Runs when the dryer reports that drying is complete. The age check stops
+      an old event from being announced again when the hub restarts or the
+      integration reconnects.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: event.dryer_notification
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state is not none
+             and trigger.to_state.attributes.event_type == 'drying_is_complete'
+             and as_datetime(trigger.to_state.state) is not none
+             and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 300 }}
+    actions:
+      - action: script.laundry_done
+        data:
+          machine: dryer
