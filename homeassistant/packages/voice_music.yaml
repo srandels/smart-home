@@ -105,14 +105,17 @@ script:
   #                        (unless X is exactly an artist: "Beatles songs")
   #   "X by Y"             a track or album X by artist Y, else the whole phrase
   #
-  # Choosing among results, names compared without case, punctuation or a
-  # leading "the":
-  #   genre or mood  exact artist, a Spotify playlist with the words in its
-  #                  name, any Spotify playlist, any playlist, top track
-  #   anything else  an album of that name by someone else ("Kind of Blue"),
-  #                  exact artist, the artist's own album, a library
-  #                  playlist, any playlist, track, a Spotify playlist with
-  #                  the words in its name ("jazz"), top track
+  # Choosing among results. Names are compared without case, punctuation or a
+  # leading "the". "Who is meant" is the artist on most of the top tracks, so
+  # covers, compilations and small artists that share a name lose.
+  #   genre or mood  a Spotify playlist with the words in its name, the artist
+  #                  meant, any Spotify playlist, any playlist, top track
+  #   radio          the artist meant, an exact top artist, the track, top
+  #                  artist, top track
+  #   anything else  the artist meant, their album or track of that name, a
+  #                  library playlist, a playlist (Spotify-made first), a
+  #                  Spotify playlist with the words in its name ("jazz"), an
+  #                  exact top artist, any exact track, top track
   # Playlists and artists play shuffled; albums and tracks in order.
   voice_music_pick:
     alias: Voice - what to play
@@ -245,25 +248,13 @@ script:
                 {% set playlists = found.get('playlists', []) %}
                 {% set tracks = found.get('tracks', []) %}
                 {% set mine = lib.get('items', []) %}
-                {% set ns = namespace(artist=none, album_other=none, album_self=none, lib=none,
-                                      playlist=none, track=none, spotify=none, spotify_named=none,
-                                      typed=none) %}
-                {% for a in artists %}
-                  {% if ns.artist is none and n(a.name) == q %}{% set ns.artist = a %}{% endif %}
-                {% endfor %}
-                {% for a in albums %}
-                  {% if n(a.name) == q %}
-                    {% set by_self = q in (a.artists | map(attribute='name') | map('lower')
-                                           | map('regex_replace', '^the ', '') | list) %}
-                    {% if by_self and ns.album_self is none %}{% set ns.album_self = a %}
-                    {% elif not by_self and ns.album_other is none %}{% set ns.album_other = a %}{% endif %}
-                  {% endif %}
-                {% endfor %}
+                {% set ns = namespace(lib=none, playlist=none, track=none, spotify=none,
+                                      spotify_named=none, typed=none) %}
                 {% for p in mine %}
                   {% if ns.lib is none and n(p.name) == q %}{% set ns.lib = p %}{% endif %}
                 {% endfor %}
                 {% for p in playlists %}
-                  {% if ns.playlist is none and n(p.name) == q %}{% set ns.playlist = p %}{% endif %}
+                  {% if n(p.name) == q and (ns.playlist is none or '/playlist/37i9dQZF' in p.uri) %}{% set ns.playlist = p %}{% endif %}
                   {% if '/playlist/37i9dQZF' in p.uri %}
                     {% if ns.spotify is none %}{% set ns.spotify = p %}{% endif %}
                     {% if ns.spotify_named is none and q in n(p.name) %}{% set ns.spotify_named = p %}{% endif %}
@@ -275,6 +266,29 @@ script:
                 {% set top_track = tracks | first if tracks else none %}
                 {% set top_artist = artists | first if artists else none %}
                 {% set top_playlist = playlists | first if playlists else none %}
+                {# Who is meant: the artist on most of the top tracks (Spotify ranks
+                   by popularity), so a cover or a small artist sharing the name
+                   does not win. #}
+                {% set leads = tracks | map(attribute='artists') | map('first')
+                               | map(attribute='name') | map('lower') | list %}
+                {% set ns2 = namespace(who='', most=0) %}
+                {% for a in leads | unique %}
+                  {% set c = leads | select('eq', a) | list | count %}
+                  {% if c > ns2.most %}{% set ns2.who = a %}{% set ns2.most = c %}{% endif %}
+                {% endfor %}
+                {% set who = n(ns2.who) %}
+                {% set ns3 = namespace(artist=none, album=none, track=none) %}
+                {% for a in artists %}
+                  {% if ns3.artist is none and n(a.name) == q and n(a.name) == who %}{% set ns3.artist = a %}{% endif %}
+                {% endfor %}
+                {% for a in albums %}
+                  {% if ns3.album is none and n(a.name) == q and a.get('artists')
+                        and n(a.artists[0].name) == who %}{% set ns3.album = a %}{% endif %}
+                {% endfor %}
+                {% for t in tracks %}
+                  {% if ns3.track is none and n(t.name) == q and n(t.artists[0].name) == who %}{% set ns3.track = t %}{% endif %}
+                {% endfor %}
+                {% set top_exact_artist = top_artist if top_artist and n(top_artist.name) == q else none %}
                 {% if parsed.type %}
                   {% set of_type = {'artist': artists, 'album': albums, 'playlist': mine + playlists,
                                     'track': tracks}[parsed.type] %}
@@ -283,12 +297,12 @@ script:
                   {% endfor %}
                   {% set p = ns.typed or (of_type | first if of_type else none) %}
                 {% elif parsed.radio %}
-                  {% set p = ns.artist or ns.track or top_artist or top_track %}
+                  {% set p = ns3.artist or top_exact_artist or ns3.track or top_artist or top_track %}
                 {% elif parsed.genre %}
-                  {% set p = ns.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
+                  {% set p = ns.spotify_named or ns3.artist or ns.spotify or top_playlist or top_track %}
                 {% else %}
-                  {% set p = ns.album_other or ns.artist or ns.album_self or ns.lib or ns.playlist
-                             or ns.track or ns.spotify_named or top_track %}
+                  {% set p = ns3.artist or ns3.album or ns3.track or ns.lib or ns.playlist
+                             or ns.spotify_named or top_exact_artist or ns.track or top_track %}
                 {% endif %}
                 {% if p %}
                   {% set kind = p.media_type %}
