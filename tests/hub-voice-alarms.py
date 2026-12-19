@@ -10,6 +10,7 @@ back at the end.
 """
 import json
 import os
+import datetime
 import sys
 import time
 import urllib.request
@@ -144,12 +145,76 @@ def store_cases(t):
     t.check(settled(0) == [], "store clear empties it")
 
 
+def say(text):
+    """What the assistant answers to a typed sentence."""
+    try:
+        got = call("conversation/process", {"text": text, "language": "en"})
+        return got["response"]["speech"]["plain"]["speech"]
+    except Exception as err:  # noqa: BLE001 - report and count
+        return f"error: {err}"
+
+
+def label(at, now):
+    """How an alarm at that moment is said back."""
+    if at.minute == 0 and at.hour in (0, 12):
+        said = "noon" if at.hour else "midnight"
+    else:
+        said = f"{at.hour % 12 or 12}" + (f":{at.minute:02d}" if at.minute else "") + (" am" if at.hour < 12 else " pm")
+    return said + (" today" if at.date() == now.date() else " tomorrow")
+
+
+def phrase_cases(t):
+    """Typed sentences, through the same assistant the voice unit uses."""
+    now = datetime.datetime.now()
+    first = now.replace(minute=0, second=0, microsecond=0) + datetime.timedelta(hours=3)
+    second = first + datetime.timedelta(hours=1)
+    words = {"T1": f"{first.hour:02d}:00", "T2": f"{second.hour:02d}:00",
+             "L1": label(first, now), "L2": label(second, now)}
+    store("clear")
+    settled(0)
+    steps = [
+        ("set an alarm for {T1}", "Alarm set for {L1}."),
+        ("set a pickup alarm for {T2}", "Pickup alarm set for {L2}."),
+        ("what alarms are set", "2 alarms: {L1}; {L2}, pickup."),
+        ("cancel my alarm", "You have 2 alarms: {L1}; {L2}, pickup. Say which one."),
+        ("cancel the dentist alarm", "There's no dentist alarm."),
+        ("cancel the pickup alarm", "Cancelled the {L2} alarm."),
+        ("what alarms are set", "One alarm: {L1}."),
+        ("cancel my alarm", "Cancelled the {L1} alarm."),
+        ("what alarms are set", "No alarms are set."),
+        ("set an alarm for banana", "I didn't catch the time."),
+        ("cancel all alarms", "No alarms are set."),
+        ("cancel my alarm", "No alarms are set."),
+        # By the time, and all at once
+        ("set an alarm for {T1}", "Alarm set for {L1}."),
+        ("set an alarm at {T2}", "Alarm set for {L2}."),
+        ("cancel the alarm for {T1}", "Cancelled the {L1} alarm."),
+        ("cancel all alarms", "Cancelled the {L2} alarm."),
+        ("set an alarm for {T1}", "Alarm set for {L1}."),
+        ("set a nap alarm for {T2}", "Nap alarm set for {L2}."),
+        ("cancel all my alarms", "Cancelled 2 alarms."),
+    ]
+    for text, want in steps:
+        got = say(text.format(**words))
+        t.check(got == want.format(**words), f"say {text.format(**words)!r} -> {got!r} (want {want.format(**words)!r})")
+    t.check(settled(0) == [], "say: the list ends empty")
+    # A time counted from now
+    got = say("set an alarm in 90 minutes")
+    t.check(got.startswith("Alarm set for ") and len(settled(1) or []) == 1, f"say 'set an alarm in 90 minutes' -> {got!r}")
+    store("clear")
+    settled(0)
+    # Timers stay the assistant's own
+    got = say("set a timer for 5 minutes")
+    t.check("alarm" not in got.lower() and settled(0) == [], f"say 'set a timer for 5 minutes' is not ours -> {got!r}")
+
+
 def main() -> int:
     t = Tally()
     time_cases(t)
     saved = alarms()
     try:
         store_cases(t)
+        phrase_cases(t)
     finally:
         restore(saved)
     print(f"{t.count} checks, {t.bad} failed")

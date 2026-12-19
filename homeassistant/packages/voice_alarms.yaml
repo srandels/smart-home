@@ -216,3 +216,123 @@ template:
         state: "{{ trigger.event.data.alarms | length }}"
         attributes:
           alarms: "{{ trigger.event.data.alarms }}"
+
+automation:
+  - id: voice_alarm_set
+    alias: Voice - set an alarm
+    description: Sets an alarm for the time that was said, and says it back.
+    mode: queued
+    triggers:
+      - trigger: conversation
+        id: plain
+        command:
+          - "(set|add|make|create) [an] alarm (for|at|in) {when}"
+          - "alarm (for|at) {when}"
+      - trigger: conversation
+        id: named
+        command:
+          - "(set|add|make|create) (a|an) {name} alarm (for|at|in) {when}"
+    actions:
+      - variables:
+          name: "{{ (trigger.slots.name | default('')) | lower | trim }}"
+      - action: script.voice_alarm_time
+        data:
+          words: "{{ trigger.slots.when }}"
+        response_variable: read
+      - if:
+          - condition: template
+            value_template: "{{ not read.get('at') }}"
+        then:
+          - set_conversation_response: "I didn't catch the time."
+          - stop: No time
+      - action: script.voice_alarm_store
+        data:
+          op: add
+          at: "{{ read.at }}"
+          name: "{{ name }}"
+          clock: "{{ read.clock }}"
+        response_variable: stored
+      - set_conversation_response: >-
+          {% if not stored.ok %}You already have 10 alarms.
+          {% else %}{{ (name | capitalize ~ ' alarm') if name else 'Alarm' }} set for {{ read.label }}.
+          {% endif %}
+
+  - id: voice_alarm_manage
+    alias: Voice - list and cancel alarms
+    description: >-
+      Says which alarms are set, or cancels one by its name or its time, the
+      only one, or all of them. With several set and none named it cancels
+      nothing and says which there are.
+    mode: queued
+    triggers:
+      - trigger: conversation
+        id: list
+        command:
+          - "(what|which) alarms (are set|do I have|are there)"
+          - "(list|show) [me] [my|the] alarms"
+          - "(are there|do I have) any alarms [set]"
+      - trigger: conversation
+        id: clear
+        command:
+          - "(cancel|delete|remove|clear) (all|every) [of] [my|the] alarm[s]"
+      - trigger: conversation
+        id: one
+        command:
+          - "(cancel|delete|remove) (my|the) alarm"
+      - trigger: conversation
+        id: which
+        command:
+          - "(cancel|delete|remove) (my|the) {which} alarm"
+          - "(cancel|delete|remove) (my|the) alarm (for|at) {which}"
+    actions:
+      - variables:
+          which: "{{ (trigger.slots.which | default('')) | lower | trim }}"
+          # Each alarm with how to say it: "3 pm today", then its name if any.
+          described: >-
+            {% set n = namespace(out=[]) %}
+            {% for a in state_attr('sensor.voice_alarms', 'alarms') or [] %}
+              {% set at = as_local(as_datetime(a.at)) %}
+              {% set hh = at.hour % 12 or 12 %}
+              {% set said = 'noon' if at.hour == 12 and at.minute == 0
+                   else 'midnight' if at.hour == 0 and at.minute == 0
+                   else hh ~ (':%02d' % at.minute if at.minute else '') ~ (' am' if at.hour < 12 else ' pm') %}
+              {% set days = (at.date() - now().date()).days %}
+              {% set label = said ~ (' tomorrow' if days == 1 else ' today' if days < 1 else ' on ' ~ at.strftime('%A')) %}
+              {% set n.out = n.out + [{'id': a.id, 'name': a.name, 'clock': a.clock, 'label': label,
+                   'text': label ~ (', ' ~ a.name if a.name else '')}] %}
+            {% endfor %}
+            {{ n.out }}
+      # "the 3 o'clock alarm": read the words as a time too. Nothing comes
+      # back when they are a name.
+      - action: script.voice_alarm_time
+        data:
+          words: "{{ which }}"
+        response_variable: read
+      - variables:
+          targets: >-
+            {% set by_name = described | selectattr('name', 'eq', which) | list %}
+            {% if trigger.id == 'clear' %}{{ described }}
+            {% elif trigger.id == 'one' %}{{ described if described | length == 1 else [] }}
+            {% elif trigger.id == 'which' and by_name %}{{ by_name }}
+            {% elif trigger.id == 'which' %}{{ described | selectattr('clock', 'eq', read.get('clock', '-')) | list }}
+            {% else %}{{ [] }}{% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ targets | length > 0 }}"
+        then:
+          - action: script.voice_alarm_store
+            data:
+              op: remove
+              ids: "{{ targets | map(attribute='id') | list }}"
+      - set_conversation_response: >-
+          {% set n = described | length %}
+          {% set k = targets | length %}
+          {% set listed = described | map(attribute='text') | join('; ') %}
+          {% if n == 0 %}No alarms are set.
+          {% elif trigger.id == 'list' and n == 1 %}One alarm: {{ listed }}.
+          {% elif trigger.id == 'list' %}{{ n }} alarms: {{ listed }}.
+          {% elif k == 1 %}Cancelled the {{ targets[0].label }} alarm.
+          {% elif k > 1 %}Cancelled {{ k }} alarms.
+          {% elif trigger.id == 'one' %}You have {{ n }} alarms: {{ listed }}. Say which one.
+          {% else %}There's no {{ which }} alarm.
+          {% endif %}
