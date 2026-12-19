@@ -13,6 +13,7 @@
 #   "pause", "stop the music"
 #   "next", "skip", "previous", "go back"
 #   "volume 30", "set the volume to 30", "louder", "turn it down"
+#   "what's playing", "what song is this", "who sings this"
 #
 # Any of these can end with a room: "pause in the bedroom", "volume 20 in the
 # living room".
@@ -26,7 +27,8 @@
 #
 # Per room: "music" is the Music Assistant player that plays searches,
 # "speaker" is the speakers themselves (volume, and pause for whatever else is
-# on them), "others" are players whose sound comes out of those speakers.
+# on them), "others" are players whose sound comes out of those speakers,
+# "now_playing" is the sensor that says what is heard there (now_playing.yaml).
 # Pause, skip and resume go to whichever of music, others, speaker is playing
 # (or paused, for resume), in that order. Volume always goes to the speaker and
 # is capped at input_number.speaker_max_volume, like the knob.
@@ -57,6 +59,7 @@ script:
               speaker: media_player.kef
               others:
                 - media_player.apple_tv
+              now_playing: sensor.now_playing
           default_room:
             kitchen: living_room
           fallback_room: living_room
@@ -84,8 +87,45 @@ script:
             music: "{{ picked.get('music', '') }}"
             speaker: "{{ picked.get('speaker', '') }}"
             others: "{{ picked.get('others', []) }}"
+            now_playing: "{{ picked.get('now_playing', '') }}"
       - stop: Picked
         response_variable: target
+
+  # The spoken answer to "what's playing". Only reads its fields, so the
+  # wording can be checked without playing anything (tests/hub-whats-playing.py).
+  # Paused counts as nothing playing.
+  voice_music_describe:
+    alias: Voice - say what is playing
+    description: Words for what a room's now-playing sensor reports.
+    mode: parallel
+    fields:
+      title:
+        description: The sensor's state.
+      artist:
+        description: Its artist, or empty.
+      source:
+        description: Streaming, WiiM, Apple TV, Turntable or TV.
+      playing:
+        description: True while sound should be coming out.
+      room_name:
+        description: The room, for "nothing is playing in the ...".
+    sequence:
+      - variables:
+          answer:
+            text: >-
+              {% set t = (title or '') | string | trim %}
+              {% set a = (artist or '') | string | trim %}
+              {% if playing | default(false) | bool(false) != true
+                    or t in ['', 'Nothing', 'unknown', 'unavailable'] %}
+              Nothing is playing in the {{ room_name }}.
+              {% elif source == 'Turntable' %}A record on the turntable.
+              {% elif source == 'TV' %}The TV.
+              {% elif source == 'Apple TV' %}{{ t }}, on the Apple TV.
+              {% elif a %}{{ t }} by {{ a }}.
+              {% else %}{{ t }}.
+              {% endif %}
+      - stop: Described
+        response_variable: answer
 
   # Turns what was said after "play" into one thing to play. Searches only;
   # plays nothing, so it can be tried safely. Returns {} when nothing fits,
@@ -519,3 +559,42 @@ automation:
           - set_conversation_response: >-
               {{ {'pause': 'Paused.', 'resume': 'Playing.', 'next': 'Next.',
                   'previous': 'Going back.'}[trigger.id] }}
+
+  - id: voice_whats_playing
+    alias: Voice - what's playing
+    description: Says what is playing on the speakers in the named or default room.
+    mode: parallel
+    triggers:
+      - trigger: conversation
+        command:
+          - "(what is|what's|whats) [currently] playing [right now|now]"
+          - "(what is|what's|whats) [currently] playing {where}"
+          - "(what|which) (song|track|tune|album|record|music|artist|band) is (this|that|playing|on) [right now|now]"
+          - "(what|which) (song|track|tune|album|record|music|artist|band) is playing {where}"
+          - "(what is|what's|whats) (this|that|the name of this|the name of that) (song|track|tune|album|record|music) [called]"
+          - "(who is|who's|whos) (this|that|playing|singing) [right now|now]"
+          - "(who is|who's|whos) (playing|singing) {where}"
+          - "who (sings|plays|wrote|made) (this|that) [song|track|tune]"
+          - "(what am i|what are we) listening to [right now|now]"
+          - "(what am i|what are we) listening to {where}"
+    actions:
+      - action: script.voice_music_target
+        data:
+          satellite: "{{ trigger.device_id or '' }}"
+          words: "{{ trigger.slots.where | default('') }}"
+        response_variable: target
+      - if:
+          - condition: template
+            value_template: "{{ not target.now_playing }}"
+        then:
+          - set_conversation_response: "There are no speakers in the {{ target.room_name }} yet."
+          - stop: No speakers in that room
+      - action: script.voice_music_describe
+        data:
+          title: "{{ states(target.now_playing) }}"
+          artist: "{{ state_attr(target.now_playing, 'artist') or '' }}"
+          source: "{{ state_attr(target.now_playing, 'source') or '' }}"
+          playing: "{{ state_attr(target.now_playing, 'playing') }}"
+          room_name: "{{ target.room_name }}"
+        response_variable: answer
+      - set_conversation_response: "{{ answer.text }}"
