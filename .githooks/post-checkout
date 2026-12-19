@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Warns when the main checkout is moved off main (CLAUDE.md): other sessions
+# share that folder.
+[ "$3" = "1" ] || exit 0
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+  branch="$(git branch --show-current)"
+  if [ "$branch" != "main" ]; then
+    echo "WARNING: the main checkout is now on '$branch'. It must stay on main." >&2
+    echo "         Run: git switch main && scripts/worktree.sh $branch" >&2
+  fi
+fi
+exit 0
