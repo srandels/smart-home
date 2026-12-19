@@ -78,6 +78,11 @@ playback left out. A playlist in the library with exactly the spoken name wins
 over everything (so "play Adele" plays the library's "Adele" playlist; "play
 the artist Adele" plays the artist).
 
+"What's playing", "what song is this", "who sings this" and the like are
+answered from `sensor.now_playing` for the room (title and artist, "a record on
+the turntable", "the TV"). Paused counts as nothing playing.
+`tests/hub-whats-playing.py` checks the wording and the phrases on the hub.
+
 ## Apple Home
 
 One HomeKit Bridge, configured in `homeassistant/packages/apple_home.yaml`. Lights,
