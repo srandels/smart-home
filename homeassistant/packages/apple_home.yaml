@@ -54,8 +54,11 @@ homekit:
         - script.config_*
         - script.deploy_config
         - script.voice_*
-        # The tree jingle runs from the trees themselves.
-        - script.tree_jingle*
+        # The tree jingle runs from the trees themselves. The plain group of
+        # plugs stays out: "Christmas Trees" (switch.christmas_trees_show) is
+        # the one people use.
+        - script.tree_*
+        - switch.christmas_trees
     entity_config:
       input_select.house_mode:
         name: House Mode
@@ -76,6 +79,6 @@ homekit:
         type: outlet
       switch.kasa_plug_3:
         type: outlet
-      switch.christmas_trees:
+      switch.christmas_trees_show:
         name: Christmas Trees
         type: outlet
