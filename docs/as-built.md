@@ -179,6 +179,25 @@ per-zone counts, zone corners, status LED).
 - `input_number.speaker_max_volume`: the ceiling the volume knob will not raise
   past. Set to 65.
 
+## Voice aliases
+
+Extra names the voice assistant understands ("the trees" for Christmas Trees)
+are kept in `homeassistant/aliases.yaml`: entities (scenes and scripts
+included), areas and floors. Every deploy run makes the hub's registries match
+it with `homeassistant/aliases.py` (`script.config_aliases`); a name the hub
+does not have, or a failed update, raises a notification. Taking an item out
+of the file clears what the file gave it; aliases set by hand on items never
+in the file are left alone. The area and floor aliases already set by hand
+(patio, main floor, and so on) were moved into the file on 2026-12-19.
+
+On the hub the script signs in as the long-lived access token named
+"Voice aliases" in the owner's profile. It signs a five-minute access token from
+that token's key in the hub's auth storage, so the token itself is never stored
+anywhere. Deleting that token stops the sync; the deploy then notifies.
+
+Checked 2026-12-19 with typed Assist commands: "turn off the trees", "turn off
+the tree lights" and "are the trees on" all found the trees.
+
 ## Add-ons
 
 - ESPHome Device Builder 2026.12.1

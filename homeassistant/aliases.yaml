@@ -1,0 +1,39 @@
+# Extra names the voice assistant understands. The hub is made to match this
+# file after every deploy (homeassistant/aliases.py, run from deploy.yaml).
+#
+#   entities   entity ID -> extra names. The entity's own name always works too.
+#              Scenes and scripts are entities: scene.movie, script.goodnight.
+#   areas      area ID (docs/as-built.md) -> extra names for the room.
+#   floors     floor ID -> extra names for the floor.
+#
+# What is listed replaces whatever aliases that item has on the hub. Taking an
+# item out of this file clears the aliases it was given here. Items never
+# listed keep whatever they have on the hub.
+#
+# An alias must not be another device's name, or the assistant cannot tell
+# which one is meant. No residents' names (README, "Rules for this repo").
+
+entities:
+  switch.christmas_trees:
+    - Trees
+    - Tree
+    - Christmas tree
+    - Tree lights
+
+areas:
+  back_patio:
+    - patio
+    - backyard
+    - back yard
+
+floors:
+  downstairs:
+    - main floor
+    - first floor
+    - ground floor
+  upstairs:
+    - second floor
+  outside:
+    - outdoors
+    - outdoor
+    - yard
