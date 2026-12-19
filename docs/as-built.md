@@ -41,7 +41,7 @@ this repo uses the IDs.
 | Govee H8025 outdoor string lights | Govee Light Local (built in), LAN Control on in the Govee app | `light.outdoor_string_lights`, in `back_patio`. Its Matter code is not used |
 | HomeKit Bridge | HomeKit Bridge (built in), `homeassistant/packages/apple_home.yaml` | See "Apple Home" below |
 | HP printer | IPP (built in) | Status and ink levels only |
-| LG dryer (RV13B6BSD) | LG ThinQ (built in, through LG's cloud; the dryer is on the guest Wi-Fi) | `event.dryer_notification`, `sensor.dryer_current_status`, `sensor.dryer_remaining_time`, in `upstairs_hallway`. `homeassistant/packages/laundry.yaml` announces a finished load. Washer not added yet |
+| LG washer (F3L2CYU) and dryer (RV13B6BSD) | LG ThinQ (built in, through LG's cloud; both machines are on the guest Wi-Fi) | `event.washer_notification`, `event.dryer_notification`, plus status and remaining-time sensors for each, in `upstairs_hallway`. `homeassistant/packages/laundry.yaml` tells both phones (`notify.adult_phone_1`, `notify.adult_phone_2`) and the voice satellite when a load finishes |
 | Hatch sound machine | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
 
 Checked on the KEF: volume set and read-back within a second, mute state and

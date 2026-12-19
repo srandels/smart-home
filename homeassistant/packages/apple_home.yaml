@@ -62,6 +62,8 @@ homekit:
         - script.config_*
         - script.deploy_config
         - script.voice_*
+        # Run by the laundry automation when a load finishes.
+        - script.laundry_*
         # The tree jingle runs from the trees themselves. The plain group of
         # plugs stays out: "Christmas Trees" (switch.christmas_trees_show) is
         # the one people use.
