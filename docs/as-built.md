@@ -78,6 +78,12 @@ playback left out. A playlist in the library with exactly the spoken name wins
 over everything (so "play Adele" plays the library's "Adele" playlist; "play
 the artist Adele" plays the artist).
 
+A title heard slightly wrong still finds the song: when most of the top results
+are by one artist and that artist has a track whose words start the same as
+what was heard, it plays that ("Gangsters Paradise" plays Coolio's "Gangsta's
+Paradise", not a stranger's playlist with the misspelt name, which is what
+happened on 2026-12-19). `tests/hub-voice-pick.py` checks 16 phrases on the hub.
+
 "What's playing", "what song is this", "who sings this" and the like are
 answered from `sensor.now_playing` for the room (title and artist, "a record on
 the turntable", "the TV"). Paused counts as nothing playing.
