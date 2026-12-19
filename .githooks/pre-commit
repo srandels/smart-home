@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
 # Runs before every commit. Enable once per clone with:
 #   git config core.hooksPath .githooks
+#
+# Commits are made in a worktree, never in the main checkout (CLAUDE.md).
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] \
+  && [ "${ALLOW_MAIN_CHECKOUT_COMMIT:-}" != "1" ]; then
+  echo "Refused: this is the main checkout. Work in a worktree: scripts/worktree.sh <branch>" >&2
+  exit 1
+fi
 exec "$(git rev-parse --show-toplevel)/scripts/check-secrets.sh"
