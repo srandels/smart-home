@@ -143,3 +143,76 @@ script:
             {% endif %}
       - stop: Read
         response_variable: result
+
+  # The only thing that changes the alarm list. Works out the new list, hands
+  # it to sensor.voice_alarms (below) and waits until the sensor shows it, so
+  # the next change starts from this one.
+  #   op: add     at, name, clock. At most 10 alarms; an 11th changes nothing
+  #               and comes back with ok false, reason "full".
+  #   op: remove  ids, a list of alarm ids
+  #   op: clear
+  # Returns ok, reason and the list as it now stands.
+  voice_alarm_store:
+    alias: Voice - change the alarm list
+    description: Adds, removes or clears alarms. Returns ok, reason and alarms.
+    mode: queued
+    max: 20
+    fields:
+      op:
+        description: add, remove or clear.
+      at:
+        description: For add, when it rings, local time with offset.
+      name:
+        description: For add, the alarm's name, or empty.
+      clock:
+        description: For add, what the clock will show ("3:00").
+      ids:
+        description: For remove, the ids to take out.
+    sequence:
+      - variables:
+          result: >-
+            {% set had = state_attr('sensor.voice_alarms', 'alarms') %}
+            {% set cur = had if had is iterable and had is not string and had is not mapping else [] %}
+            {% set gone = ids if ids is defined and ids is iterable and ids is not string else [] %}
+            {% if op == 'clear' %}
+              {{ {'ok': true, 'reason': '', 'alarms': []} }}
+            {% elif op == 'remove' %}
+              {{ {'ok': true, 'reason': '', 'alarms': cur | rejectattr('id', 'in', gone) | list} }}
+            {% elif op == 'add' and cur | length >= 10 %}
+              {{ {'ok': false, 'reason': 'full', 'alarms': cur} }}
+            {% elif op == 'add' and at is defined and as_datetime(at) is not none %}
+              {% set item = {'id': as_timestamp(at) | int ~ '-' ~ range(1000, 9999) | random,
+                   'at': at, 'name': (name if name is defined and name else '') | string | lower | trim,
+                   'clock': (clock if clock is defined and clock else '') | string} %}
+              {{ {'ok': true, 'reason': '', 'alarms': (cur + [item]) | sort(attribute='at')} }}
+            {% else %}
+              {{ {'ok': false, 'reason': 'bad request', 'alarms': cur} }}
+            {% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ result.ok }}"
+        then:
+          - event: voice_alarms_changed
+            event_data:
+              alarms: "{{ result.alarms }}"
+          - wait_template: >-
+              {{ (state_attr('sensor.voice_alarms', 'alarms') or []) | map(attribute='id') | list
+                 == result.alarms | map(attribute='id') | list }}
+            timeout: 5
+      - stop: Stored
+        response_variable: result
+
+# The alarm list: how many, and under "alarms" each one's id, at, name and
+# clock, soonest first. It only changes when script.voice_alarm_store says so,
+# and it comes back as it was after a restart.
+template:
+  - triggers:
+      - trigger: event
+        event_type: voice_alarms_changed
+    sensor:
+      - name: Voice alarms
+        unique_id: voice_alarms
+        icon: mdi:alarm
+        state: "{{ trigger.event.data.alarms | length }}"
+        attributes:
+          alarms: "{{ trigger.event.data.alarms }}"

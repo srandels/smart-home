@@ -11,6 +11,7 @@ back at the end.
 import json
 import os
 import sys
+import time
 import urllib.request
 
 HUB = os.environ.get("HA_URL", "http://homeassistant.local")
@@ -58,6 +59,39 @@ def call(path, data):
         return json.load(resp)
 
 
+def alarms():
+    """The alarm list on the hub, or None if the sensor is not there."""
+    req = urllib.request.Request(
+        f"{HUB}/api/states/sensor.voice_alarms",
+        headers={"Authorization": f"Bearer {os.environ['HA_TOKEN']}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.load(resp)["attributes"].get("alarms") or []
+    except Exception:  # noqa: BLE001 - a missing sensor fails the checks that read it
+        return None
+
+
+def settled(count):
+    """Waits up to 5 s for the list to hold that many alarms, then returns it."""
+    for _ in range(25):
+        got = alarms()
+        if got is not None and len(got) == count:
+            return got
+        time.sleep(0.2)
+    return alarms()
+
+
+def store(op, **fields):
+    return script("voice_alarm_store", {"op": op, **fields})
+
+
+def restore(saved):
+    store("clear")
+    for item in saved or []:
+        store("add", at=item["at"], name=item["name"], clock=item["clock"])
+
+
 def script(name, fields):
     """Runs a script and returns what it handed back."""
     try:
@@ -87,9 +121,37 @@ def time_cases(t):
             f"time '3' gives at and clock -> {got}")
 
 
+def store_cases(t):
+    day = "2031-03-04T"  # far ahead, so nothing here ever comes due
+    got = store("clear")
+    t.check(got.get("ok") is True and settled(0) == [], f"store clear -> {got}")
+    store("add", at=f"{day}16:00:00-05:00", name="Pickup ", clock="4:00")
+    store("add", at=f"{day}14:00:00-05:00", name="", clock="2:00")
+    got = settled(2) or []
+    t.check([a.get("clock") for a in got] == ["2:00", "4:00"], f"store add keeps them in time order -> {got}")
+    t.check([a.get("name") for a in got] == ["", "pickup"], "store add tidies the name")
+    t.check(len({a.get("id") for a in got}) == 2 and all(a.get("id") for a in got), "store add gives each an id")
+    store("remove", ids=[got[0]["id"]] if got else [])
+    got = settled(1) or []
+    t.check([a.get("clock") for a in got] == ["4:00"], f"store remove takes only that one -> {got}")
+    for n in range(9):
+        store("add", at=f"{day}17:{n:02d}:00-05:00", name="", clock=f"5:{n:02d}")
+    t.check(len(settled(10) or []) == 10, "store holds 10")
+    got = store("add", at=f"{day}18:00:00-05:00", name="", clock="6:00")
+    t.check(got.get("ok") is False and got.get("reason") == "full" and len(settled(10) or []) == 10,
+            f"store refuses an 11th -> ok {got.get('ok')}, reason {got.get('reason')}")
+    store("clear")
+    t.check(settled(0) == [], "store clear empties it")
+
+
 def main() -> int:
     t = Tally()
     time_cases(t)
+    saved = alarms()
+    try:
+        store_cases(t)
+    finally:
+        restore(saved)
     print(f"{t.count} checks, {t.bad} failed")
     return 1 if t.bad else 0
 
