@@ -27,6 +27,8 @@
 # Per room: "music" is the Music Assistant player that plays searches,
 # "speaker" is the speakers themselves (volume, and pause for whatever else is
 # on them), "others" are players whose sound comes out of those speakers.
+# "Play ..." pauses any of the others that is playing first (the TV), so the two
+# are not heard at once; queueing does not.
 # Pause, skip and resume go to whichever of music, others, speaker is playing
 # (or paused, for resume), in that order. Volume always goes to the speaker and
 # is capped at input_number.speaker_max_volume, like the knob.
@@ -121,6 +123,27 @@ script:
   #                  a Spotify playlist with the words in its name ("jazz"), an
   #                  exact top artist, any exact track, top track
   # Playlists and artists play shuffled; albums and tracks in order.
+  voice_music_quiet_others:
+    alias: Voice - pause what else is on the speakers
+    description: >-
+      Pauses the other players in a room (the Apple TV) that are playing, before
+      music starts on the same speakers.
+    mode: parallel
+    fields:
+      others:
+        description: Entity IDs of the room's other players.
+    sequence:
+      - variables:
+          playing: "{{ (others or []) | select('is_state', 'playing') | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ playing | length > 0 }}"
+        then:
+          - action: media_player.media_pause
+            continue_on_error: true
+            target:
+              entity_id: "{{ playing }}"
+
   voice_music_pick:
     alias: Voice - what to play
     description: Picks the album, artist, playlist or track a spoken phrase means.
@@ -378,6 +401,10 @@ automation:
           - condition: template
             value_template: "{{ music | lower in ['music', 'some music', 'the music', 'something'] }}"
         then:
+          # The TV shares these speakers: pause it, or both are heard at once.
+          - action: script.voice_music_quiet_others
+            data:
+              others: "{{ target.others }}"
           - action: media_player.media_play
             target:
               entity_id: "{{ player }}"
@@ -395,6 +422,14 @@ automation:
         then:
           - set_conversation_response: "I couldn't find {{ music }}."
           - stop: Nothing found
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id != 'queue' }}"
+        then:
+          # The TV shares these speakers: pause it, or both are heard at once.
+          - action: script.voice_music_quiet_others
+            data:
+              others: "{{ target.others }}"
       - action: music_assistant.play_media
         target:
           entity_id: "{{ player }}"
