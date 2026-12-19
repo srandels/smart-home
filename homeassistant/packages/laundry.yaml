@@ -24,7 +24,12 @@ script:
     variables:
       message: "The {{ machine }} is done."
     sequence:
-      - action: notify.sam_s_iphone
+      - action: notify.mobile_app_sam_s_iphone
+        continue_on_error: true
+        data:
+          title: Laundry
+          message: "{{ message }}"
+      - action: notify.mobile_app_ipeks_iphone
         continue_on_error: true
         data:
           title: Laundry
