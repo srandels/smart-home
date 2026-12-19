@@ -1,0 +1,54 @@
+# Outdoor lights: on at sunset, off when the house goes to Night.
+#
+# The lights come on with whatever brightness and colour they last had, so the
+# look is set once (Apple Home or the Govee app) and kept. Anyone can still
+# turn them on or off by hand at any time; nothing here turns them back on
+# after a manual off, and they still go off at Night after a manual on.
+#
+# New outdoor lights are added to the entity lists below.
+
+automation:
+  - id: outdoor_lights_sunset
+    alias: "Outdoor: lights on at sunset, off at Night"
+    description: >-
+      On at sunset, unless the house is already in Night (midsummer, when
+      sunset comes after the Night time) or Away. Off when the house mode
+      becomes Night. Sunrise is a backstop in case the Night change was missed,
+      for example while the hub was restarting.
+    mode: queued
+    triggers:
+      - trigger: sun
+        event: sunset
+        id: "on"
+      - trigger: state
+        entity_id: input_select.house_mode
+        to: Night
+        id: "off"
+      - trigger: sun
+        event: sunrise
+        id: "off"
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: "on"
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: input_select.house_mode
+                    state:
+                      - Night
+                      - Away
+            sequence:
+              - action: light.turn_on
+                target:
+                  entity_id:
+                    - light.outdoor_string_lights
+          - conditions:
+              - condition: trigger
+                id: "off"
+            sequence:
+              - action: light.turn_off
+                target:
+                  entity_id:
+                    - light.outdoor_string_lights
