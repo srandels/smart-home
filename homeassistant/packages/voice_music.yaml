@@ -156,8 +156,10 @@ script:
   #                  artist, top track
   #   anything else  one of your playlists with exactly that name ("Discover
   #                  Weekly", "Adele"), the artist meant, their album or track
-  #                  of that name, a playlist of that name (Spotify-made
-  #                  first), a track of that name in your library,
+  #                  of that name, their track of nearly that name (a title
+  #                  heard slightly wrong: "Gangsters Paradise"), a playlist of
+  #                  that name (Spotify-made first), a track of that name in
+  #                  your library,
   #                  a Spotify playlist with the words in its name ("jazz"), an
   #                  exact top artist, any exact track, top track
   # Playlists and artists play shuffled; albums and tracks in order.
@@ -337,6 +339,16 @@ script:
                 {% for t in tracks %}
                   {% if ns3.track is none and n(t.name) == q and n(t.artists[0].name) == who %}{% set ns3.track = t %}{% endif %}
                 {% endfor %}
+                {# A track by the artist meant whose name is nearly what was said
+                   (every word starts alike), for a title heard or spelt slightly
+                   wrong: "Gangsters Paradise" is Coolio's "Gangsta's Paradise". #}
+                {% macro near(x) %}{{ (n(x) | string | trim).split(' ') | map('truncate', 4, true, '', 0) | join(' ') }}{% endmacro %}
+                {% set ns5 = namespace(t=none) %}
+                {% for t in tracks %}
+                  {% if ns5.t is none and who and n(t.artists[0].name) == who
+                        and (near(t.name) | string) == (near(words) | string) %}{% set ns5.t = t %}{% endif %}
+                {% endfor %}
+                {% set near_track = ns5.t %}
                 {% set top_exact_artist = top_artist if top_artist and n(top_artist.name) == q else none %}
                 {# A track of exactly that name that is in your library. #}
                 {% set ns4 = namespace(t=none) %}
@@ -356,7 +368,7 @@ script:
                 {% elif parsed.genre %}
                   {% set p = ns3.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
                 {% else %}
-                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or ns.playlist
+                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or near_track or ns.playlist
                              or top_exact_track or ns.spotify_named or top_exact_artist or ns.track
                              or top_track %}
                 {% endif %}

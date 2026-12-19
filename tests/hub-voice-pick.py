@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Checks script.voice_music_pick on the live hub (not run in CI).
+
+    set -a && . ./.env && set +a && python3 tests/hub-voice-pick.py
+
+Deploy the branch to the hub first (shell_command.config_branch). The script
+only searches, so nothing is played. The answers come from Spotify's search
+and the library on the hub, so a case can drift when those change.
+"""
+import json
+import os
+import sys
+import urllib.request
+
+HUB = os.environ.get("HA_URL", "http://homeassistant.local")
+PLAYER = "media_player.kef_music_assistant"
+
+# (phrase, expected type, words the label must contain)
+CASES = [
+    # Misheard or misspelt titles: the song by the artist most results agree on,
+    # not a stranger's playlist that happens to have the misspelt name.
+    ("Gangsters Paradise", "track", "Gangsta's Paradise by Coolio"),
+    ("gangsta paradise", "track", "Gangsta's Paradise by Coolio"),
+    # Unchanged by that rule
+    ("gangstas paradise", "album", "Gangsta's Paradise by Coolio"),
+    ("Miles Davis", "artist", "Miles Davis"),
+    ("Kind of Blue", "album", "Kind of Blue by Miles Davis"),
+    ("So What by Miles Davis", "track", "So What"),
+    ("Bohemian Rhapsody", "album", "Bohemian Rhapsody by Queen"),
+    ("Hey Jude", "track", "by The Beatles"),
+    ("Thriller", "", "Michael Jackson"),
+    ("Beatles songs", "artist", "The Beatles"),
+    ("the album Rumours", "album", "Rumours by Fleetwood Mac"),
+    ("jazz", "playlist", "Jazz"),
+    ("some jazz", "playlist", "Jazz"),
+    ("classical music", "playlist", "Classical"),
+    ("something like Miles Davis", "artist", "Miles Davis radio"),
+    ("Discover Weekly", "playlist", "Discover Weekly"),
+]
+
+
+def pick(phrase):
+    req = urllib.request.Request(
+        f"{HUB}/api/services/script/voice_music_pick?return_response",
+        data=json.dumps({"phrase": phrase, "shuffle": False, "player": PLAYER}).encode(),
+        headers={"Authorization": f"Bearer {os.environ['HA_TOKEN']}",
+                 "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.load(resp)["service_response"]
+
+
+def main() -> int:
+    bad = 0
+    for phrase, kind, words in CASES:
+        try:
+            got = pick(phrase)
+        except Exception as err:  # noqa: BLE001 - report and count
+            got = {"label": f"error: {err}"}
+        ok = (not kind or got.get("type") == kind) and words.lower() in got.get("label", "").lower()
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {phrase!r} -> {got.get('type')}: {got.get('label')!r}"
+              f" (want {kind or 'any'}: ...{words}...)")
+    print(f"{len(CASES)} cases, {bad} failed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
