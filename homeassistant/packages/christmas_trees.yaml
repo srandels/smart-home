@@ -124,6 +124,8 @@ script:
     fields:
       to:
         description: "on or off."
+      volume:
+        description: Jingle volume on the KEF, 0 to 1. Empty for the usual 45%.
     sequence:
       - variables:
           plugs: switch.christmas_trees
@@ -141,6 +143,7 @@ script:
               variables:
                 kind: "{{ to }}"
                 switch_to: "{{ to }}"
+                volume: "{{ volume | default(0.45, true) }}"
           # The jingle switches the plugs. If it has not, do it here.
           - wait_template: "{{ is_state('binary_sensor.christmas_trees_lit', to) }}"
             timeout: 20
@@ -243,7 +246,8 @@ script:
             - { id: 4uByAtEx2ED4ig3EHyt90p, start: 0 } # Mr. Grinch - Pentatonix
             - { id: 5xQskDSiHQeoebxoprn3HL, start: 0 } # Mr. Grinch - Tyler, The Creator
             - { id: 4M3U0dSnVhHR04dpyOJvUA, start: 0 } # Sad Trombone - SUSpact
-          jingle_volume: 0.45
+          # 45%, unless a test asks for quieter (field volume).
+          jingle_volume: "{{ volume | default(0.45, true) | float(0.45) }}"
           kef: media_player.kef
           kef_music: media_player.kef_music_assistant
           voice: media_player.kitchen_voice_music_assistant
