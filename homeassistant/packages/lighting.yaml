@@ -237,7 +237,12 @@ automation:
       room: "{{ (area_id(trigger.device_id) or '') if trigger.device_id else '' }}"
       rooms: "{{ heard_in.get(room, [room] if room in lights else []) }}"
       # Only lights that are set up and reachable.
-      targets: "{{ rooms | map('extract', lights) | select('has_value') | list }}"
+      targets: >-
+        {% set ns = namespace(found=[]) %}
+        {% for r in rooms if has_value(lights[r]) %}
+          {% set ns.found = ns.found + [lights[r]] %}
+        {% endfor %}
+        {{ ns.found }}
     actions:
       - if:
           - condition: template
