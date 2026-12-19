@@ -1,0 +1,380 @@
+# Christmas trees: the Kasa plugs on the living-room trees, and a jingle.
+#
+# The plugs (Kasa EP25, TP-Link integration, local control) are named as in the
+# Kasa app. "Christmas Trees" is on when any tree is on. Apple Home gets all of
+# them through the HomeKit Bridge (apple_home.yaml).
+#
+# From December 1 to January 6:
+#   all trees off -> any on   10 s from a random spot in a classic Christmas song
+#   any on -> all trees off   10 s of something grinchy
+#
+# Where it plays (script.tree_jingle_route):
+#   KEF off                         KEF at 30%, then back to standby
+#   KEF on the TV or optical input  KEF at 30%, then back to that input
+#   KEF playing Music Assistant     KEF at 30%, then the same song at the same spot
+#   KEF idle on Wi-Fi               KEF at 30%, then stop
+#   anything else (a phone, Bluetooth, USB, KEF unreachable)
+#                                   the Voice PE in the kitchen; KEF untouched
+# The KEF's volume always goes back to what it was.
+#
+# After the season the plugs are plain plugs. To change the songs, edit
+# on_tracks and off_tracks in script.tree_jingle.
+
+
+# The plugs have neutral IDs; what each one is on is its name on the hub.
+switch:
+  - platform: group
+    name: Christmas Trees
+    unique_id: christmas_trees
+    entities:
+      - switch.kasa_plug_1
+      - switch.kasa_plug_2
+      - switch.kasa_plug_3
+
+# What the jingles listen to. Unlike the group, it is unavailable while any
+# plug is unreachable, so a plug that drops off Wi-Fi and comes back, or one
+# that is slow after a restart, plays nothing.
+template:
+  - binary_sensor:
+      - name: Christmas trees lit
+        unique_id: christmas_trees_lit
+        state: >-
+          {{ ['switch.kasa_plug_1', 'switch.kasa_plug_2',
+              'switch.kasa_plug_3']
+             | select('is_state', 'on') | list | count > 0 }}
+        availability: >-
+          {{ ['switch.kasa_plug_1', 'switch.kasa_plug_2',
+              'switch.kasa_plug_3']
+             | map('states') | select('in', ['unavailable', 'unknown'])
+             | list | count == 0 }}
+
+automation:
+  # Explicit from-states: coming back from unavailable plays nothing.
+  - id: christmas_trees_on_jingle
+    alias: Christmas trees - jingle when they come on
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.christmas_trees_lit
+        from: "off"
+        to: "on"
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.tree_jingle
+        data:
+          variables:
+            kind: "on"
+
+  - id: christmas_trees_off_jingle
+    alias: Christmas trees - something grinchy when they go off
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.christmas_trees_lit
+        from: "on"
+        to: "off"
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.tree_jingle
+        data:
+          variables:
+            kind: "off"
+
+script:
+  tree_jingle_route:
+    alias: Christmas trees - where the jingle plays
+    description: >-
+      Decides where a tree jingle plays and how the KEF is put back, from what
+      the KEF is doing. Reads only its fields.
+    mode: parallel
+    fields:
+      kef_state:
+        description: State of media_player.kef.
+      kef_source:
+        description: Source of media_player.kef (wifi, bluetooth, tv, optical, usb).
+      ma_state:
+        description: State of media_player.kef_music_assistant.
+      today:
+        description: ISO date to judge the season by; empty for today.
+    sequence:
+      - variables:
+          # One template: a datetime does not survive as a variable.
+          in_season: >-
+            {% set t = today | default('', true) %}
+            {% set d = as_datetime(t) if t else now() %}
+            {{ d.month == 12 or (d.month == 1 and d.day <= 6) }}
+          src: "{{ kef_source or '' }}"
+          result: >-
+            {% if not in_season %}{{ {'play': 'none', 'restore': 'none'} }}
+            {% elif kef_state == 'off' %}{{ {'play': 'kef', 'restore': 'off'} }}
+            {% elif kef_state in ['unavailable', 'unknown'] %}{{ {'play': 'voice', 'restore': 'none'} }}
+            {% elif src in ['tv', 'optical'] %}{{ {'play': 'kef', 'restore': 'input'} }}
+            {% elif src == 'wifi' and (ma_state == 'playing' or (ma_state == 'paused' and kef_state not in ['playing', 'buffering'])) %}{{ {'play': 'kef', 'restore': 'queue'} }}
+            {% elif src == 'wifi' and kef_state not in ['playing', 'paused', 'buffering'] %}{{ {'play': 'kef', 'restore': 'none'} }}
+            {% else %}{{ {'play': 'voice', 'restore': 'none'} }}{% endif %}
+      - stop: Routed
+        response_variable: result
+
+  tree_jingle:
+    alias: Christmas trees - jingle
+    description: >-
+      Plays 10 s of a Christmas song (kind on) or something grinchy (kind off)
+      where script.tree_jingle_route says, then puts the KEF back.
+    mode: single
+    max_exceeded: silent
+    fields:
+      kind:
+        description: "on: a Christmas song. off: something grinchy."
+    sequence:
+      - variables:
+          # Spotify track IDs, played through Music Assistant.
+          on_tracks:
+            - 0bYg9bo50gSsH3LtXe2SQn # All I Want for Christmas Is You - Mariah Carey
+            - 2EjXfH91m7f8HiJN1yQg97 # Rockin' Around the Christmas Tree - Brenda Lee
+            - 7vQbuQcyTflfCIOu3Uzzya # Jingle Bell Rock - Bobby Helms
+            - 5hslUAKq9I9CG2bAulFkHN # It's the Most Wonderful Time of the Year - Andy Williams
+            - 77khP2fIVhSW23NwxrRluh # A Holly Jolly Christmas - Burl Ives
+            - 2FRnf9qhLbvw8fu4IBXx78 # Last Christmas - Wham!
+            - 0oPdaY4dXtc3ZsaG17V972 # Feliz Navidad - Jose Feliciano
+            - 4PS1e8f2LvuTFgUs1Cn3ON # The Christmas Song - Nat King Cole
+            - 2uFaJJtFpPDc5Pa95XzTvg # Let It Snow! - Dean Martin
+            - 6ajihXpsHpDnIdqtBXZYGN # White Christmas - Bing Crosby
+            - 5ASM6Qjiav2xPe7gRkQMsQ # Sleigh Ride - The Ronettes
+            - 4EUOJNXy3DKneFok6LeTAh # Linus and Lucy - Vince Guaraldi Trio
+            - 3bMfUUpzUzqWp9II00yRhE # Christmas Time Is Here - Vince Guaraldi Trio
+            - 2pnPe4pJtq7689i5ydzvJJ # Run Rudolph Run - Chuck Berry
+            - 1f2lkuLldqRzvaFjJdjGXX # Santa Claus Is Comin' to Town - Mariah Carey
+            - 27RYrbL6S02LNVhDWVl38b # Happy Xmas (War Is Over) - John Lennon
+            - 3nhzTOc939C4v4ecTEZTPl # Christmas Wrapping - The Waitresses
+            - 1SV1fxF65n9NhRHp3KlBuu # Wonderful Christmastime - Paul McCartney
+            - 0lLdorYw7lVrJydTINhWdI # It's Beginning to Look a Lot Like Christmas - Michael Buble
+            - 030mot3ZKR3oskfMsqDB2R # Have Yourself a Merry Little Christmas - Judy Garland
+            - 1dtIaSlyrLI04sqYa8nLyN # Rudolph the Red-Nosed Reindeer - Gene Autry
+            - 7n5m8nDAnyXo81tr4B3Bcw # Frosty the Snowman - The Ronettes
+            - 4mJvsgOX2qv1piZxf2H5E9 # Baby, It's Cold Outside - Ella Fitzgerald
+            - 4TuOd5nZhgmGsLTGFr3pbl # Winter Wonderland - Darlene Love
+            - 46pF1zFimM582ss1PrMy68 # Christmas (Baby Please Come Home) - Darlene Love
+            - 3QiAAp20rPC3dcAtKtMaqQ # Blue Christmas - Elvis Presley
+            - 3EO3fBZjoiiNPozbdplKJf # Santa Baby - Eartha Kitt
+            - 3YZE5qDV7u1ZD1gZc47ZeR # Underneath the Tree - Kelly Clarkson
+            - 2TE4xW3ImvpltVU0cPcKUn # Merry Christmas Everyone - Shakin' Stevens
+            - 4Yg2w0P29BBBMixyeNjDtj # Do They Know It's Christmas? - Band Aid
+            - 75dfH68JDisE8dDaD4KlVY # Little Saint Nick - The Beach Boys
+            - 7ehhnVu3JUWMaSJzY1zC4k # Silver Bells - Bing Crosby
+            - 4KV9bM7a1KDc7b7OakFZic # Jingle Bells - Frank Sinatra
+            - 4lftz0V8DZhWSVtL4GrzMH # I'll Be Home for Christmas - Bing Crosby
+            - 0lizgQ7Qw35od7CYaoMBZb # Santa Tell Me - Ariana Grande
+          # start: seconds into the track the 10 s begins.
+          off_tracks:
+            - { id: 6ZgigeSB0XUMqc0jjzaq6d, start: 0 } # Mr. Grinch - Thurl Ravenscroft
+            - { id: 4uByAtEx2ED4ig3EHyt90p, start: 0 } # Mr. Grinch - Pentatonix
+            - { id: 5xQskDSiHQeoebxoprn3HL, start: 0 } # Mr. Grinch - Tyler, The Creator
+            - { id: 4M3U0dSnVhHR04dpyOJvUA, start: 0 } # Sad Trombone - SUSpact
+          jingle_volume: 0.3
+          kef: media_player.kef
+          kef_music: media_player.kef_music_assistant
+          voice: media_player.kitchen_voice_music_assistant
+          kef_state: "{{ states(kef) }}"
+          kef_source: "{{ state_attr(kef, 'source') or '' }}"
+          kef_volume: "{{ state_attr(kef, 'volume_level') }}"
+          ma_state: "{{ states(kef_music) }}"
+          ma_uri: "{{ state_attr(kef_music, 'media_content_id') or '' }}"
+          picked: >-
+            {% if kind == 'off' %}{{ off_tracks | random }}
+            {% else %}{{ {'id': on_tracks | random, 'start': none} }}{% endif %}
+      - action: script.tree_jingle_route
+        data:
+          kef_state: "{{ kef_state }}"
+          kef_source: "{{ kef_source }}"
+          ma_state: "{{ ma_state }}"
+        response_variable: route
+      - condition: template
+        value_template: "{{ route.play != 'none' }}"
+      - variables:
+          player: "{{ kef_music if route.play == 'kef' else voice }}"
+          saved_position: 0
+      - if:
+          - condition: template
+            value_template: "{{ route.restore == 'queue' }}"
+        then:
+          - action: music_assistant.get_queue
+            target:
+              entity_id: "{{ kef_music }}"
+            response_variable: queue
+          - variables:
+              saved_position: "{{ queue[kef_music].elapsed_time | default(0, true) | int(0) }}"
+      - if:
+          - condition: template
+            value_template: "{{ route.restore == 'off' }}"
+        then:
+          # Wake the KEF and give it a moment, or the song is asked for too
+          # early. In standby it reports no volume; read it once it is awake.
+          - action: media_player.turn_on
+            continue_on_error: true
+            target:
+              entity_id: "{{ kef }}"
+          - wait_template: "{{ state_attr(kef, 'volume_level') is number }}"
+            timeout: 15
+          - delay: 3
+          - variables:
+              kef_volume: "{{ state_attr(kef, 'volume_level') }}"
+      # The KEF's state reaches the hub a few seconds late, so its volume is
+      # read once, above, and never again while the jingle runs.
+      # Already on Wi-Fi: quiet down before the song starts.
+      - if:
+          - condition: template
+            value_template: "{{ route.play == 'kef' and kef_source == 'wifi' and kef_state != 'off' }}"
+        then:
+          - action: media_player.volume_set
+            continue_on_error: true
+            target:
+              entity_id: "{{ kef }}"
+            data:
+              volume_level: "{{ jingle_volume }}"
+      # If the song cannot start, carry on: the wait times out and the KEF
+      # is still put back.
+      - action: music_assistant.play_media
+        continue_on_error: true
+        target:
+          entity_id: "{{ player }}"
+        data:
+          media_id: "spotify://track/{{ picked.id }}"
+          media_type: track
+          enqueue: play
+      - wait_template: >-
+          {{ is_state(player, 'playing')
+             and picked.id in (state_attr(player, 'media_content_id') or '')
+             and (state_attr(player, 'media_duration') or 0) > 0 }}
+        timeout: 15
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: "{{ wait.completed }}"
+        then:
+          - variables:
+              duration: "{{ state_attr(player, 'media_duration') | int(0) }}"
+              start: >-
+                {% if picked.start is not none %}{{ picked.start }}
+                {% else %}{{ (duration * range(20, 71) | random / 100) | int }}{% endif %}
+              # Never run into the end of the track: the queue would move on.
+              listen: "{{ [[10, duration - start - 4] | min, 1] | max }}"
+          - if:
+              - condition: template
+                value_template: "{{ route.play == 'kef' }}"
+            then:
+              - action: media_player.volume_set
+                continue_on_error: true
+                target:
+                  entity_id: "{{ kef }}"
+                data:
+                  volume_level: "{{ jingle_volume }}"
+          - if:
+              - condition: template
+                value_template: "{{ start > 0 }}"
+            then:
+              - action: media_player.media_seek
+                continue_on_error: true
+                target:
+                  entity_id: "{{ player }}"
+                data:
+                  seek_position: "{{ start }}"
+          - delay: "{{ listen }}"
+          # Fade out over about 1.5 s on the KEF.
+          - if:
+              - condition: template
+                value_template: "{{ route.play == 'kef' }}"
+            then:
+              - repeat:
+                  for_each: [0.66, 0.33, 0.1]
+                  sequence:
+                    - action: media_player.volume_set
+                      continue_on_error: true
+                      target:
+                        entity_id: "{{ kef }}"
+                      data:
+                        volume_level: "{{ (jingle_volume * repeat.item) | round(2) }}"
+                    - delay:
+                        milliseconds: 500
+      # Put things back. Stop the jingle; the queue case only pauses it, then
+      # replays the earlier song over it.
+      - if:
+          - condition: template
+            value_template: "{{ route.restore == 'queue' and ma_uri != '' }}"
+        then:
+          - action: media_player.media_pause
+            continue_on_error: true
+            target:
+              entity_id: "{{ player }}"
+        else:
+          - action: media_player.media_stop
+            continue_on_error: true
+            target:
+              entity_id: "{{ player }}"
+      - if:
+          - condition: template
+            value_template: "{{ route.play == 'kef' }}"
+        then:
+          # The volume first, always, so the fade's 3% is never left behind.
+          # If the KEF never reported a volume, leave it at the jingle's.
+          - sequence: &kef_volume_back
+              - action: media_player.volume_set
+                continue_on_error: true
+                target:
+                  entity_id: "{{ kef }}"
+                data:
+                  volume_level: "{{ kef_volume if kef_volume is number else jingle_volume }}"
+          - choose:
+              - conditions: "{{ route.restore == 'queue' and ma_uri != '' }}"
+                sequence:
+                  - action: music_assistant.play_media
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ kef_music }}"
+                    data:
+                      media_id: "{{ ma_uri }}"
+                      enqueue: play
+                  - wait_template: >-
+                      {{ is_state(kef_music, 'playing')
+                         and state_attr(kef_music, 'media_content_id') == ma_uri }}
+                    timeout: 15
+                    continue_on_timeout: true
+                  - action: media_player.media_seek
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ kef_music }}"
+                    data:
+                      seek_position: "{{ saved_position }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ ma_state == 'paused' }}"
+                    then:
+                      - action: media_player.media_pause
+                        continue_on_error: true
+                        target:
+                          entity_id: "{{ kef_music }}"
+              - conditions: "{{ route.restore == 'input' }}"
+                sequence:
+                  - action: media_player.select_source
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ kef }}"
+                    data:
+                      source: "{{ kef_source }}"
+                  # Again once it has switched, in case the KEF keeps a
+                  # volume per input.
+                  - delay: 3
+                  - sequence: *kef_volume_back
+              - conditions: "{{ route.restore == 'off' }}"
+                sequence:
+                  - delay: 1
+                  - action: media_player.turn_off
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ kef }}"
+      # Hold the script a little longer: the KEF's state reaches the hub late,
+      # and a jingle started right now would save the wrong volume.
+      - delay: 5

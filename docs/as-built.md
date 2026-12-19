@@ -37,6 +37,7 @@ this repo uses the IDs.
 | Voice Preview Edition | ESPHome | In `kitchen`. Wake word "Okay Nabu". Uses the Home Assistant Link pipeline |
 | M5Stack Dial V1.1 | ESPHome (`esphome/dial.yaml`) | Volume knob in `living_room`. Allowed to call hub actions. Updates over Wi-Fi |
 | Apollo MTR-1 (living room radar) | ESPHome (`esphome/living_room_radar.yaml`, Apollo 26.3.2.1) | `binary_sensor.living_room_presence`, `sensor.living_room_target_count`, `sensor.living_room_illuminance`, `sensor.living_room_co2`. See below |
+| Kasa EP25 smart plugs (3) | TP-Link Smart Home (built in), local control. Needs "Third-Party Compatibility" on in the Kasa app | `switch.kasa_plug_1`, `switch.kasa_plug_2`, `switch.kasa_plug_3`, grouped as `switch.christmas_trees`. Each plug also reports power and energy. See "Christmas trees" below |
 | Govee H8025 outdoor string lights | Govee Light Local (built in), LAN Control on in the Govee app | `light.outdoor_string_lights`, in `back_patio`. Its Matter code is not used |
 | HomeKit Bridge | HomeKit Bridge (built in), `homeassistant/packages/apple_home.yaml` | See "Apple Home" below |
 | HP printer | IPP (built in) | Status and ink levels only |
@@ -89,6 +90,41 @@ HomeKit shows an automation only as an enable/disable switch.
 
 Apple Home does not take rooms from the hub: accessories land in the bridge's
 room and are moved by hand in the Home app.
+
+## Christmas trees
+
+`homeassistant/packages/christmas_trees.yaml`. Three Kasa plugs, one per tree,
+and `switch.christmas_trees`, which switches all three and reads on when any is
+on. All four are outlets in Apple Home.
+
+From December 1 to January 6, when the group goes from off to on, about ten
+seconds of a random Christmas song plays on the KEF at volume 30; when it goes
+from on to off, something grinchy or a sad trombone. One tree coming on while
+another is already on plays nothing. The jingles follow
+`binary_sensor.christmas_trees_lit`, which is unavailable while any plug is
+unreachable, so a plug dropping off Wi-Fi and coming back plays nothing. The speaker is then put back:
+
+| KEF was | Jingle plays on | Afterwards |
+|---|---|---|
+| Off | KEF | Off again |
+| TV or record player | KEF | Same input, same volume |
+| Music Assistant playing or paused | KEF | Same song, same place |
+| Idle on Wi-Fi | KEF | Stopped, same volume |
+| Something else streaming to it (AirPlay or Spotify from a phone), Bluetooth, USB | Kitchen voice satellite | KEF untouched |
+| Not reachable | Kitchen voice satellite | - |
+
+Checked on the real speakers: TV input, Music Assistant queue, idle on Wi-Fi,
+and a second start while one is running. Not yet checked: KEF off (with the TV
+on, a waking KEF jumps to the TV input), the voice satellite route, and a song
+that fails to start.
+
+Known limit: the songs come from Spotify through Music Assistant, and Spotify
+allows one stream per account, so a jingle pauses Spotify for anyone listening
+on that account elsewhere. Also, the jingle stays in the Music Assistant queue
+as its last item.
+
+The plugs are for the trees only until the new year; when they move, rename
+them in Home Assistant and remove this package.
 
 ## Outdoor lights
 
