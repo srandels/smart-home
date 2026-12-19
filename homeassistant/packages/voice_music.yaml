@@ -4,6 +4,11 @@
 #                                             that heard you
 #   "play Kind of Blue in the living room"    that room
 #   "play So What by Miles Davis"             narrowed to that artist
+#   "play classical music", "something chill" a Spotify playlist for it
+#   "play my liked songs"                     your library first
+#   "play something like Miles Davis"         endless radio from it
+#   "shuffle Kind of Blue", "queue So What"
+#   (script.voice_music_pick says how phrases are read)
 #   "play music", "resume", "play"            carry on with what was paused
 #   "pause", "stop the music"
 #   "next", "skip", "previous", "go back"
@@ -82,16 +87,271 @@ script:
       - stop: Picked
         response_variable: target
 
+  # Turns what was said after "play" into one thing to play. Searches only;
+  # plays nothing, so it can be tried safely. Returns {} when nothing fits,
+  # otherwise uri, type, label, radio, shuffle.
+  #
+  # Reading the phrase, in order:
+  #   "something like X", "music like X", "more like X", "X radio"
+  #       endless radio built from X
+  #   "my X", "our X"      a playlist in the library first ("my liked songs",
+  #                        "my favorites", "my Discover Weekly")
+  #   "songs by X"         the artist X
+  #   "the album X", "the song X", "the artist X", "the playlist X",
+  #   "X album", "X playlist"
+  #                        only that kind of thing
+  #   "some X", "something X", "a little X", "X music", "X songs", "X beats"
+  #                        a genre or mood: a Spotify-made playlist for it
+  #                        (unless X is exactly an artist: "Beatles songs")
+  #   "X by Y"             a track or album X by artist Y, else the whole phrase
+  #
+  # Choosing among results. Names are compared without case, punctuation or a
+  # leading "the". "The artist meant" is the one on most of the top tracks
+  # (at least two), so covers, compilations and small artists that share a
+  # name lose.
+  #   genre or mood  the artist meant ("Beatles songs"), the Spotify playlist
+  #                  with the words in the shortest name ("Calming Classical"),
+  #                  any Spotify playlist, any playlist, top track
+  #   radio          the artist meant, an exact top artist, the track, top
+  #                  artist, top track
+  #   anything else  one of your playlists with exactly that name ("Discover
+  #                  Weekly", "Adele"), the artist meant, their album or track
+  #                  of that name, a playlist of that name (Spotify-made
+  #                  first), a track of that name in your library,
+  #                  a Spotify playlist with the words in its name ("jazz"), an
+  #                  exact top artist, any exact track, top track
+  # Playlists and artists play shuffled; albums and tracks in order.
+  voice_music_pick:
+    alias: Voice - what to play
+    description: Picks the album, artist, playlist or track a spoken phrase means.
+    mode: parallel
+    fields:
+      phrase:
+        description: What was said after "play", without the room.
+      shuffle:
+        description: True when "shuffle" was said.
+      player:
+        description: The Music Assistant player, to find its config entry.
+    sequence:
+      - variables:
+          entry: "{{ config_entry_id(player) }}"
+          parsed: >-
+            {% set p = (phrase or '') | lower | trim | regex_replace('[.!?]+$', '') %}
+            {% set ns = namespace(core=p, type='', mine=false, genre=false, radio=false) %}
+            {% set m = ns.core | regex_findall('^(?:(?:some )?(?:music|songs|stuff|something|anything)|more) like (.+)$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.radio = true %}{% endif %}
+            {% set m = ns.core | regex_findall('^(.+) radio$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.radio = true %}{% endif %}
+            {% set m = ns.core | regex_findall('^(?:my|our) (.+)$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.mine = true %}{% endif %}
+            {% set m = ns.core | regex_findall('^(?:music|songs|stuff|something) by (.+)$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.type = 'artist' %}{% endif %}
+            {% set m = ns.core | regex_findall('^(?:the )?(album|record|song|track|artist|band|playlist) (.+)$') %}
+            {% if m %}{% set ns.type = m[0][0] %}{% set ns.core = m[0][1] %}{% endif %}
+            {% set m = ns.core | regex_findall('^(.+) (album|record|playlist)$') %}
+            {% if m %}{% set ns.core = m[0][0] %}{% set ns.type = m[0][1] %}{% endif %}
+            {% set m = ns.core | regex_findall('^(?:some|something|anything|a little|a bit of|a few) (.+)$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.genre = true %}{% endif %}
+            {% set m = ns.core | regex_findall('^(.+) (?:music|songs|tunes|mix|vibes|hits|beats)$') %}
+            {% if m %}{% set ns.core = m[0] %}{% set ns.genre = true %}{% endif %}
+            {% set m = ns.core | regex_findall('^(.+) by (.+)$')
+                 if not (ns.type or ns.genre or ns.radio or ns.mine) else [] %}
+            {% set by = m[0] if m else ['', ''] %}
+            {% set t = {'record': 'album', 'song': 'track', 'band': 'artist'}.get(ns.type, ns.type) %}
+            {{ {'core': ns.core | trim, 'type': t, 'mine': ns.mine, 'genre': ns.genre,
+                'radio': ns.radio, 'by_name': by[0] | trim, 'by_artist': by[1] | trim} }}
+          result: {}
+      # Yours: a library playlist.
+      - if:
+          - condition: template
+            value_template: "{{ parsed.mine }}"
+        then:
+          - action: music_assistant.get_library
+            data:
+              config_entry_id: "{{ entry }}"
+              media_type: playlist
+              search: >-
+                {{ 'liked' if parsed.core in ['liked songs', 'likes', 'liked', 'music', 'songs',
+                   'favorites', 'favourites', 'favorite songs', 'favourite songs']
+                   else parsed.core }}
+              limit: 5
+            response_variable: lib
+          - variables:
+              result: >-
+                {% set items = lib.get('items', []) %}
+                {% set p = items | first if items else none %}
+                {{ {'uri': p.uri, 'type': 'playlist', 'label': p.name | trim,
+                    'radio': false, 'shuffle': true} if p else {} }}
+      # "X by Y": that track or album by that artist.
+      - if:
+          - condition: template
+            value_template: "{{ not result and parsed.by_name != '' }}"
+        then:
+          - action: music_assistant.search
+            data:
+              config_entry_id: "{{ entry }}"
+              name: "{{ parsed.by_name }}"
+              artist: "{{ parsed.by_artist }}"
+              media_type: [track, album]
+              limit: 5
+            response_variable: found
+          - variables:
+              result: >-
+                {% macro n(x) %}{{ (x or '') | lower | replace('&', 'and') | regex_replace('[^\w ]', '')
+                   | regex_replace('^the ', '') | regex_replace('\s+', ' ') | trim }}{% endmacro %}
+                {% set q = n(parsed.by_name) %}
+                {% set who = n(parsed.by_artist) %}
+                {% set ns = namespace(p=none) %}
+                {% for t in found.get('tracks', []) + found.get('albums', []) %}
+                  {% if ns.p is none and n(t.name) == q
+                        and who in (t.artists | map(attribute='name') | map('lower')
+                                    | map('regex_replace', '^the ', '') | list) %}
+                    {% set ns.p = t %}
+                  {% endif %}
+                {% endfor %}
+                {% set p = ns.p %}
+                {{ {'uri': p.uri, 'type': p.media_type, 'label': p.name ~ ' by ' ~ p.artists[0].name,
+                    'radio': false, 'shuffle': shuffle | default(false) | bool} if p else {} }}
+      # Everything else.
+      - if:
+          - condition: template
+            value_template: "{{ not result }}"
+        then:
+          - variables:
+              words: "{{ parsed.core if (parsed.mine or parsed.by_name == '') else (phrase | lower | trim) }}"
+          - action: music_assistant.search
+            data:
+              config_entry_id: "{{ entry }}"
+              name: "{{ words }}"
+              media_type: >-
+                {{ [parsed.type] if parsed.type
+                   else (['artist', 'track'] if parsed.radio
+                   else ['artist', 'album', 'playlist', 'track']) }}
+              limit: 8
+            response_variable: found
+          - variables:
+              lib: {}
+          - if:
+              - condition: template
+                value_template: "{{ parsed.type in ['', 'playlist'] and not parsed.radio and not parsed.genre }}"
+            then:
+              - action: music_assistant.get_library
+                data:
+                  config_entry_id: "{{ entry }}"
+                  media_type: playlist
+                  search: "{{ words }}"
+                  limit: 5
+                response_variable: lib
+          - variables:
+              result: >-
+                {% macro n(x) %}{{ (x or '') | lower | replace('&', 'and') | regex_replace('[^\w ]', '')
+                   | regex_replace('^the ', '') | regex_replace('\s+', ' ') | trim }}{% endmacro %}
+                {% set q = n(words) %}
+                {% set artists = found.get('artists', []) %}
+                {% set albums = found.get('albums', []) %}
+                {% set playlists = found.get('playlists', []) %}
+                {% set tracks = found.get('tracks', []) %}
+                {% set mine = lib.get('items', []) %}
+                {% set ns = namespace(lib=none, playlist=none, track=none, spotify=none,
+                                      spotify_named=none, typed=none) %}
+                {% for p in mine %}
+                  {% if ns.lib is none and n(p.name) == q %}{% set ns.lib = p %}{% endif %}
+                {% endfor %}
+                {% for p in playlists %}
+                  {% if n(p.name) == q and (ns.playlist is none or '/playlist/37i9dQZF' in p.uri) %}{% set ns.playlist = p %}{% endif %}
+                  {% if '/playlist/37i9dQZF' in p.uri %}
+                    {% if ns.spotify is none %}{% set ns.spotify = p %}{% endif %}
+                    {# The shortest name with the words is the most general one. #}
+                    {% if q in n(p.name) and (ns.spotify_named is none
+                          or (p.name | length) < (ns.spotify_named.name | length)) %}
+                      {% set ns.spotify_named = p %}
+                    {% endif %}
+                  {% endif %}
+                {% endfor %}
+                {% for t in tracks %}
+                  {% if ns.track is none and n(t.name) == q %}{% set ns.track = t %}{% endif %}
+                {% endfor %}
+                {% set top_track = tracks | first if tracks else none %}
+                {% set top_artist = artists | first if artists else none %}
+                {% set top_playlist = playlists | first if playlists else none %}
+                {# Who is meant: the artist on most of the top tracks (Spotify ranks
+                   by popularity), so a cover or a small artist sharing the name
+                   does not win. #}
+                {% set leads = tracks | map(attribute='artists') | map('first')
+                               | map(attribute='name') | map('lower') | list %}
+                {% set ns2 = namespace(who='', most=0) %}
+                {% for a in leads | unique %}
+                  {% set c = leads | select('eq', a) | list | count %}
+                  {% if c > ns2.most %}{% set ns2.who = a %}{% set ns2.most = c %}{% endif %}
+                {% endfor %}
+                {# Two of the top tracks must agree, or nobody is meant. #}
+                {% set who = n(ns2.who) if ns2.most >= 2 else '' %}
+                {% set ns3 = namespace(artist=none, album=none, track=none) %}
+                {% for a in artists %}
+                  {% if ns3.artist is none and n(a.name) == q and n(a.name) == who %}{% set ns3.artist = a %}{% endif %}
+                {% endfor %}
+                {% for a in albums %}
+                  {% if ns3.album is none and n(a.name) == q and a.get('artists')
+                        and n(a.artists[0].name) == who %}{% set ns3.album = a %}{% endif %}
+                {% endfor %}
+                {% for t in tracks %}
+                  {% if ns3.track is none and n(t.name) == q and n(t.artists[0].name) == who %}{% set ns3.track = t %}{% endif %}
+                {% endfor %}
+                {% set top_exact_artist = top_artist if top_artist and n(top_artist.name) == q else none %}
+                {# A track of exactly that name that is in your library. #}
+                {% set ns4 = namespace(t=none) %}
+                {% for t in tracks %}
+                  {% if ns4.t is none and n(t.name) == q and t.uri.startswith('library://') %}{% set ns4.t = t %}{% endif %}
+                {% endfor %}
+                {% set top_exact_track = ns4.t %}
+                {% if parsed.type %}
+                  {% set of_type = {'artist': artists, 'album': albums, 'playlist': mine + playlists,
+                                    'track': tracks}[parsed.type] %}
+                  {% for x in of_type %}
+                    {% if ns.typed is none and n(x.name) == q %}{% set ns.typed = x %}{% endif %}
+                  {% endfor %}
+                  {% set p = ns.typed or (of_type | first if of_type else none) %}
+                {% elif parsed.radio %}
+                  {% set p = ns3.artist or top_exact_artist or ns3.track or top_artist or top_track %}
+                {% elif parsed.genre %}
+                  {% set p = ns3.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
+                {% else %}
+                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or ns.playlist
+                             or top_exact_track or ns.spotify_named or top_exact_artist or ns.track
+                             or top_track %}
+                {% endif %}
+                {% if p %}
+                  {% set kind = p.media_type %}
+                  {% set by = (' by ' ~ p.artists[0].name)
+                     if kind in ['album', 'track'] and p.get('artists') else '' %}
+                  {{ {'uri': p.uri, 'type': kind,
+                      'label': (p.name | trim) ~ by ~ (' radio' if parsed.radio else ''),
+                      'radio': parsed.radio,
+                      'shuffle': (shuffle | default(false) | bool) or kind in ['playlist', 'artist']} }}
+                {% else %}{{ {} }}{% endif %}
+      - stop: Picked
+        response_variable: result
+
 automation:
   - id: voice_play_music
     alias: Voice - play music
-    description: Plays a search on the speakers in the named or default room.
+    description: Plays what was asked for on the speakers in the named or default room.
     mode: parallel
     triggers:
       - trigger: conversation
+        id: play
         command:
           - "play {query}"
           - "put on {query}"
+      - trigger: conversation
+        id: shuffle
+        command:
+          - "shuffle {query}"
+      - trigger: conversation
+        id: queue
+        command:
+          - "queue [up] {query}"
+          - "add {query} to the queue"
     actions:
       - variables:
           said: "{{ trigger.slots.query | trim }}"
@@ -108,9 +368,6 @@ automation:
           music: "{{ split[0] | trim if target.named else said }}"
           player: "{{ target.music }}"
           room_name: "{{ target.room_name }}"
-          # "<track> by <artist>"; tried first, then the whole phrase, so
-          # "Stand by Me" still works.
-          by_split: "{{ music | regex_findall('^(.+) by (.+)$') | first | default(['', '']) }}"
       - if:
           - condition: template
             value_template: "{{ not player }}"
@@ -126,81 +383,12 @@ automation:
               entity_id: "{{ player }}"
           - set_conversation_response: "Playing in the {{ room_name }}."
           - stop: Resumed
-      - variables:
-          pick: {}
-      - if:
-          - condition: template
-            value_template: "{{ by_split[0] != '' }}"
-        then:
-          - action: music_assistant.search
-            data:
-              config_entry_id: "{{ config_entry_id(player) }}"
-              name: "{{ by_split[0] | trim }}"
-              artist: "{{ by_split[1] | trim }}"
-              limit: 5
-            response_variable: found
-          - variables:
-              pick: >-
-                {% set q = by_split[0] | trim | lower %}
-                {% set who = by_split[1] | trim | lower %}
-                {% set ns = namespace(track=none, album=none) %}
-                {% for t in found.tracks | default([]) %}
-                  {% if ns.track is none and t.name | lower == q
-                        and who in (t.artists | map(attribute='name') | map('lower') | list) %}
-                    {% set ns.track = t %}
-                  {% endif %}
-                {% endfor %}
-                {% for a in found.albums | default([]) %}
-                  {% if ns.album is none and a.name | lower == q
-                        and who in (a.artists | map(attribute='name') | map('lower') | list) %}
-                    {% set ns.album = a %}
-                  {% endif %}
-                {% endfor %}
-                {% set p = ns.track or ns.album %}
-                {{ {'uri': p.uri, 'type': p.media_type,
-                    'label': p.name ~ ' by ' ~ p.artists[0].name} if p else {} }}
-      - if:
-          - condition: template
-            value_template: "{{ not pick }}"
-        then:
-          - action: music_assistant.search
-            data:
-              config_entry_id: "{{ config_entry_id(player) }}"
-              name: "{{ music }}"
-              limit: 5
-            response_variable: found
-          # Prefer an exact name: an album by someone else (so "Kind of Blue"
-          # is the Miles Davis album, not a band called Kind Of Blue), then an
-          # artist, the artist's own album, a playlist, a track. Otherwise the
-          # top track.
-          - variables:
-              pick: >-
-                {% set q = music | lower %}
-                {% set ns = namespace(artist=none, album_other=none, album_self=none,
-                                      playlist=none, track=none) %}
-                {% for a in found.artists | default([]) %}
-                  {% if ns.artist is none and a.name | lower == q %}{% set ns.artist = a %}{% endif %}
-                {% endfor %}
-                {% for a in found.albums | default([]) %}
-                  {% if a.name | lower == q %}
-                    {% set by_self = q in (a.artists | map(attribute='name') | map('lower') | list) %}
-                    {% if by_self and ns.album_self is none %}{% set ns.album_self = a %}
-                    {% elif not by_self and ns.album_other is none %}{% set ns.album_other = a %}{% endif %}
-                  {% endif %}
-                {% endfor %}
-                {% for p in found.playlists | default([]) %}
-                  {% if ns.playlist is none and p.name | lower == q %}{% set ns.playlist = p %}{% endif %}
-                {% endfor %}
-                {% for t in found.tracks | default([]) %}
-                  {% if ns.track is none and t.name | lower == q %}{% set ns.track = t %}{% endif %}
-                {% endfor %}
-                {% set top = (found.tracks | default([]) | first) if found.tracks | default([]) else none %}
-                {% set p = ns.album_other or ns.artist or ns.album_self or ns.playlist or ns.track or top %}
-                {% if p %}
-                  {% set label = p.name ~ (' by ' ~ p.artists[0].name
-                     if p.media_type in ['album', 'track'] and p.artists | default([]) else '') %}
-                  {{ {'uri': p.uri, 'type': p.media_type, 'label': label} }}
-                {% else %}{{ {} }}{% endif %}
+      - action: script.voice_music_pick
+        data:
+          phrase: "{{ music }}"
+          shuffle: "{{ trigger.id == 'shuffle' }}"
+          player: "{{ player }}"
+        response_variable: pick
       - if:
           - condition: template
             value_template: "{{ not pick }}"
@@ -213,8 +401,12 @@ automation:
         data:
           media_id: "{{ pick.uri }}"
           media_type: "{{ pick.type }}"
-          enqueue: replace
-      - set_conversation_response: "Playing {{ pick.label }} in the {{ room_name }}."
+          enqueue: "{{ 'add' if trigger.id == 'queue' else 'replace' }}"
+          radio_mode: "{{ pick.radio }}"
+          shuffle: "{{ pick.shuffle }}"
+      - set_conversation_response: >-
+          {% if trigger.id == 'queue' %}Added {{ pick.label }} to the queue.
+          {% else %}Playing {{ pick.label }} in the {{ room_name }}.{% endif %}
 
   - id: voice_music_controls
     alias: Voice - music controls

@@ -65,6 +65,14 @@ default per satellite) and the player. "Play ..." by voice was checked
 end to end on 2026-12-18: Spotify through Music Assistant to the KEF. Pause,
 skip and volume were checked on the hub with the actions left out.
 
+What "play ..." means is decided by `script.voice_music_pick`: genres and
+moods go to a Spotify-made playlist, "my ..." to library playlists, "... like
+X" and "X radio" to Music Assistant radio, and names are ranked by the artist
+most of the top tracks agree on. Checked on 2026-12-18 against 32 phrases with
+playback left out. A playlist in the library with exactly the spoken name wins
+over everything (so "play Adele" plays the library's "Adele" playlist; "play
+the artist Adele" plays the artist).
+
 ## Living room radar (MTR-1)
 
 Added 2026-12-18 from the hub's discovery. The device is named "Living Room
