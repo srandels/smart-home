@@ -5,35 +5,132 @@
 #              Scenes and scripts are entities: scene.movie, script.goodnight.
 #   areas      area ID (docs/as-built.md) -> extra names for the room.
 #   floors     floor ID -> extra names for the floor.
+#   not_yet    IDs listed above that are not on the hub yet (bulbs not paired,
+#              a device still in its box). They are reported as WAITING, not
+#              as a mistake, and get their names on the first deploy after
+#              they appear. Take an ID off this list once it is on the hub.
 #
 # What is listed replaces whatever aliases that item has on the hub. Taking an
 # item out of this file clears the aliases it was given here. Items never
 # listed keep whatever they have on the hub.
 #
-# An alias must not be another device's name, or the assistant cannot tell
-# which one is meant. No residents' names (README, "Rules for this repo").
+# An alias must not be another device's or room's name, or the assistant
+# cannot tell which one is meant. "<room> lights" needs no alias once a room
+# has lights: the assistant already understands a room name followed by
+# "lights". No residents' names (README, "Rules for this repo").
 
 entities:
-  switch.christmas_trees:
+  # What voice and people use for the trees: music first, then the plugs.
+  switch.christmas_trees_show:
     - Trees
     - Tree
     - Christmas tree
     - Tree lights
 
+  light.outdoor_string_lights:
+    - String lights
+    - Patio lights
+    - Patio string lights
+    - Back patio lights
+    - Backyard lights
+    - Outdoor lights
+    - Outside lights
+
+  # The small status light on the living room radar.
+  light.living_room_radar_rgb_light:
+    - Radar light
+    - Sensor light
+
+  # One Zigbee group per room (lighting.yaml).
+  light.living_room_ceiling:
+    - Living room light
+    - Living room ceiling lights
+    - Family room lights
+    - Lounge lights
+  light.kitchen_ceiling:
+    - Kitchen light
+    - Kitchen ceiling lights
+  light.office_ceiling:
+    - Office light
+    - Office ceiling lights
+    - Study lights
+  light.downstairs_bathroom:
+    - Downstairs bathroom light
+    - Downstairs bath light
+    - Powder room light
+
 areas:
+  living_room:
+    - family room
+    - lounge
+    - front room
+  bedroom:
+    - bedroom
+    - main bedroom
+    - master bedroom
+    - our bedroom
+    - our room
+  office:
+    - study
+    - home office
+  downstairs_bathroom:
+    - downstairs bath
+    - powder room
+    - half bath
+  primary_bathroom:
+    - primary bath
+    - master bathroom
+    - master bath
+    - main bathroom
+    - our bathroom
+    - ensuite
+  primary_closet:
+    - closet
+    - master closet
+    - walk-in closet
+  upstairs_bathroom:
+    - upstairs bath
+    - hall bathroom
+    - kids bathroom
+    - kids bath
+  toddler_room:
+    - toddler room
+    - toddler's room
+    - big kid's room
+  infant_room:
+    - nursery
+    - baby's room
+    - baby room
   back_patio:
     - patio
     - backyard
     - back yard
+  upstairs_hallway:
+    - hallway
+    - upstairs hall
+    - landing
+  front_door:
+    - front porch
+    - porch
+    - entryway
+    - entry
 
 floors:
   downstairs:
     - main floor
     - first floor
     - ground floor
+    - downstairs floor
   upstairs:
     - second floor
+    - top floor
   outside:
     - outdoors
     - outdoor
     - yard
+
+not_yet:
+  - light.living_room_ceiling
+  - light.kitchen_ceiling
+  - light.office_ceiling
+  - light.downstairs_bathroom

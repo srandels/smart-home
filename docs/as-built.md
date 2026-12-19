@@ -198,6 +198,18 @@ of the file clears what the file gave it; aliases set by hand on items never
 in the file are left alone. The area and floor aliases already set by hand
 (patio, main floor, and so on) were moved into the file on 2026-12-19.
 
+Since 2026-12-19 the file also names every room, the floors, the patio string
+lights and the room ceiling lights. The ceiling lights are not paired yet, so
+they are under `not_yet` in the file: the sync reports them as WAITING and
+names them on the first deploy after they appear. The tree aliases are on
+`switch.christmas_trees_show`, the switch voice is meant to use.
+
+"Turn the lights on" or "off" with no room named is handled by
+`homeassistant/packages/lighting.yaml` ("Lighting: voice, the lights with no
+room named"). Heard by the kitchen satellite it means the living room, kitchen
+and downstairs bathroom lights, not the office. Heard in another room it means
+that room. From the phone app it asks for a room.
+
 On the hub the script signs in as the long-lived access token named
 "Voice aliases" in the owner's profile. It signs a five-minute access token from
 that token's key in the hub's auth storage, so the token itself is never stored
