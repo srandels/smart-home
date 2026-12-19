@@ -9,10 +9,10 @@
 #   any on -> all trees off   10 s of something grinchy
 #
 # Where it plays (script.tree_jingle_route):
-#   KEF off                         KEF at 30%, then back to standby
-#   KEF on the TV or optical input  KEF at 30%, then back to that input
-#   KEF playing Music Assistant     KEF at 30%, then the same song at the same spot
-#   KEF idle on Wi-Fi               KEF at 30%, then stop
+#   KEF off                         KEF at 45%, then back to standby
+#   KEF on the TV or optical input  KEF at 45%, then back to that input
+#   KEF playing Music Assistant     KEF at 45%, then the same song at the same spot
+#   KEF idle on Wi-Fi               KEF at 45%, then stop
 #   anything else (a phone, Bluetooth, USB, KEF unreachable)
 #                                   the Voice PE in the kitchen; KEF untouched
 # The KEF's volume always goes back to what it was.
@@ -174,7 +174,7 @@ script:
             - { id: 4uByAtEx2ED4ig3EHyt90p, start: 0 } # Mr. Grinch - Pentatonix
             - { id: 5xQskDSiHQeoebxoprn3HL, start: 0 } # Mr. Grinch - Tyler, The Creator
             - { id: 4M3U0dSnVhHR04dpyOJvUA, start: 0 } # Sad Trombone - SUSpact
-          jingle_volume: 0.3
+          jingle_volume: 0.45
           kef: media_player.kef
           kef_music: media_player.kef_music_assistant
           voice: media_player.kitchen_voice_music_assistant
