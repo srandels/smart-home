@@ -57,6 +57,7 @@ homekit:
         - light.kitchen_peninsula_*
         - light.dining_chandelier_*
         - light.downstairs_hallway_*
+        - light.entryway_*
         # Deploy path and voice helpers.
         - script.config_*
         - script.deploy_config

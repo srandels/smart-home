@@ -65,6 +65,9 @@ template:
         - light.living_room_ceiling_7
         - light.downstairs_hallway_1
         - light.downstairs_hallway_2
+        - light.entryway_1
+        - light.entryway_2
+        - light.entryway_3
         - light.downstairs_bathroom
     sensor:
       - name: Light power returns
@@ -111,6 +114,7 @@ automation:
         light.kitchen_sink: switch.adaptive_lighting_kitchen
         light.dining_chandelier: switch.adaptive_lighting_kitchen
         light.downstairs_hallway: switch.adaptive_lighting_downstairs_hallway
+        light.entryway: switch.adaptive_lighting_entryway
         light.downstairs_bathroom: switch.adaptive_lighting_downstairs_bathroom
       bulb: "{{ trigger.entity_id }}"
       group: "{{ trigger.entity_id | regex_replace('_\\d+$', '') }}"

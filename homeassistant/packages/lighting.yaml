@@ -13,6 +13,7 @@
 #   light.kitchen_sink                    bulb (pendant)
 #   light.dining_chandelier               Zigbee group, in dining_room
 #   light.downstairs_hallway              Zigbee group
+#   light.entryway                        Zigbee group (three bulbs, one fixture)
 #   light.office_ceiling                  Zigbee group
 #   light.downstairs_bathroom             bulb or group
 #   binary_sensor.living_room_presence    zoned radar, any zone occupied
@@ -62,6 +63,11 @@ adaptive_lighting:
     lights:
       - light.downstairs_hallway
     <<: *daylight
+  # Inside the front door. Switched by hand and by voice, like the hallway.
+  - name: entryway
+    lights:
+      - light.entryway
+    <<: *daylight
   - name: office
     lights:
       - light.office_ceiling
@@ -101,6 +107,7 @@ automation:
             - switch.adaptive_lighting_living_room_sleep_mode
             - switch.adaptive_lighting_kitchen_sleep_mode
             - switch.adaptive_lighting_downstairs_hallway_sleep_mode
+            - switch.adaptive_lighting_entryway_sleep_mode
             - switch.adaptive_lighting_office_sleep_mode
             - switch.adaptive_lighting_downstairs_bathroom_sleep_mode
 
