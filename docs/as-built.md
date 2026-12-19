@@ -232,6 +232,15 @@ is in this repo.
 - The hub's own check does not catch a wrong option inside one integration's
   section. CI's configuration check does, before the change can merge.
 
+- The reload is run by the "Reload config for a deploy" automation, not by the
+  deploy script. On 2026-12-19 a deploy that changed the deploy script
+  cancelled its own reload half-way: reloading scripts stops a changed script,
+  and that stopped the reload the script had started. Scripts were left half
+  loaded and the HomeKit Bridge stuck "unloading" until Home Assistant was
+  restarted; every later reload then failed, so the change was rolled back.
+  A change to that one automation should go live with a restart
+  (`shell_command.config_pull`, then restart), not a reload.
+
 Tested on the hub 2026-12-18: a merged change went live from the button press
 (commit sensor and automation description both updated). A deliberately
 broken test branch failed the check, was rolled back with automations still
