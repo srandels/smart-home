@@ -4,7 +4,8 @@
 # Policy: anything a person might control is in by default.
 #   - Whole device domains are included, so a new light, plug, fan or blind
 #     appears in Apple Home without a change here. Light groups are lights, so
-#     room groups appear too.
+#     room groups appear too; the single bulbs inside a room group are left
+#     out (see below).
 #   - Scenes and scripts are included. Something people should be able to start
 #     by hand is written as a scene or a script, never only as an automation:
 #     HomeKit shows an automation as a switch that enables or disables it, not
@@ -50,6 +51,9 @@ homekit:
         # Status LEDs on the radar and the voice satellite.
         - light.living_room_radar_*
         - light.*_led_ring
+        # Single bulbs of a room's Zigbee group (light.<room>_ceiling_<n>).
+        # The room group, light.<room>_ceiling, is the one light people use.
+        - light.*_ceiling_*
         # Deploy path and voice helpers.
         - script.config_*
         - script.deploy_config
