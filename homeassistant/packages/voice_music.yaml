@@ -100,20 +100,22 @@ script:
   #   "the album X", "the song X", "the artist X", "the playlist X",
   #   "X album", "X playlist"
   #                        only that kind of thing
-  #   "some X", "something X", "a little X", "X music", "X songs", "X mix"
+  #   "some X", "something X", "a little X", "X music", "X songs", "X beats"
   #                        a genre or mood: a Spotify-made playlist for it
   #                        (unless X is exactly an artist: "Beatles songs")
   #   "X by Y"             a track or album X by artist Y, else the whole phrase
   #
   # Choosing among results. Names are compared without case, punctuation or a
-  # leading "the". "Who is meant" is the artist on most of the top tracks, so
-  # covers, compilations and small artists that share a name lose.
-  #   genre or mood  a Spotify playlist with the words in its name, the artist
-  #                  meant, any Spotify playlist, any playlist, top track
+  # leading "the". "The artist meant" is the one on most of the top tracks
+  # (at least two), so covers, compilations and small artists that share a
+  # name lose.
+  #   genre or mood  the artist meant ("Beatles songs"), the Spotify playlist
+  #                  with the words in the shortest name ("Calming Classical"),
+  #                  any Spotify playlist, any playlist, top track
   #   radio          the artist meant, an exact top artist, the track, top
   #                  artist, top track
-  #   anything else  the artist meant, their album or track of that name, a
-  #                  library playlist, a playlist (Spotify-made first), a
+  #   anything else  one of your playlists with exactly that name, the artist
+  #                  meant, their album or track of that name, a playlist (Spotify-made first), a
   #                  Spotify playlist with the words in its name ("jazz"), an
   #                  exact top artist, any exact track, top track
   # Playlists and artists play shuffled; albums and tracks in order.
@@ -148,7 +150,7 @@ script:
             {% if m %}{% set ns.core = m[0][0] %}{% set ns.type = m[0][1] %}{% endif %}
             {% set m = ns.core | regex_findall('^(?:some|something|anything|a little|a bit of|a few) (.+)$') %}
             {% if m %}{% set ns.core = m[0] %}{% set ns.genre = true %}{% endif %}
-            {% set m = ns.core | regex_findall('^(.+) (?:music|songs|tunes|mix|vibes|hits)$') %}
+            {% set m = ns.core | regex_findall('^(.+) (?:music|songs|tunes|mix|vibes|hits|beats)$') %}
             {% if m %}{% set ns.core = m[0] %}{% set ns.genre = true %}{% endif %}
             {% set m = ns.core | regex_findall('^(.+) by (.+)$')
                  if not (ns.type or ns.genre or ns.radio or ns.mine) else [] %}
@@ -257,7 +259,11 @@ script:
                   {% if n(p.name) == q and (ns.playlist is none or '/playlist/37i9dQZF' in p.uri) %}{% set ns.playlist = p %}{% endif %}
                   {% if '/playlist/37i9dQZF' in p.uri %}
                     {% if ns.spotify is none %}{% set ns.spotify = p %}{% endif %}
-                    {% if ns.spotify_named is none and q in n(p.name) %}{% set ns.spotify_named = p %}{% endif %}
+                    {# The shortest name with the words is the most general one. #}
+                    {% if q in n(p.name) and (ns.spotify_named is none
+                          or (p.name | length) < (ns.spotify_named.name | length)) %}
+                      {% set ns.spotify_named = p %}
+                    {% endif %}
                   {% endif %}
                 {% endfor %}
                 {% for t in tracks %}
@@ -276,7 +282,8 @@ script:
                   {% set c = leads | select('eq', a) | list | count %}
                   {% if c > ns2.most %}{% set ns2.who = a %}{% set ns2.most = c %}{% endif %}
                 {% endfor %}
-                {% set who = n(ns2.who) %}
+                {# Two of the top tracks must agree, or nobody is meant. #}
+                {% set who = n(ns2.who) if ns2.most >= 2 else '' %}
                 {% set ns3 = namespace(artist=none, album=none, track=none) %}
                 {% for a in artists %}
                   {% if ns3.artist is none and n(a.name) == q and n(a.name) == who %}{% set ns3.artist = a %}{% endif %}
@@ -299,9 +306,9 @@ script:
                 {% elif parsed.radio %}
                   {% set p = ns3.artist or top_exact_artist or ns3.track or top_artist or top_track %}
                 {% elif parsed.genre %}
-                  {% set p = ns.spotify_named or ns3.artist or ns.spotify or top_playlist or top_track %}
+                  {% set p = ns3.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
                 {% else %}
-                  {% set p = ns3.artist or ns3.album or ns3.track or ns.lib or ns.playlist
+                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or ns.playlist
                              or ns.spotify_named or top_exact_artist or ns.track or top_track %}
                 {% endif %}
                 {% if p %}
