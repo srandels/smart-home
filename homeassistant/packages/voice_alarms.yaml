@@ -202,6 +202,34 @@ script:
       - stop: Stored
         response_variable: result
 
+  # Which alarms are due. One that came due up to 5 minutes ago rings; an
+  # older one (the hub was off) is too late to be useful. With dry_run it only
+  # reports, so it can be tried safely.
+  voice_alarm_due:
+    alias: Voice - alarms that are due
+    description: Splits the alarms that are due into ring and late.
+    mode: queued
+    fields:
+      now:
+        description: The moment to check at, for trying it. Empty for now.
+      dry_run:
+        description: True to report only.
+    sequence:
+      - variables:
+          due: >-
+            {% set given = now if now is defined and now is string else '' %}
+            {% set t0 = as_local(as_datetime(given)) if given else as_local(utcnow()) %}
+            {% set n = namespace(ring=[], late=[]) %}
+            {% for a in state_attr('sensor.voice_alarms', 'alarms') or [] %}
+              {% set behind = (t0 - as_local(as_datetime(a.at))).total_seconds() %}
+              {% if behind > 300 %}{% set n.late = n.late + [a] %}
+              {% elif behind >= 0 %}{% set n.ring = n.ring + [a] %}
+              {% endif %}
+            {% endfor %}
+            {{ {'ring': n.ring, 'late': n.late} }}
+      - stop: Checked
+        response_variable: due
+
 # The alarm list: how many, and under "alarms" each one's id, at, name and
 # clock, soonest first. It only changes when script.voice_alarm_store says so,
 # and it comes back as it was after a restart.

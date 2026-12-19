@@ -208,6 +208,26 @@ def phrase_cases(t):
     t.check("alarm" not in got.lower() and settled(0) == [], f"say 'set a timer for 5 minutes' is not ours -> {got!r}")
 
 
+def due_cases(t):
+    """What the due check would do at a given moment. dry_run: nothing rings or leaves."""
+    day = "2031-03-04T"
+    store("clear")
+    store("add", at=f"{day}14:00:00-05:00", name="", clock="2:00")
+    store("add", at=f"{day}14:00:00-05:00", name="pickup", clock="2:00")
+    store("add", at=f"{day}15:00:00-05:00", name="", clock="3:00")
+    settled(3)
+    for now, ring, late in [("13:59:59", 0, 0), ("14:00:00", 2, 0), ("14:04:59", 2, 0),
+                            ("14:05:01", 0, 2), ("15:00:30", 1, 2)]:
+        got = script("voice_alarm_due", {"now": f"{day}{now}", "dry_run": True})
+        ok = len(got.get("ring", "x")) == ring and len(got.get("late", "x")) == late
+        t.check(ok, f"due at {now} -> rings {got.get('ring')}, late {got.get('late')} (want {ring} and {late})")
+    got = script("voice_alarm_due", {"now": f"{day}14:00:00", "dry_run": True})
+    t.check(sorted(a.get("name") for a in got.get("ring", [])) == ["", "pickup"], "due hands over the alarms themselves")
+    t.check(len(settled(3) or []) == 3, "due with dry_run leaves the list alone")
+    store("clear")
+    settled(0)
+
+
 def main() -> int:
     t = Tally()
     time_cases(t)
@@ -215,6 +235,7 @@ def main() -> int:
     try:
         store_cases(t)
         phrase_cases(t)
+        due_cases(t)
     finally:
         restore(saved)
     print(f"{t.count} checks, {t.bad} failed")
