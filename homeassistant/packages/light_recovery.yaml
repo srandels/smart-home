@@ -158,10 +158,12 @@ automation:
                | selectattr('state', 'eq', 'on')
                | rejectattr('attributes.brightness', 'eq', power_on_brightness)
                | map(attribute='entity_id') | list }}
-          # Everything of this group that has just come back.
+          # Every bulb of this group that has just come back. The group
+          # itself is left out: it shows the same brightness as its bulbs.
           returned: >-
-            {{ states.light
-               | selectattr('entity_id', 'match', '^' ~ group ~ '(_\d+)?$')
+            {{ [bulb] if group == bulb else
+               states.light
+               | selectattr('entity_id', 'match', '^' ~ group ~ '_\d+$')
                | selectattr('state', 'eq', 'on')
                | selectattr('attributes.brightness', 'eq', power_on_brightness)
                | map(attribute='entity_id') | sort | list }}
@@ -213,3 +215,15 @@ automation:
                   lights: "{{ group if has_value(group) else bulb }}"
                   transition: 1
                   turn_on_lights: false
+        # No daylight following for this light. The bulb is at its power-on
+        # default but does not report its colour, so the hub still shows the
+        # colour from before. Send the default so the two agree.
+        default:
+          - condition: template
+            value_template: "{{ daylight_switch == '' }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ bulb }}"
+            data:
+              brightness: "{{ power_on_brightness }}"
+              color_temp_kelvin: 2700
