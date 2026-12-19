@@ -1,0 +1,67 @@
+# Apple Home: one HomeKit Bridge that puts the hub's devices in Apple Home, so
+# either adult can use them from the Home app or Siri.
+#
+# Policy: anything a person might control is in by default.
+#   - Whole device domains are included, so a new light, plug, fan or blind
+#     appears in Apple Home without a change here. Light groups are lights, so
+#     room groups appear too.
+#   - Scenes and scripts are included. Something people should be able to start
+#     by hand is written as a scene or a script, never only as an automation:
+#     HomeKit shows an automation as a switch that enables or disables it, not
+#     as a button that runs it. An automation that should also be runnable by
+#     hand calls a script, and the script is what Apple Home sees.
+#   - Sensors are opt-in, one by one: only the ones useful in the Home app or
+#     for Apple Home automations.
+#
+# Left out:
+#   - Entities marked config or diagnostic, and entities hidden on the hub.
+#     HomeKit Bridge skips these by itself, which keeps device settings
+#     (speaker EQ, radar tuning) out.
+#   - Media players. The Apple TV, the KEF and the WiiM are AirPlay devices
+#     that Apple Home already shows natively; bridging them would add
+#     duplicates.
+#   - The plumbing listed under exclude_entity_globs below. A new internal
+#     script or switch that people should not touch goes there.
+
+homekit:
+  - name: Home Assistant Bridge
+    mode: bridge
+    filter:
+      include_domains:
+        - light
+        - switch
+        - fan
+        - cover
+        - climate
+        - lock
+        - valve
+        - humidifier
+        - scene
+        - script
+      include_entities:
+        - input_select.house_mode
+        - binary_sensor.living_room_presence
+        - sensor.living_room_co2
+        - sensor.living_room_illuminance
+        - sensor.living_room_radar_dps310_temperature
+      exclude_entity_globs:
+        # Daylight following is run by the lighting package, not by hand.
+        - switch.adaptive_lighting_*
+        # Status LEDs on the radar and the voice satellite.
+        - light.living_room_radar_*
+        - light.*_led_ring
+        # Deploy path and voice helpers.
+        - script.config_*
+        - script.deploy_config
+        - script.voice_*
+    entity_config:
+      input_select.house_mode:
+        name: House Mode
+      binary_sensor.living_room_presence:
+        name: Living Room Presence
+      sensor.living_room_co2:
+        name: Living Room CO2
+      sensor.living_room_illuminance:
+        name: Living Room Light Level
+      sensor.living_room_radar_dps310_temperature:
+        name: Living Room Temperature

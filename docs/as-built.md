@@ -20,6 +20,7 @@ What is actually set up on the hub. Updated as things change. Dated 2026-12-18.
 |---|---|
 | Downstairs | `living_room`, `kitchen`, `office`, `downstairs_bathroom` |
 | Upstairs | `bedroom` (primary bedroom), `primary_bathroom`, `primary_closet`, `upstairs_bathroom`, `toddler_room`, `infant_room` |
+| Outside | `back_patio` (more outdoor areas to come) |
 
 Display names on the hub differ from the IDs for the children's rooms. Config in
 this repo uses the IDs.
@@ -36,6 +37,8 @@ this repo uses the IDs.
 | Voice Preview Edition | ESPHome | In `kitchen`. Wake word "Okay Nabu". Uses the Home Assistant Link pipeline |
 | M5Stack Dial V1.1 | ESPHome (`esphome/dial.yaml`) | Volume knob in `living_room`. Allowed to call hub actions. Updates over Wi-Fi |
 | Apollo MTR-1 (living room radar) | ESPHome (`esphome/living_room_radar.yaml`, Apollo 26.3.2.1) | `binary_sensor.living_room_presence`, `sensor.living_room_target_count`, `sensor.living_room_illuminance`, `sensor.living_room_co2`. See below |
+| Govee H8025 outdoor string lights | Govee Light Local (built in), LAN Control on in the Govee app | `light.outdoor_string_lights`, in `back_patio`. Its Matter code is not used |
+| HomeKit Bridge | HomeKit Bridge (built in), `homeassistant/packages/apple_home.yaml` | See "Apple Home" below |
 | HP printer | IPP (built in) | Status and ink levels only |
 | Hatch sound machine | Hatch 2.0.6 (store) | Installed, waiting for the owner to sign in |
 
@@ -72,6 +75,19 @@ most of the top tracks agree on. Checked on 2026-12-18 against 32 phrases with
 playback left out. A playlist in the library with exactly the spoken name wins
 over everything (so "play Adele" plays the library's "Adele" playlist; "play
 the artist Adele" plays the artist).
+
+## Apple Home
+
+One HomeKit Bridge, configured in `homeassistant/packages/apple_home.yaml`. Lights,
+switches, fans, covers, climate, locks, scenes and scripts are in by default; the
+house mode selector and the living room radar's presence, CO2, light level and
+temperature are added by name. Config and diagnostic entities, hidden entities,
+media players (already native in Apple Home over AirPlay) and internal plumbing
+are left out. Anything people should start by hand is a scene or a script, since
+HomeKit shows an automation only as an enable/disable switch.
+
+Apple Home does not take rooms from the hub: accessories land in the bridge's
+room and are moved by hand in the Home app.
 
 ## Living room radar (MTR-1)
 
