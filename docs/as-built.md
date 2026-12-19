@@ -94,8 +94,16 @@ room and are moved by hand in the Home app.
 ## Christmas trees
 
 `homeassistant/packages/christmas_trees.yaml`. Three Kasa plugs, one per tree,
-and `switch.christmas_trees`, which switches all three and reads on when any is
-on. All four are outlets in Apple Home.
+and "Christmas Trees" (`switch.christmas_trees_show`), which switches all three
+and reads on when any is on. All four are outlets in Apple Home.
+
+"Christmas Trees" is the one to use by voice or in the Home app. In season it
+starts the song first and switches the plugs when the song is heard, so the
+lights change several seconds after the command, together with the music. If
+the song has not started after 20 seconds the lights change anyway. Switching a
+single plug works as before: lights at once, jingle a few seconds later.
+`switch.christmas_trees` is the plain group of plugs that the scripts act on;
+it is not in Apple Home.
 
 From December 1 to January 6, when the group goes from off to on, about ten
 seconds of a random Christmas song plays on the KEF at volume 45; when it goes

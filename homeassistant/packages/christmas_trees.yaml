@@ -1,8 +1,13 @@
 # Christmas trees: the Kasa plugs on the living-room trees, and a jingle.
 #
 # The plugs (Kasa EP25, TP-Link integration, local control) are named as in the
-# Kasa app. "Christmas Trees" is on when any tree is on. Apple Home gets all of
-# them through the HomeKit Bridge (apple_home.yaml).
+# Kasa app. "Christmas Trees" is on when any tree is on. Apple Home gets the
+# plugs and "Christmas Trees" through the HomeKit Bridge (apple_home.yaml).
+#
+# "Christmas Trees" (switch.christmas_trees_show) is what people and voice use.
+# In season it starts the song first and switches the plugs when the song is
+# heard, so lights and music change together. Switching a single plug still
+# works: the jingle then follows the lights by a few seconds.
 #
 # From December 1 to January 6:
 #   all trees off -> any on   10 s from a random spot in a classic Christmas song
@@ -23,8 +28,9 @@
 
 # The plugs have neutral IDs; what each one is on is its name on the hub.
 switch:
+  # The three plugs as one. Not for people: "Christmas Trees" below is.
   - platform: group
-    name: Christmas Trees
+    name: Christmas tree plugs
     unique_id: christmas_trees
     entities:
       - switch.kasa_plug_1
@@ -35,6 +41,28 @@ switch:
 # plug is unreachable, so a plug that drops off Wi-Fi and comes back, or one
 # that is slow after a restart, plays nothing.
 template:
+  - switch:
+      - name: Christmas Trees
+        unique_id: christmas_trees_show
+        default_entity_id: switch.christmas_trees_show
+        state: >-
+          {{ ['switch.kasa_plug_1', 'switch.kasa_plug_2',
+              'switch.kasa_plug_3']
+             | select('is_state', 'on') | list | count > 0 }}
+        turn_on:
+          - action: script.turn_on
+            target:
+              entity_id: script.tree_show
+            data:
+              variables:
+                to: "on"
+        turn_off:
+          - action: script.turn_on
+            target:
+              entity_id: script.tree_show
+            data:
+              variables:
+                to: "off"
   - binary_sensor:
       - name: Christmas trees lit
         unique_id: christmas_trees_lit
@@ -85,6 +113,49 @@ automation:
             kind: "off"
 
 script:
+  tree_show:
+    alias: Christmas trees - switch them with the music
+    description: >-
+      Switches all the trees on or off (field to). When that changes whether
+      any tree is lit, the jingle starts first and switches the plugs once the
+      song is heard. Otherwise, or if that takes too long, switches them here.
+    mode: single
+    max_exceeded: silent
+    fields:
+      to:
+        description: "on or off."
+      volume:
+        description: Jingle volume on the KEF, 0 to 1. Empty for the usual 45%.
+    sequence:
+      - variables:
+          plugs: switch.christmas_trees
+          lit: "{{ is_state('binary_sensor.christmas_trees_lit', 'on') }}"
+          dark: "{{ is_state('binary_sensor.christmas_trees_lit', 'off') }}"
+          changes: "{{ (to == 'on' and dark) or (to == 'off' and lit) }}"
+      - if:
+          - condition: template
+            value_template: "{{ changes and is_state('script.tree_jingle', 'off') }}"
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.tree_jingle
+            data:
+              variables:
+                kind: "{{ to }}"
+                switch_to: "{{ to }}"
+                volume: "{{ volume | default(0.45, true) }}"
+          # The jingle switches the plugs. If it has not, do it here.
+          - wait_template: "{{ is_state('binary_sensor.christmas_trees_lit', to) }}"
+            timeout: 20
+            continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: "{{ not is_state('binary_sensor.christmas_trees_lit', to) }}"
+        then:
+          - action: "switch.turn_{{ to }}"
+            target:
+              entity_id: "{{ plugs }}"
+
   tree_jingle_route:
     alias: Christmas trees - where the jingle plays
     description: >-
@@ -123,7 +194,8 @@ script:
     alias: Christmas trees - jingle
     description: >-
       Plays 10 s of a Christmas song (kind on) or something grinchy (kind off)
-      where script.tree_jingle_route says, then puts the KEF back.
+      where script.tree_jingle_route says, then puts the KEF back. With
+      switch_to (on or off) it also switches the trees when the song is heard.
     mode: single
     max_exceeded: silent
     fields:
@@ -174,7 +246,8 @@ script:
             - { id: 4uByAtEx2ED4ig3EHyt90p, start: 0 } # Mr. Grinch - Pentatonix
             - { id: 5xQskDSiHQeoebxoprn3HL, start: 0 } # Mr. Grinch - Tyler, The Creator
             - { id: 4M3U0dSnVhHR04dpyOJvUA, start: 0 } # Sad Trombone - SUSpact
-          jingle_volume: 0.45
+          # 45%, unless a test asks for quieter (field volume).
+          jingle_volume: "{{ volume | default(0.45, true) | float(0.45) }}"
           kef: media_player.kef
           kef_music: media_player.kef_music_assistant
           voice: media_player.kitchen_voice_music_assistant
@@ -192,6 +265,18 @@ script:
           kef_source: "{{ kef_source }}"
           ma_state: "{{ ma_state }}"
         response_variable: route
+      # Asked to switch the trees too (script.tree_show): out of season there
+      # is no song to wait for.
+      - variables:
+          switch_to: "{{ switch_to | default('', true) }}"
+      - if:
+          - condition: template
+            value_template: "{{ switch_to in ['on', 'off'] and route.play == 'none' }}"
+        then:
+          - action: "switch.turn_{{ switch_to }}"
+            continue_on_error: true
+            target:
+              entity_id: switch.christmas_trees
       - condition: template
         value_template: "{{ route.play != 'none' }}"
       - variables:
@@ -282,6 +367,15 @@ script:
                   entity_id: "{{ player }}"
                 data:
                   seek_position: "{{ start }}"
+          # The song is heard: now the lights.
+          - if:
+              - condition: template
+                value_template: "{{ switch_to in ['on', 'off'] }}"
+            then:
+              - action: "switch.turn_{{ switch_to }}"
+                continue_on_error: true
+                target:
+                  entity_id: switch.christmas_trees
           - delay: "{{ listen }}"
           # Fade out over about 1.5 s on the KEF.
           - if:
@@ -299,6 +393,16 @@ script:
                         volume_level: "{{ (jingle_volume * repeat.item) | round(2) }}"
                     - delay:
                         milliseconds: 500
+        else:
+          # No song: the lights still change.
+          - if:
+              - condition: template
+                value_template: "{{ switch_to in ['on', 'off'] }}"
+            then:
+              - action: "switch.turn_{{ switch_to }}"
+                continue_on_error: true
+                target:
+                  entity_id: switch.christmas_trees
       # Put things back. Stop the jingle; the queue case only pauses it, then
       # replays the earlier song over it.
       - if:
