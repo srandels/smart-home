@@ -1,0 +1,6 @@
+# Community integrations the hub runs, installed by custom_components.sh.
+# One per line: <domain> <tag> <tarball url> <sha256 of the tarball>
+# To upgrade, change the tag, url and hash together, and read the new code
+# before you do: it runs inside Home Assistant.
+
+birdbuddy v0.1.0 https://codeload.github.com/jhansche/ha-birdbuddy/tar.gz/refs/tags/v0.1.0 ab45d58d12f32806b082b67432a5831b2a693733203bd5bc90c2619bd507a7aa

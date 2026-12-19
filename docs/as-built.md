@@ -223,6 +223,21 @@ is first), Day 09:00, Night 22:00;
 dark threshold 60 lx; Adaptive Lighting installed from the store; the volume
 ceiling helper now comes from the audio package (65).
 
+## Community integrations
+
+Integrations that are not in Home Assistant itself are pinned in
+`homeassistant/custom_components.txt` (domain, tag, archive URL, sha256) and
+installed into `/config/custom_components` by
+`homeassistant/custom_components.sh`. Every deploy run checks them; a download
+that does not match its hash changes nothing. New code needs a restart, which a
+notification asks for. There is no HACS on the hub. To upgrade one, read the new
+release's code, then change its line in a pull request.
+
+- `birdbuddy` (jhansche/ha-birdbuddy v0.1.0): the bird feeder, signed in with a
+  password account that is a member of the feeder (the family accounts use Google
+  sign-in, which the integration cannot use). Members cannot see firmware
+  updates, off-grid or the power profile.
+
 ## Now playing
 
 `sensor.now_playing` (from `homeassistant/packages/now_playing.yaml`) is live:

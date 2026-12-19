@@ -26,6 +26,8 @@ shell_command:
   # Follow another branch to try a change before merging: call with
   # name: some-branch, then press Deploy config. name: main goes back.
   config_branch: sh /config/repo/homeassistant/deploy.sh branch {{ name }}
+  # Community integrations pinned in homeassistant/custom_components.txt.
+  custom_components_install: sh /config/repo/homeassistant/custom_components.sh
 
 command_line:
   - sensor:
@@ -56,6 +58,46 @@ input_boolean:
     icon: mdi:check-decagram
 
 script:
+  # Install any community integration whose pin changed. Named config_* so
+  # Apple Home leaves it out (apple_home.yaml). Already-current ones
+  # are skipped without a download, so this is cheap to run on every deploy;
+  # running it every time also retries one that failed. Its own failure never
+  # stops a deploy.
+  config_custom_components:
+    alias: Install community integrations
+    mode: single
+    sequence:
+      - action: shell_command.custom_components_install
+        response_variable: install
+        continue_on_error: true
+      - variables:
+          out: "{{ install.stdout | default('', true) if install is defined else '' }}"
+      - if:
+          - condition: template
+            value_template: "{{ 'FAILED' in out or install is not defined or install.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: custom_components
+              title: A community integration could not be installed
+              message: >-
+                The hub could not install one of the pinned integrations. It
+                keeps the version it had and tries again on the next deploy.
+                {{ out }}
+          - stop: Install failed
+      - if:
+          - condition: template
+            value_template: "{{ 'INSTALLED' in out }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: custom_components
+              title: Restart needed for a new integration
+              message: >-
+                New or updated integration code was installed. Home Assistant
+                loads it after a restart (Settings, System, Restart).
+                {{ out }}
+
   # The check raises an error on a bad config, which stops this script before
   # the flag is set. The flag is how deploy_config learns the result.
   config_check:
@@ -151,6 +193,8 @@ script:
           - condition: template
             value_template: "{{ outcome not in ['UPDATED', 'CLONED'] }}"
         then:
+          - action: script.config_custom_components
+            continue_on_error: true
           - stop: Nothing new
 
       - action: input_boolean.turn_off
@@ -195,6 +239,8 @@ script:
       - action: persistent_notification.dismiss
         data:
           notification_id: deploy_config
+      - action: script.config_custom_components
+        continue_on_error: true
       # Daylight-following settings are read only at start-up.
       - if:
           - condition: template
