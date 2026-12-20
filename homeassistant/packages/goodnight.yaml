@@ -4,12 +4,11 @@
 # like, heard by any satellite) or by hand: "Goodnight" is a script, so it is
 # in Apple Home and the hub's app.
 #
-# Everything goes off at once except the entryway light by the foot of the
-# stairs. That one comes on (in Night mode, as the dim amber nightlight) so
-# nobody crosses a dark room, and turns itself off a minute later.
+# Everything goes off at once, the entryway included. Nothing is turned on.
 #
 # The Christmas trees go off too, without their usual jingle: the jingle
-# (christmas_trees.yaml) stays quiet while this script is running.
+# (christmas_trees.yaml) stays quiet while this script is running, so the
+# script waits until the plugs have reported off before it ends.
 #
 # Left alone: anything upstairs or outside, and the house mode.
 #
@@ -19,12 +18,10 @@ script:
   goodnight:
     alias: Goodnight
     description: >-
-      Turns off every downstairs light and the Christmas trees, quietly. The
-      entryway light by the stairs stays on for a minute to light the way up,
-      then goes off too.
+      Turns off every downstairs light and the Christmas trees, quietly.
     icon: mdi:bed
-    # Said twice, it starts over: the minute by the stairs begins again.
-    mode: restart
+    mode: single
+    max_exceeded: silent
     sequence:
       - variables:
           lights:
@@ -34,18 +31,10 @@ script:
             - light.kitchen_sink
             - light.dining_chandelier
             - light.downstairs_hallway
+            - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
-          path: light.entryway
           on_now: "{{ lights | select('is_state', 'on') | list }}"
-      - if:
-          - condition: template
-            value_template: "{{ has_value(path) }}"
-        then:
-          - action: light.turn_on
-            continue_on_error: true
-            target:
-              entity_id: "{{ path }}"
       - if:
           - condition: template
             value_template: "{{ on_now | count > 0 }}"
@@ -56,6 +45,11 @@ script:
               entity_id: "{{ on_now }}"
             data:
               transition: 3
+      # The late night lights (late_night.yaml) are no longer as they were set.
+      - action: input_boolean.turn_off
+        continue_on_error: true
+        target:
+          entity_id: input_boolean.late_night_lights_set
       # The plugs themselves, not "Christmas Trees", which would start a song.
       - if:
           - condition: template
@@ -65,29 +59,18 @@ script:
             continue_on_error: true
             target:
               entity_id: switch.christmas_trees
-      # The late night lights (late_night.yaml) are no longer as they were set.
-      - action: input_boolean.turn_off
-        continue_on_error: true
-        target:
-          entity_id: input_boolean.late_night_lights_set
-      - delay: "00:01:00"
-      - if:
-          - condition: template
-            value_template: "{{ has_value(path) }}"
-        then:
-          - action: light.turn_off
-            continue_on_error: true
-            target:
-              entity_id: "{{ path }}"
-            data:
-              transition: 5
+          # Stay running until the trees read as off, and a moment longer, so
+          # the jingle sees this script and keeps quiet.
+          - wait_template: "{{ not is_state('binary_sensor.christmas_trees_lit', 'on') }}"
+            timeout: 30
+            continue_on_timeout: true
+          - delay: 3
 
 automation:
   - id: goodnight_voice
     alias: "Goodnight: by voice"
     description: >-
-      Starts the Goodnight script and answers at once; the script carries on
-      by itself for the minute the stairs light stays on.
+      Starts the Goodnight script and answers at once, without waiting for it.
     mode: single
     max_exceeded: silent
     triggers:
