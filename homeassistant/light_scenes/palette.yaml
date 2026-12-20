@@ -25,3 +25,16 @@ cyan: {hs: [190, 100]}
 # Whites.
 candle: {kelvin: 2200}
 warm_white: {kelvin: 2700}
+
+# Valor, 2026-12-20. Seen in the room and kept. From photos of a pink coffee
+# shop: salmon-pink walls, white globe lamps, big plants, a blue logo. The
+# pinks lean to peach, not to magenta, because hs [310, 90] read as purple.
+# Softened by eye: hot_pink from saturation 85 ("too hot") to 65, periwinkle
+# from 65 to 45. An orange-red, hs [8, 90], was tried on the peninsula and
+# swapped back for pink.
+blush: {hs: [5, 35]}
+rose: {hs: [350, 55]}
+sage: {hs: [140, 35]}
+hot_pink: {hs: [335, 65]}
+periwinkle: {hs: [228, 45]}
+soft_white: {kelvin: 3000}

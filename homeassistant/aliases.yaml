@@ -33,6 +33,12 @@ entities:
     - Nightclub
     - The club
 
+  # The bright pink coffee shop scene (light_scenes/valor.yaml).
+  script.valor:
+    - Valor
+    - Coffee shop
+    - The cafe
+
   # The few lights left on for watching TV late (late_night.yaml).
   script.late_night_lights:
     - Late night
