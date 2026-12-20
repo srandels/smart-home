@@ -11,3 +11,99 @@ input_number:
     mode: slider
     # No initial value on purpose: the last value set in the UI survives restarts.
     # Set it once after first install; until then it sits at the minimum.
+  # The voice assistant's volume by time of day: quiet in Morning and Night,
+  # normal in Day and Evening. Same as above: set once on the hub (50 and 85).
+  voice_volume_quiet:
+    name: Voice volume, quiet hours
+    icon: mdi:volume-low
+    min: 10
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: slider
+  voice_volume_normal:
+    name: Voice volume, daytime
+    icon: mdi:volume-medium
+    min: 10
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: slider
+
+script:
+  # Only reads its fields, so tests/hub-voice-volume.py can check it on the
+  # hub without changing a volume.
+  voice_volume_level:
+    alias: "Voice volume: which level"
+    description: >-
+      Answers which volume level a change of house mode calls for: "quiet"
+      (Morning, Night), "normal" (Day, Evening) or "" for no change. There is
+      no change when the mode that was left has the same level, so a volume
+      set by hand holds from Day into Evening, and none for Away and Movie.
+      Coming back from Away or Movie gives the level of the mode it comes
+      back to.
+    mode: parallel
+    fields:
+      mode:
+        description: The house mode now.
+        example: Night
+      from_mode:
+        description: >-
+          The house mode that was left. Empty when no mode changed (the
+          voice assistant came back from being unreachable).
+        example: Evening
+    sequence:
+      - variables:
+          levels:
+            Morning: quiet
+            Day: normal
+            Evening: normal
+            Night: quiet
+          answer:
+            level: >-
+              {% set to = levels.get(mode | default(''), '') %}
+              {{ to if to != levels.get(from_mode | default(''), '') else '' }}
+      - stop: Answered
+        response_variable: answer
+
+automation:
+  - id: voice_volume_follow_mode
+    alias: "Voice volume: follow the house mode"
+    description: >-
+      Sets the kitchen voice assistant's volume when the house mode moves
+      between quiet hours (Morning, Night) and daytime (Day, Evening), to the
+      "Voice volume" helper for that level. Also when the voice assistant
+      comes back from being unreachable, in case it missed a change. A hub
+      restart that spans a change is covered by the house mode being
+      corrected at start. Between changes the volume is left alone, so the
+      dial on the device works as usual.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_select.house_mode
+        id: mode
+      - trigger: state
+        entity_id: media_player.home_assistant_voice_0b060d_media_player
+        from: unavailable
+        id: back
+    actions:
+      - action: script.voice_volume_level
+        data:
+          mode: "{{ states('input_select.house_mode') }}"
+          from_mode: >-
+            {{ trigger.from_state.state
+               if trigger.id == 'mode' and trigger.from_state is not none
+               else '' }}
+        response_variable: answer
+      - variables:
+          percent: >-
+            {{ states('input_number.voice_volume_' ~ answer.level)
+               if answer.level in ['quiet', 'normal'] else '' }}
+      - condition: template
+        value_template: "{{ percent | is_number }}"
+      - action: media_player.volume_set
+        continue_on_error: true
+        target:
+          entity_id: media_player.home_assistant_voice_0b060d_media_player
+        data:
+          volume_level: "{{ (percent | float / 100) | round(2) }}"

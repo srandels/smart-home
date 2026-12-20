@@ -311,6 +311,9 @@ per-zone counts, zone corners, status LED).
 
 - `input_number.speaker_max_volume`: the ceiling the volume knob will not raise
   past. Set to 65.
+- `input_number.voice_volume_quiet` and `input_number.voice_volume_normal`:
+  the voice assistant's volume in quiet hours and in the daytime. Set to 50
+  and 85. See "Voice assistant volume" below.
 
 ## Voice aliases
 
@@ -473,6 +476,22 @@ A press says "Someone is at the door" (`homeassistant/packages/doorbell.yaml`):
 Nothing is said while the house mode is Night, or between the Night and
 Morning start times whatever the mode. `tests/hub-doorbell.py` checks the
 routing on the hub without making a sound.
+
+## Voice assistant volume
+
+The kitchen voice assistant's volume follows the house mode
+(`homeassistant/packages/audio.yaml`): the quiet level in Morning and Night,
+the daytime level in Day and Evening. It is set only when the mode moves
+between those two groups, so a volume set on the device holds until then
+(Day into Evening changes nothing). Away and Movie change nothing; coming
+back from them sets the level of the mode the house comes back to. If the
+voice assistant is unreachable at a change, it is set when it comes back.
+
+The volume covers everything it says: replies, timer alarms, the doorbell
+and laundry announcements.
+
+`tests/hub-voice-volume.py` checks on the hub which level each mode change
+gives, without changing a volume.
 
 ## Waiting on the owner
 
