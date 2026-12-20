@@ -1,0 +1,241 @@
+# Berlin: a light scene. Written by scripts/light-scene.py from
+# homeassistant/light_scenes/berlin.yaml. Do not edit: change that file and
+# run `scripts/light-scene.py build berlin`. How scenes work: docs/light-scenes.md.
+#
+# A dim nightclub downstairs: deep reds, violets and blues at the lowest
+# levels, moving slowly. Ends when one of its lights is turned off, or after
+# three hours.
+#
+# source: 07541af02924b6dcd75b23e9e3a6917d8c5bfe757aefc3d902073d2e44af38ad
+
+script:
+  berlin:
+    alias: "Berlin"
+    description: "A dim nightclub downstairs: deep reds, violets and blues at the lowest levels, moving slowly. Ends when one of its lights is turned off, or after three hours."
+    icon: mdi:disco-ball
+    mode: restart
+    sequence:
+      - variables:
+          # Lights with a bulb lit in every step, and what to turn each on
+          # with if it is off. While they are all on, the scene is on.
+          wake:
+            - {"e": "light.kitchen_ceiling", "b": 2, "hs": [0, 100]}
+            - {"e": "light.kitchen_sink", "b": 2, "hs": [0, 100]}
+            - {"e": "light.kitchen_peninsula", "b": 3, "hs": [325, 100]}
+            - {"e": "light.dining_chandelier", "b": 3, "hs": [325, 100]}
+            - {"e": "light.entryway", "b": 2, "hs": [350, 100]}
+            - {"e": "light.living_room_ceiling", "b": 2, "hs": [0, 100]}
+          # Each step: who gets what. b is brightness of 255; 0 is off.
+          frames:
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_4", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_5", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_3", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_6", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_2", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_1", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_4", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_5", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_3", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_6", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_1", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_4", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_5", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_3", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_6", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_1", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_4", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.kitchen_ceiling_5", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_3", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_2", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_peninsula_1"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_6", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_2"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_1"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_2", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 5, "hs": [275, 100]}
+            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.kitchen_peninsula_2"], "b": 3, "hs": [325, 100]}
+              - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.kitchen_ceiling_4", "light.kitchen_ceiling_5", "light.kitchen_ceiling_3", "light.kitchen_ceiling_6", "light.kitchen_ceiling_2"], "b": 5, "hs": [245, 100]}
+              - {"e": ["light.entryway", "light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 2, "hs": [350, 100]}
+              - {"e": ["light.kitchen_ceiling_1", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
+              - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
+              - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+      # Daylight following only leaves a light alone if it is on, so a light
+      # that is off comes on first, already in the scene's colour.
+      - repeat:
+          for_each: "{{ wake | selectattr('e', 'is_state', 'off') | list }}"
+          sequence:
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item.e }}"
+              data: >-
+                {{ {'brightness': repeat.item.b, 'transition': 0}
+                   | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
+                             else {'hs_color': repeat.item.hs}) }}
+      - delay: 2
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_living_room
+          lights: ["light.living_room_ceiling"]
+          manual_control: true
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_kitchen
+          lights: ["light.kitchen_ceiling", "light.kitchen_peninsula", "light.kitchen_sink", "light.dining_chandelier"]
+          manual_control: true
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_entryway
+          lights: ["light.entryway"]
+          manual_control: true
+      # 771 steps of 14 seconds, or until one of its lights is
+      # turned off.
+      - repeat:
+          while:
+            - condition: template
+              value_template: >-
+                {{ repeat.index <= 771
+                   and (repeat.index == 1
+                        or wake | selectattr('e', 'is_state', 'off') | list | count == 0) }}
+          sequence:
+            - variables:
+                frame: "{{ frames[(repeat.index - 1) % (frames | count)] }}"
+                fade: "{{ 2 if repeat.index == 1 else 10 }}"
+            - repeat:
+                for_each: "{{ frame }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ repeat.item.b == 0 }}"
+                    then:
+                      - action: light.turn_off
+                        continue_on_error: true
+                        target:
+                          entity_id: "{{ repeat.item.e }}"
+                        data:
+                          transition: "{{ fade }}"
+                    else:
+                      - action: light.turn_on
+                        continue_on_error: true
+                        target:
+                          entity_id: "{{ repeat.item.e }}"
+                        data: >-
+                          {{ {'brightness': repeat.item.b, 'transition': fade}
+                             | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
+                                       else {'hs_color': repeat.item.hs}) }}
+            - delay: "{{ 4 if repeat.index == 1 else 14 }}"

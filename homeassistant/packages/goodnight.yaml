@@ -34,7 +34,7 @@ script:
             - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
-      # Berlin (berlin.yaml) keeps repainting the lights while it runs.
+      # Berlin (scene_berlin.yaml) keeps repainting the lights while it runs.
       - action: script.turn_off
         continue_on_error: true
         target:

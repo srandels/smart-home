@@ -21,5 +21,7 @@ The commit hook refuses commits made in the main checkout on any branch, and
 ## Other rules
 
 - The repo is public: see "Rules for this repo" in `README.md`.
+- Light scenes are designed with `scripts/light-scene.py`: read
+  `docs/light-scenes.md` before making or changing one.
 - The hub runs what is on `main`. Config changes go in
   `homeassistant/packages/`, through a pull request.
