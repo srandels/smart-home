@@ -27,6 +27,12 @@ entities:
     - Christmas tree
     - Tree lights
 
+  # The few lights left on for watching TV late (late_night.yaml).
+  script.late_night_lights:
+    - Late night
+    - TV lights
+    - Late night TV lights
+
   light.outdoor_string_lights:
     - String lights
     - Patio lights

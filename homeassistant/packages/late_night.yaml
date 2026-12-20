@@ -1,0 +1,202 @@
+# Late night lights: the few lights left on downstairs for watching TV late.
+#
+# From the "Late night lights start" time until the house leaves Night mode,
+# the shared downstairs rooms are lit by six bulbs only, all in the Night
+# nightlight amber at 5% (lighting.yaml):
+#
+#   light.kitchen_peninsula_1, _2     both pendants over the peninsula
+#   light.kitchen_sink                the pendant over the sink
+#   light.kitchen_ceiling_1           the can in front of the fridge
+#   light.living_room_ceiling_1, _3   the two corner cans at the TV wall
+#
+# Everything else downstairs is off: the other cans, the chandelier and the
+# entryway. Which bulb is where comes from the light layout on the hub
+# (docs/as-built.md, "Light layout"); if bulbs are swapped or re-paired, check
+# these against it.
+#
+# How it starts:
+#   - At the start time, if the house is in Night mode and any of these rooms
+#     has a light on. A dark house stays dark.
+#   - "Lights on" by voice in the kitchen after that time (lighting.yaml).
+#   - By hand: "Late night lights" is a script, so it is in Apple Home.
+#
+# How it ends: any light turned off and on again is an ordinary light again.
+# When the house leaves Night mode, whatever is still on from it is turned off.
+#
+# The kitchen cans and the living room cans are each one light to daylight
+# following. With only some of their bulbs lit, its next adjustment would turn
+# the whole group on, so the script holds daylight following off those two
+# groups (manual control), the same thing that happens when someone changes a
+# light by hand. The hold only sticks on a light that is already on, so a group
+# that is off is turned on whole for a moment first.
+
+input_datetime:
+  late_night_starts:
+    name: Late night lights start
+    has_date: false
+    has_time: true
+    icon: mdi:television-ambient-light
+
+input_boolean:
+  # On while the lights are as the script left them. Only used to know what to
+  # turn off when Night ends.
+  late_night_lights_set:
+    name: Late night lights are set
+    icon: mdi:television-ambient-light
+
+template:
+  - binary_sensor:
+      - name: Late night
+        unique_id: late_night
+        icon: mdi:weather-night
+        # Night mode, from the start time until Night ends. A start time after
+        # midnight is taken to mean the small hours.
+        state: >-
+          {% set start = (state_attr('input_datetime.late_night_starts', 'timestamp') | int(84600)) // 60 %}
+          {% set t = now().hour * 60 + now().minute %}
+          {% if not is_state('input_select.house_mode', 'Night') %}false
+          {% elif start >= 720 %}{{ t >= start or t < 720 }}
+          {% else %}{{ start <= t < 720 }}
+          {% endif %}
+
+script:
+  late_night_lights:
+    alias: Late night lights
+    description: >-
+      Leaves six lights on downstairs in the nightlight amber at 5% (both
+      peninsula pendants, the sink pendant, the can by the fridge, the two
+      corner cans at the TV wall) and turns the rest off.
+    icon: mdi:television-ambient-light
+    mode: single
+    max_exceeded: silent
+    sequence:
+      - variables:
+          lit:
+            - light.kitchen_peninsula_1
+            - light.kitchen_peninsula_2
+            - light.kitchen_sink
+            - light.kitchen_ceiling_1
+            - light.living_room_ceiling_1
+            - light.living_room_ceiling_3
+          dark:
+            - light.kitchen_ceiling_2
+            - light.kitchen_ceiling_3
+            - light.kitchen_ceiling_4
+            - light.kitchen_ceiling_5
+            - light.kitchen_ceiling_6
+            - light.living_room_ceiling_2
+            - light.living_room_ceiling_4
+            - light.living_room_ceiling_5
+            - light.living_room_ceiling_6
+            - light.living_room_ceiling_7
+            - light.dining_chandelier
+            - light.entryway
+          # Groups that end up with only some bulbs lit.
+          part_lit:
+            - light.kitchen_ceiling
+            - light.living_room_ceiling
+          amber: [28, 100]
+      # A group that is off comes on whole first, already in amber, so the
+      # hold below has a light that is on to hold.
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: "{{ part_lit | select('is_state', 'off') | list + ['light.kitchen_peninsula'] }}"
+        data:
+          hs_color: "{{ amber }}"
+          brightness_pct: 5
+          transition: 1
+      - delay: 2
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_kitchen
+          lights:
+            - light.kitchen_ceiling
+          manual_control: true
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_living_room
+          lights:
+            - light.living_room_ceiling
+          manual_control: true
+      - action: light.turn_off
+        continue_on_error: true
+        target:
+          entity_id: "{{ dark | select('has_value') | list }}"
+        data:
+          transition: 2
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: "{{ lit | select('has_value') | list }}"
+        data:
+          hs_color: "{{ amber }}"
+          brightness_pct: 5
+          transition: 2
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.late_night_lights_set
+
+automation:
+  - id: late_night_lights_start
+    alias: "Late night lights: at the start time"
+    description: >-
+      At the start time, in Night mode, switches the shared downstairs rooms
+      to the late night lights, but only if a light is on there. A dark house
+      stays dark.
+    mode: single
+    triggers:
+      - trigger: time
+        at: input_datetime.late_night_starts
+    conditions:
+      - condition: state
+        entity_id: input_select.house_mode
+        state: Night
+      - condition: template
+        value_template: >-
+          {{ ['light.living_room_ceiling', 'light.kitchen_ceiling',
+              'light.kitchen_peninsula', 'light.kitchen_sink',
+              'light.dining_chandelier', 'light.entryway']
+             | select('is_state', 'on') | list | count > 0 }}
+    actions:
+      - action: script.late_night_lights
+
+  - id: late_night_lights_end
+    alias: "Late night lights: off when Night ends"
+    description: >-
+      When the house leaves Night mode, turns off whatever is still on from
+      the late night lights, so nobody wakes to six lights left on, and the
+      cans are ordinary lights again the next time they are turned on. A group
+      someone has since turned off and on by hand is no longer held and is
+      left alone.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: input_select.house_mode
+        from: Night
+    conditions:
+      - condition: state
+        entity_id: input_boolean.late_night_lights_set
+        state: "on"
+    actions:
+      - variables:
+          held: >-
+            {{ (state_attr('switch.adaptive_lighting_kitchen', 'manual_control') or [])
+               + (state_attr('switch.adaptive_lighting_living_room', 'manual_control') or []) }}
+          still_set: >-
+            {{ ['light.kitchen_ceiling', 'light.living_room_ceiling']
+               | select('in', held) | list }}
+      - if:
+          - condition: template
+            value_template: "{{ still_set | count > 0 }}"
+        then:
+          - action: light.turn_off
+            target:
+              entity_id: "{{ still_set + ['light.kitchen_peninsula', 'light.kitchen_sink'] }}"
+            data:
+              transition: 5
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.late_night_lights_set

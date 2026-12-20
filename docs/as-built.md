@@ -263,6 +263,28 @@ format with made-up positions.
 - A spot whose position is known but whose bulb is not (`entity: null`) is
   matched by flashing the bulbs one at a time.
 
+## Night and late night lights (2026-12-20)
+
+In Night mode every downstairs light that is on, or comes on, is a nightlight:
+a deep amber set as a colour (hue 28, full saturation; `[255, 119, 0]`) at 5%,
+in place of the 2200 K warm white. It is the Night setting of daylight
+following in `homeassistant/packages/lighting.yaml`, so it covers every room
+there, the hallway and entryway included. Chosen by eye on the real bulbs:
+hue 24 was too red and 31 too yellow. The bulbs' floor is brightness 2 of 255;
+at 1 they turn off.
+
+`homeassistant/packages/late_night.yaml`: from the "Late night lights start"
+time (`input_datetime.late_night_starts`, 23:30) until Night ends, the shared
+downstairs rooms are lit by six bulbs only, in the same amber at 5%: both
+peninsula pendants, the sink pendant, the can in front of the fridge and the
+two corner cans at the TV wall. It starts at that time if a light is on
+downstairs, by "lights on" in the kitchen after that time, or by hand
+("Late night lights", `script.late_night_lights`, in Apple Home). What is
+still on from it is turned off when Night ends.
+
+Not checked yet: the automatic start at the time, and the turn-off when Night
+ends.
+
 ## Outdoor lights
 
 `homeassistant/packages/outdoor.yaml`: `light.outdoor_string_lights` turns on at
