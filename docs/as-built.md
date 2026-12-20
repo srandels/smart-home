@@ -303,6 +303,8 @@ red, violet, indigo, magenta or cyan, moving slowly (a 10 second fade every
 14 seconds). It ends when one of its lights is turned off, Goodnight included,
 or after three hours. Voice names "Berlin", "nightclub", "the club". It was
 tuned live first and saved by hand, then moved to a scene file the same day.
+The generated script was run on the hub on 2026-12-20: it moved as designed
+and stopped when one of its lights was turned off.
 
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.

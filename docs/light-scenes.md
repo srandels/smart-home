@@ -53,8 +53,9 @@ The tool takes care of the first three; the rest are judgement.
 - **Daylight following repaints lights it is not told to leave alone**, and
   it can only be told about a light that is on. `play` and the built script
   turn a dark light on in the scene's colour first, then hold, then paint.
-- **A Zigbee bulb sometimes does not answer.** Commands are retried, and a
-  moving scene repaints every bulb each step.
+- **A Zigbee bulb sometimes does not answer**, most often when a scene starts
+  from bright lights. The first frame is painted twice, commands from `play`
+  are retried, and a moving scene repaints every bulb each step.
 - **Blues and violets read dimmer than reds at the same level.** Give them a
   notch more (Berlin: reds at 2, magenta and cyan at 3, violet and indigo
   at 5).

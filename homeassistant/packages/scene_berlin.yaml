@@ -6,7 +6,7 @@
 # levels, moving slowly. Ends when one of its lights is turned off, or after
 # three hours.
 #
-# source: 07541af02924b6dcd75b23e9e3a6917d8c5bfe757aefc3d902073d2e44af38ad
+# source: e16a34bbe05b9ca2bc5046b7f4d40bdc9ad2c560985c453c3db4062805c97c84
 
 script:
   berlin:
@@ -214,8 +214,10 @@ script:
                         or wake | selectattr('e', 'is_state', 'off') | list | count == 0) }}
           sequence:
             - variables:
-                frame: "{{ frames[(repeat.index - 1) % (frames | count)] }}"
-                fade: "{{ 2 if repeat.index == 1 else 10 }}"
+                # The first frame is painted twice: coming from bright lights,
+                # some bulbs miss the first command.
+                frame: "{{ frames[([repeat.index - 2, 0] | max) % (frames | count)] }}"
+                fade: "{{ 2 if repeat.index == 1 else 1 if repeat.index == 2 else 10 }}"
             - repeat:
                 for_each: "{{ frame }}"
                 sequence:
