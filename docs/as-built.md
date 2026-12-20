@@ -93,7 +93,12 @@ Spotify's own playlists and the library's keep their place.
 that or starts with it ("my liked songs", "my Discover Weekly"). Otherwise the
 words are part of a title: "play My Way" plays the song. Before 2026-12-19 it
 searched the library for "way" and played a playlist with "Wayne" in its name.
-`tests/hub-voice-pick.py` checks 27 phrases on the hub.
+
+A name that is both a song and an album by the same artist plays the song
+("play Thriller"). "The album Thriller" or "Thriller album" plays the album.
+An album with exactly the name still beats a song that only nearly matches
+("play Rumours" is the album).
+`tests/hub-voice-pick.py` checks 33 phrases on the hub.
 
 "What's playing", "what song is this", "who sings this" and the like are
 answered from `sensor.now_playing` for the room (title and artist, "a record on
