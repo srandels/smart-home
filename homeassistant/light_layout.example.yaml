@@ -1,0 +1,71 @@
+# Example light layout. Every position here is made up: the real layout is a
+# floor plan of the house and stays on the hub, never in this repo.
+# Format and tools: scripts/light-layout.py.
+
+units: ft
+origin: Inside corner of the entryway, left of the front door. y grows into the house.
+
+rooms:
+  entryway:
+    outline: [[0, 0], [6, 0], [6, 8], [0, 8]]
+    ceiling: 9
+  dining_room:
+    outline: [[6, 0], [18, 0], [18, 12], [6, 12]]
+    ceiling: 9
+  kitchen:
+    outline: [[6, 12], [18, 12], [18, 24], [6, 24]]
+    ceiling: 9
+  back_patio:
+    outline: [[6, 24], [18, 24], [18, 34], [6, 34]]
+    ceiling: null
+
+fixtures:
+  entryway:
+    light: light.entryway
+    room: entryway
+    kind: flush
+    colour: true
+    bulbs:
+      - {entity: light.entryway_1, x: 3.0, y: 3.6, z: 8.5}
+      - {entity: light.entryway_2, x: 3.4, y: 4.2, z: 8.5}
+      - {entity: light.entryway_3, x: 2.6, y: 4.2, z: 8.5}
+  # Bulbs in order around the ring, clockwise seen from below.
+  dining_chandelier:
+    light: light.dining_chandelier
+    room: dining_room
+    kind: chandelier
+    shade: amber glass
+    colour: true
+    bulbs:
+      - {entity: light.dining_chandelier_1, x: 12.0, y: 5.0, z: 6.5}
+      - {entity: light.dining_chandelier_2, x: 12.9, y: 5.5, z: 6.5}
+      - {entity: light.dining_chandelier_3, x: 12.9, y: 6.5, z: 6.5}
+      - {entity: light.dining_chandelier_4, x: 12.0, y: 7.0, z: 6.5}
+      - {entity: light.dining_chandelier_5, x: 11.1, y: 6.5, z: 6.5}
+      - {entity: light.dining_chandelier_6, x: 11.1, y: 5.5, z: 6.5}
+  kitchen_peninsula:
+    light: light.kitchen_peninsula
+    room: kitchen
+    kind: pendant
+    colour: true
+    bulbs:
+      - {entity: light.kitchen_peninsula_1, x: 10.0, y: 14.0, z: 6.0}
+      - {entity: light.kitchen_peninsula_2, x: 13.0, y: 14.0, z: 6.0}
+  kitchen_sink:
+    light: light.kitchen_sink
+    room: kitchen
+    kind: pendant
+    shade: amber glass
+    colour: true
+    bulbs:
+      - {entity: light.kitchen_sink, x: 12.0, y: 23.0, z: 6.5}
+  # A string has a path, not bulbs.
+  outdoor_string_lights:
+    light: light.outdoor_string_lights
+    room: back_patio
+    kind: string
+    colour: true
+    path: [[6, 25], [18, 25], [18, 33]]
+
+anchors:
+  dining_table: {x: 12.0, y: 6.0}
