@@ -77,6 +77,14 @@ adaptive_lighting:
       - light.downstairs_bathroom
     <<: *daylight
 
+input_boolean:
+  # Off while the living room radar sits in its temporary place on the
+  # counter. Turn on once it is mounted and its zones are drawn; nothing else
+  # needs to change.
+  living_room_presence_lights:
+    name: Living room lights follow presence
+    icon: mdi:motion-sensor
+
 input_number:
   presence_dark_below:
     name: Presence lights only below this light level
@@ -164,6 +172,10 @@ automation:
       lux: "{{ states(lux_sensors.get(trigger.id, 'none')) | float(-1) }}"
       dark_below: "{{ states('input_number.presence_dark_below') | float(60) }}"
     conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'living_room'
+             or is_state('input_boolean.living_room_presence_lights', 'on') }}
       # Every light of the room is off. One left on means someone chose that.
       - condition: template
         value_template: >-
@@ -227,6 +239,10 @@ automation:
           - light.downstairs_bathroom
       light: "{{ lights[trigger.id] | select('has_value') | list }}"
     conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'living_room'
+             or is_state('input_boolean.living_room_presence_lights', 'on') }}
       - condition: template
         value_template: "{{ light | count > 0 }}"
       # The zoned radar follows three people at most. While it is tracking

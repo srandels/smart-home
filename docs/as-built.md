@@ -271,6 +271,10 @@ from its ID: the four the lighting package reads are listed above; the rest are
 `*.living_room_radar_*` (CO2 calibration, pressure, UV, per-target X/Y,
 per-zone counts, zone corners, status LED).
 
+- **The living room lights do not follow presence yet.**
+  `input_boolean.living_room_presence_lights` is off (owner's call,
+  2026-12-19) until the radar is mounted. Daylight following still runs.
+  Turn the helper on to start presence lighting there.
 - **Placement is temporary.** It sits on the kitchen counter facing the living
   room until cables are run; it will be mounted higher later. Until then the
   light level reads at counter height and may not match the room, and the
