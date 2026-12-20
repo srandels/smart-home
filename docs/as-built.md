@@ -285,6 +285,15 @@ still on from it is turned off when Night ends.
 Not checked yet: the automatic start at the time, and the turn-off when Night
 ends.
 
+## Goodnight (2026-12-20)
+
+`homeassistant/packages/goodnight.yaml`: "Goodnight" (`script.goodnight`) turns
+off every downstairs light. The entryway light by the stairs comes on, or
+stays on, for a minute to light the way up, then goes off. By voice: "good
+night", "we're going to bed", "it's bedtime", "time for bed", "lights out".
+By hand it is a script in Apple Home. The Christmas trees are left alone,
+because switching them off plays a jingle. Not run on the hub yet.
+
 ## Outdoor lights
 
 `homeassistant/packages/outdoor.yaml`: `light.outdoor_string_lights` turns on at

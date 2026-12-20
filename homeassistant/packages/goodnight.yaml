@@ -1,0 +1,96 @@
+# Goodnight: every downstairs light off as people go up to bed.
+#
+# Started by voice ("good night", "we're going to bed", "lights out" and the
+# like, heard by any satellite) or by hand: "Goodnight" is a script, so it is
+# in Apple Home and the hub's app.
+#
+# Everything goes off at once except the entryway light by the foot of the
+# stairs. That one comes on (in Night mode, as the dim amber nightlight) so
+# nobody crosses a dark room, and turns itself off a minute later.
+#
+# Left alone: the Christmas trees (switching them off plays a jingle on the
+# speakers), anything upstairs or outside, and the house mode.
+#
+# New downstairs lights are added to the list in the script.
+
+script:
+  goodnight:
+    alias: Goodnight
+    description: >-
+      Turns off every downstairs light. The entryway light by the stairs stays
+      on for a minute to light the way up, then goes off too.
+    icon: mdi:bed
+    # Said twice, it starts over: the minute by the stairs begins again.
+    mode: restart
+    sequence:
+      - variables:
+          lights:
+            - light.living_room_ceiling
+            - light.kitchen_ceiling
+            - light.kitchen_peninsula
+            - light.kitchen_sink
+            - light.dining_chandelier
+            - light.downstairs_hallway
+            - light.office_ceiling
+            - light.downstairs_bathroom
+          path: light.entryway
+          on_now: "{{ lights | select('is_state', 'on') | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ has_value(path) }}"
+        then:
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: "{{ path }}"
+      - if:
+          - condition: template
+            value_template: "{{ on_now | count > 0 }}"
+        then:
+          - action: light.turn_off
+            continue_on_error: true
+            target:
+              entity_id: "{{ on_now }}"
+            data:
+              transition: 3
+      # The late night lights (late_night.yaml) are no longer as they were set.
+      - action: input_boolean.turn_off
+        continue_on_error: true
+        target:
+          entity_id: input_boolean.late_night_lights_set
+      - delay: "00:01:00"
+      - if:
+          - condition: template
+            value_template: "{{ has_value(path) }}"
+        then:
+          - action: light.turn_off
+            continue_on_error: true
+            target:
+              entity_id: "{{ path }}"
+            data:
+              transition: 5
+
+automation:
+  - id: goodnight_voice
+    alias: "Goodnight: by voice"
+    description: >-
+      Starts the Goodnight script and answers at once; the script carries on
+      by itself for the minute the stairs light stays on.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: conversation
+        command:
+          - "good night"
+          - "goodnight"
+          - "night night"
+          - "(we're|we are|I'm|I am) (going|heading|off) to bed"
+          - "(we're|we are|I'm|I am) going (up|upstairs) [to bed]"
+          - "(it's|it is) bedtime"
+          - "time for bed"
+          - "lights out"
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.goodnight
+      - set_conversation_response: "Good night."
