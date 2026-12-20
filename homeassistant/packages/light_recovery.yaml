@@ -63,6 +63,7 @@ template:
         - light.living_room_ceiling_7
         - light.downstairs_hallway_1
         - light.downstairs_hallway_2
+        - light.downstairs_hallway_3
         - light.entryway_1
         - light.entryway_2
         - light.entryway_3
