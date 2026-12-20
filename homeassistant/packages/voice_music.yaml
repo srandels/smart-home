@@ -158,9 +158,11 @@ script:
   #   radio          the artist meant, an exact top artist, the track, top
   #                  artist, top track
   #   anything else  one of your playlists with exactly that name ("Discover
-  #                  Weekly", "Adele"), the artist meant, their album or track
-  #                  of that name, their track of nearly that name (a title
-  #                  heard slightly wrong: "Gangsters Paradise"), a
+  #                  Weekly", "Adele"), the artist meant, their track of that
+  #                  name, their album of that name (so "Thriller" is the song;
+  #                  say "the album Thriller" for the album), their track of
+  #                  nearly that name (a title heard slightly wrong:
+  #                  "Gangsters Paradise"), a
   #                  Spotify-made playlist of that name, a track of that name
   #                  in your library,
   #                  a Spotify playlist with the words in its name ("jazz"), an
@@ -391,7 +393,7 @@ script:
                 {% elif parsed.genre %}
                   {% set p = ns3.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
                 {% else %}
-                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or near_track or ns.made
+                  {% set p = ns.lib or ns3.artist or ns3.track or ns3.album or near_track or ns.made
                              or top_exact_track or ns.spotify_named or top_exact_artist or ns.track
                              or top_track or ns.playlist %}
                 {% endif %}
