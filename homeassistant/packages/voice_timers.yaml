@@ -1,0 +1,100 @@
+# Voice: timers, asked the way people ask.
+#
+# The satellite's timers are Home Assistant's own; this only adds ways of
+# saying things. Out of the box nearly every timer phrase needs the word
+# "timer" ("how much time is left on the timer"). With these:
+#
+#   "how much time is left", "how much longer", "how many minutes are left",
+#   "time left", "what's left"
+#   "when does the timer go off", "is the timer done", "check the timer",
+#   "are there any timers"
+#   "what's left on the pasta timer", "how much longer on the pasta"
+#   "add 5 minutes", "give me 2 more minutes", "5 more minutes"
+#   "take 5 minutes off", "remove 2 minutes"
+#   "cancel it", "end the timer", "turn off the timer"
+#   "hold the timer", "unpause the timer", "restart the timer"
+#
+# The answers are the built-in ones. A timer belongs to the satellite it was
+# set on, so these mean something only when spoken to a satellite.
+#
+# Each list adds to the built-in phrases for that command; nothing is replaced.
+# {timer_name:name}, {timer_minutes:minutes} and the like are the built-in
+# lists (a spoken name, a number from 1 to 100). Only phrases can be added
+# here, not fixed values, so "add a minute" is not understood: say "add one
+# minute".
+#
+# Sentence triggers in automations are tried before any of these, so a phrase
+# also caught by voice_music.yaml never gets here. That is why its "pause" and
+# "resume" take a room only after "in" or "on": "pause the timer" used to
+# pause the music.
+#
+# tests/hub-voice-timers.py lists the phrases and what each must be read as.
+
+conversation:
+  intents:
+    HassTimerStatus:
+      # Time left
+      - "how much [more] time [is|is there|[ha]s] (left|remaining) [on (it|that)]"
+      - "how much [more] time (do|have) (I|we) (have|got) [left]"
+      - "how much time remains"
+      - "how much more time"
+      - "how many [more] (seconds|minutes|hours) [are|are there] (left|remaining) [on (it|that)]"
+      - "how many [more] (seconds|minutes|hours) (do|have) (I|we) (have|got) [left]"
+      - "how many more (seconds|minutes|hours)"
+      - "how much longer [is left|is it|to go|(do|have) (I|we) (have|got)]"
+      - "how long [is|is there] (left|remaining|to go)"
+      - "[what is|what's|whats] [the] time (left|remaining)"
+      - "(what is|what's|whats) (left|remaining)"
+      # The timer, in other words
+      - "(what is|what's|whats|how much is|how much [time] remains) (left|remaining|on) [on] [the|my] timer[s]"
+      - "how much longer [is left] on [the|my] timer[s]"
+      - "when (does|will|is) ([the|my] timer|it) [going to] (go off|end|finish|ring|be done|be up|done|up)"
+      - "is [the|my] timer (done|finished|over|up|still going|still running|running|going) [yet]"
+      - "how (is|[i]s) [the|my] timer[s] [doing|going|looking]"
+      - "check [on] [the|my] timer[s]"
+      - "(is there|are there|do (I|we) have|have (I|we) got) (a|any) timer[s] [running|going|set|on]"
+      - "(what|which) timers (are (running|going|set|on)|(do|have) (I|we) (have|got) [running|going|set])"
+      # A named timer
+      - "(what is|what's|whats|how much is) (left|remaining) on [the|my] {timer_name:name} timer"
+      - "how much longer [is left] (on|for) [the|my] {timer_name:name} [timer]"
+      - "how much [more] time [is|is there] (left|remaining) (on|for) [the|my] {timer_name:name}"
+      - "how long [is|is there] (left|remaining) (on|for) [the|my] {timer_name:name}"
+      - "when (does|will|is) [the|my] {timer_name:name} timer [going to] (go off|end|finish|ring|be done|be up|done|up)"
+      - "is [the|my] {timer_name:name} timer (done|finished|over|up|still going|still running|running|going) [yet]"
+      - "how (is|[i]s) [the|my] {timer_name:name} timer [doing|going|looking]"
+      - "check [on] [the|my] {timer_name:name} timer"
+
+    HassIncreaseTimer:
+      - "add [another] {timer_seconds:seconds}( |-)[more ]second[s] [to (it|that)]"
+      - "add [another] {timer_minutes:minutes}( |-)[more ]minute[s] [to (it|that)]"
+      - "add [another] {timer_hours:hours}( |-)[more ]hour[s] [to (it|that)]"
+      - "add {timer_half:seconds} a minute [to (it|that)]"
+      - "(give (me|us|it)|I need|we need) [another] {timer_seconds:seconds}( |-)[more ]second[s]"
+      - "(give (me|us|it)|I need|we need) [another] {timer_minutes:minutes}( |-)[more ]minute[s]"
+      - "{timer_seconds:seconds} more second[s]"
+      - "{timer_minutes:minutes} more minute[s]"
+      - "another {timer_seconds:seconds}( |-)second[s]"
+      - "another {timer_minutes:minutes}( |-)minute[s]"
+      - "add [another] {timer_seconds:seconds}( |-)[more ]second[s] to [the|my] {timer_name:name}"
+      - "add [another] {timer_minutes:minutes}( |-)[more ]minute[s] to [the|my] {timer_name:name}"
+
+    HassDecreaseTimer:
+      - "(remove|take|subtract|knock) {timer_seconds:seconds}( |-)second[s] [off|away] [[from|off] (it|that)]"
+      - "(remove|take|subtract|knock) {timer_minutes:minutes}( |-)minute[s] [off|away] [[from|off] (it|that)]"
+      - "(take|knock) off {timer_seconds:seconds}( |-)second[s]"
+      - "(take|knock) off {timer_minutes:minutes}( |-)minute[s]"
+      - "{timer_seconds:seconds} second[s] less"
+      - "{timer_minutes:minutes} minute[s] less"
+
+    HassCancelTimer:
+      - "cancel (it|that)"
+      - "(end|clear|delete|remove|kill|turn off|switch off|dismiss) [the|my] timer"
+      - "(never mind|nevermind|forget) [about] [the|my] timer"
+      - "(end|clear|delete|kill|turn off|switch off|dismiss) [the|my] {timer_name:name} timer"
+
+    HassPauseTimer:
+      - "(hold|freeze) [the|my] timer"
+
+    HassUnpauseTimer:
+      - "(unpause|restart|unfreeze) [the|my] timer"
+      - "start [the|my] timer again"
