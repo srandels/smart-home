@@ -34,6 +34,12 @@ script:
             - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
+      # Berlin (berlin.yaml) keeps repainting the lights while it runs.
+      - action: script.turn_off
+        continue_on_error: true
+        target:
+          entity_id: script.berlin
+      - variables:
           on_now: "{{ lights | select('is_state', 'on') | list }}"
       - if:
           - condition: template

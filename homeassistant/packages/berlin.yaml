@@ -1,0 +1,188 @@
+# Berlin: a dim nightclub for the shared downstairs rooms.
+#
+# Every bulb is on at or near its lowest level (2 to 5 of 255) in a deep
+# colour, and the colours move slowly: a 10 second fade every 14 seconds.
+#
+#   Living room cans   the dance floor: red over the sofa, violet at the TV
+#                      wall; the two halves trade every fourth step
+#   Chandelier         the mirror ball: magenta, violet, indigo around the
+#                      ring, turning one bulb each step
+#   Kitchen cans       the corridor: indigo, with one red can that walks
+#                      around the ring of six
+#   Peninsula          the bar: one pendant magenta, one cyan, trading sides
+#                      every second step
+#   Sink, entryway     steady deep red: the exit sign and the door
+#
+# Blues and violets read dimmer than reds at the same level, so they sit a
+# notch higher. Chosen by eye on the real bulbs on 2026-12-20.
+#
+# Started by hand or by voice: "Berlin" is a script, so it is in Apple Home.
+# It ends when the chandelier is off (any way of turning the lights off,
+# Goodnight included), or after three hours, when the lights stay as they are.
+#
+# The bulb orders below come from the light layout on the hub (docs/as-built.md,
+# "Light layout"); if bulbs are swapped or re-paired, check them against it.
+#
+# Daylight following is held off these lights (manual control) for as long as
+# they stay on, or its next adjustment would repaint them. The hold only sticks
+# on a light that is on, so a light that is off is turned on first.
+
+script:
+  berlin:
+    alias: Berlin
+    description: >-
+      A dim nightclub downstairs: deep reds, violets and blues at the lowest
+      levels, moving slowly. Ends when the lights are turned off.
+    icon: mdi:disco-ball
+    mode: restart
+    sequence:
+      - variables:
+          groups:
+            - light.living_room_ceiling
+            - light.kitchen_ceiling
+            - light.kitchen_peninsula
+            - light.kitchen_sink
+            - light.dining_chandelier
+            - light.entryway
+          # Over the sofa, then at the TV wall.
+          living_back:
+            - light.living_room_ceiling_4
+            - light.living_room_ceiling_5
+            - light.living_room_ceiling_6
+          living_front:
+            - light.living_room_ceiling_1
+            - light.living_room_ceiling_2
+            - light.living_room_ceiling_3
+            - light.living_room_ceiling_7
+          # Around the ring, in order.
+          chandelier:
+            - light.dining_chandelier_4
+            - light.dining_chandelier_5
+            - light.dining_chandelier_1
+            - light.dining_chandelier_6
+            - light.dining_chandelier_2
+            - light.dining_chandelier_3
+          # Around the kitchen, in order.
+          cans:
+            - light.kitchen_ceiling_4
+            - light.kitchen_ceiling_5
+            - light.kitchen_ceiling_3
+            - light.kitchen_ceiling_6
+            - light.kitchen_ceiling_2
+            - light.kitchen_ceiling_1
+          red: [0, 100]
+          crimson: [350, 100]
+          magenta: [325, 100]
+          violet: [275, 100]
+          indigo: [245, 100]
+          cyan: [190, 100]
+          off_now: "{{ groups | select('is_state', 'off') | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ off_now | count > 0 }}"
+        then:
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: "{{ off_now }}"
+            data:
+              hs_color: "{{ red }}"
+              brightness: 2
+              transition: 0
+          - delay: 2
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_kitchen
+          lights:
+            - light.kitchen_ceiling
+            - light.kitchen_peninsula
+            - light.kitchen_sink
+            - light.dining_chandelier
+          manual_control: true
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_living_room
+          lights:
+            - light.living_room_ceiling
+          manual_control: true
+      - action: adaptive_lighting.set_manual_control
+        continue_on_error: true
+        data:
+          entity_id: switch.adaptive_lighting_entryway
+          lights:
+            - light.entryway
+          manual_control: true
+      - repeat:
+          # 770 steps of 14 seconds is three hours.
+          while:
+            - condition: template
+              value_template: >-
+                {{ repeat.index <= 770
+                   and (repeat.index == 1 or is_state('light.dining_chandelier', 'on')) }}
+          sequence:
+            - variables:
+                step: "{{ repeat.index - 1 }}"
+                fade: "{{ 2 if repeat.index == 1 else 10 }}"
+                swap: "{{ ((repeat.index - 1) // 4) % 2 == 1 }}"
+                ring_magenta: >-
+                  {% set ns = namespace(l=[]) %}{% for e in chandelier %}{% if (loop.index0 - step) % 3 == 0 %}{% set ns.l = ns.l + [e] %}{% endif %}{% endfor %}{{ ns.l }}
+                ring_violet: >-
+                  {% set ns = namespace(l=[]) %}{% for e in chandelier %}{% if (loop.index0 - step) % 3 == 1 %}{% set ns.l = ns.l + [e] %}{% endif %}{% endfor %}{{ ns.l }}
+                ring_indigo: >-
+                  {% set ns = namespace(l=[]) %}{% for e in chandelier %}{% if (loop.index0 - step) % 3 == 2 %}{% set ns.l = ns.l + [e] %}{% endif %}{% endfor %}{{ ns.l }}
+                red_can: "{{ cans[step % 6] }}"
+                bar_magenta: "light.kitchen_peninsula_{{ 1 if (step // 2) % 2 == 0 else 2 }}"
+                bar_cyan: "light.kitchen_peninsula_{{ 2 if (step // 2) % 2 == 0 else 1 }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: >-
+                  {{ ([] if swap else living_back) + [red_can, 'light.kitchen_sink'] }}
+              data:
+                hs_color: "{{ red }}"
+                brightness: 2
+                transition: "{{ fade }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: >-
+                  {{ (living_front if swap else []) + ['light.entryway'] }}
+              data:
+                hs_color: "{{ crimson }}"
+                brightness: 2
+                transition: "{{ fade }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ (living_back if swap else living_front) + ring_violet }}"
+              data:
+                hs_color: "{{ violet }}"
+                brightness: 5
+                transition: "{{ fade }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ cans | reject('eq', red_can) | list + ring_indigo }}"
+              data:
+                hs_color: "{{ indigo }}"
+                brightness: 5
+                transition: "{{ fade }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ ring_magenta + [bar_magenta] }}"
+              data:
+                hs_color: "{{ magenta }}"
+                brightness: 3
+                transition: "{{ fade }}"
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ bar_cyan }}"
+              data:
+                hs_color: "{{ cyan }}"
+                brightness: 3
+                transition: "{{ fade }}"
+            - delay: "{{ 4 if repeat.index == 1 else 14 }}"

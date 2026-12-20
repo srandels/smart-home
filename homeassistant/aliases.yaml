@@ -27,6 +27,12 @@ entities:
     - Christmas tree
     - Tree lights
 
+  # The dim nightclub scene (berlin.yaml).
+  script.berlin:
+    - Berlin
+    - Nightclub
+    - The club
+
   # The few lights left on for watching TV late (late_night.yaml).
   script.late_night_lights:
     - Late night
