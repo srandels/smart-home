@@ -34,7 +34,7 @@ conversation:
   intents:
     HassTimerStatus:
       # Time left
-      - "how much [more] time [is|is there|[ha]s] (left|remaining) [on (it|that)]"
+      - "how much [more] (time [is|is there]|time's|times) (left|remaining) [on (it|that)]"
       - "how much [more] time (do|have) (I|we) (have|got) [left]"
       - "how much time remains"
       - "how much more time"
@@ -50,18 +50,20 @@ conversation:
       - "how much longer [is left] on [the|my] timer[s]"
       - "when (does|will|is) ([the|my] timer|it) [going to] (go off|end|finish|ring|be done|be up|done|up)"
       - "is [the|my] timer (done|finished|over|up|still going|still running|running|going) [yet]"
-      - "how (is|[i]s) [the|my] timer[s] [doing|going|looking]"
+      - "(how is|how's|hows) [the|my] timer[s] [doing|going|looking]"
       - "check [on] [the|my] timer[s]"
       - "(is there|are there|do (I|we) have|have (I|we) got) (a|any) timer[s] [running|going|set|on]"
       - "(what|which) timers (are (running|going|set|on)|(do|have) (I|we) (have|got) [running|going|set])"
       # A named timer
       - "(what is|what's|whats|how much is) (left|remaining) on [the|my] {timer_name:name} timer"
       - "how much longer [is left] (on|for) [the|my] {timer_name:name} [timer]"
-      - "how much [more] time [is|is there] (left|remaining) (on|for) [the|my] {timer_name:name}"
-      - "how long [is|is there] (left|remaining) (on|for) [the|my] {timer_name:name}"
+      # Without the word "timer" only after "for": "left on the {name}"
+      # would read the built-in "left on the timer" as a timer called "timer".
+      - "how much [more] time [is|is there] (left|remaining) for [the|my] {timer_name:name}"
+      - "how long [is|is there] (left|remaining) for [the|my] {timer_name:name}"
       - "when (does|will|is) [the|my] {timer_name:name} timer [going to] (go off|end|finish|ring|be done|be up|done|up)"
       - "is [the|my] {timer_name:name} timer (done|finished|over|up|still going|still running|running|going) [yet]"
-      - "how (is|[i]s) [the|my] {timer_name:name} timer [doing|going|looking]"
+      - "(how is|how's|hows) [the|my] {timer_name:name} timer [doing|going|looking]"
       - "check [on] [the|my] {timer_name:name} timer"
 
     HassIncreaseTimer:
@@ -75,8 +77,6 @@ conversation:
       - "{timer_minutes:minutes} more minute[s]"
       - "another {timer_seconds:seconds}( |-)second[s]"
       - "another {timer_minutes:minutes}( |-)minute[s]"
-      - "add [another] {timer_seconds:seconds}( |-)[more ]second[s] to [the|my] {timer_name:name}"
-      - "add [another] {timer_minutes:minutes}( |-)[more ]minute[s] to [the|my] {timer_name:name}"
 
     HassDecreaseTimer:
       - "(remove|take|subtract|knock) {timer_seconds:seconds}( |-)second[s] [off|away] [[from|off] (it|that)]"
