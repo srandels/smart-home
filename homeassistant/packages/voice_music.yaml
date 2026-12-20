@@ -157,11 +157,14 @@ script:
   #   anything else  one of your playlists with exactly that name ("Discover
   #                  Weekly", "Adele"), the artist meant, their album or track
   #                  of that name, their track of nearly that name (a title
-  #                  heard slightly wrong: "Gangsters Paradise"), a playlist of
-  #                  that name (Spotify-made first), a track of that name in
-  #                  your library,
+  #                  heard slightly wrong: "Gangsters Paradise"), a
+  #                  Spotify-made playlist of that name, a track of that name
+  #                  in your library,
   #                  a Spotify playlist with the words in its name ("jazz"), an
-  #                  exact top artist, any exact track, top track
+  #                  exact top artist, any exact track, top track, and only
+  #                  then somebody else's playlist of that name. Other people's
+  #                  playlists rank below songs unless a playlist is asked for
+  #                  ("the playlist X", "X playlist") or a genre or mood.
   # Playlists and artists play shuffled; albums and tracks in order.
   voice_music_pick:
     alias: Voice - what to play
@@ -294,13 +297,15 @@ script:
                 {% set playlists = found.get('playlists', []) %}
                 {% set tracks = found.get('tracks', []) %}
                 {% set mine = lib.get('items', []) %}
-                {% set ns = namespace(lib=none, playlist=none, track=none, spotify=none,
+                {% set ns = namespace(lib=none, playlist=none, made=none, track=none, spotify=none,
                                       spotify_named=none, typed=none) %}
                 {% for p in mine %}
                   {% if ns.lib is none and n(p.name) == q %}{% set ns.lib = p %}{% endif %}
                 {% endfor %}
                 {% for p in playlists %}
-                  {% if n(p.name) == q and (ns.playlist is none or '/playlist/37i9dQZF' in p.uri) %}{% set ns.playlist = p %}{% endif %}
+                  {# Of exactly that name: one Spotify made, and anybody's. #}
+                  {% if n(p.name) == q and ns.made is none and '/playlist/37i9dQZF' in p.uri %}{% set ns.made = p %}{% endif %}
+                  {% if n(p.name) == q and ns.playlist is none %}{% set ns.playlist = p %}{% endif %}
                   {% if '/playlist/37i9dQZF' in p.uri %}
                     {% if ns.spotify is none %}{% set ns.spotify = p %}{% endif %}
                     {# The shortest name with the words is the most general one. #}
@@ -368,9 +373,9 @@ script:
                 {% elif parsed.genre %}
                   {% set p = ns3.artist or ns.spotify_named or ns.spotify or top_playlist or top_track %}
                 {% else %}
-                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or near_track or ns.playlist
+                  {% set p = ns.lib or ns3.artist or ns3.album or ns3.track or near_track or ns.made
                              or top_exact_track or ns.spotify_named or top_exact_artist or ns.track
-                             or top_track %}
+                             or top_track or ns.playlist %}
                 {% endif %}
                 {% if p %}
                   {% set kind = p.media_type %}
