@@ -57,6 +57,20 @@ assert bulbs[0] == {"entity": "light.den_ceiling_1", "x": 1.0, "y": 2.0, "z": 8.
 assert [b["entity"] for b in bulbs][-1] == "light.den_ceiling_11"
 assert again["fixtures"]["den_ceiling"]["kind"] == "can"
 
+# Spots placed from a scan before their bulbs are matched: waiting, drawn
+# with a question mark, and the inventory adds no blank bulbs next to them.
+scan = {"rooms": {"den": {"outline": [[0, 0], [9, 0], [9, 9]], "ceiling": 9}},
+        "fixtures": {"den_ceiling": {
+            "light": "light.den_ceiling", "room": "den", "kind": "can",
+            "bulbs": [{"entity": None, "x": 2.0, "y": 2.0, "z": 9.0},
+                      {"entity": None, "x": 6.0, "y": 2.0, "z": 9.0}]}}}
+mistakes, waiting = ll.check(scan)
+assert mistakes == [] and len(waiting) == 2, (mistakes, waiting)
+assert ll.render(scan).count(">?<") == 2
+assert len(ll.inventory(lights, scan)["fixtures"]["den_ceiling"]["bulbs"]) == 2
+scan["fixtures"]["den_ceiling"]["bulbs"][0]["x"] = None
+assert len(ll.check(scan)[0]) == 1
+
 # Mistakes are caught.
 bad = yaml.safe_load(open("homeassistant/light_layout.example.yaml"))
 bad["fixtures"]["kitchen_sink"]["room"] = "garage"

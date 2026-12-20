@@ -13,7 +13,13 @@ with made-up positions.
     light-layout.py render layout.yaml out.svg
                                            draw it, to check against the house
 
-inventory reads the hub: set -a && . ./.env && set +a first.
+    light-layout.py pull layout.yaml       fetch the layout from the hub
+    light-layout.py push layout.yaml       replace the hub's layout. Refused
+                                           if check finds a mistake. The hub
+                                           keeps the one it replaces.
+
+inventory, pull and push talk to the hub: set -a && . ./.env && set +a first.
+Keep the fetched file out of the repo.
 
 Format. Distances are feet. x runs left to right and y top to bottom on the
 drawing; z is height above the floor. `origin` says in words where 0,0 is.
@@ -21,11 +27,14 @@ drawing; z is height above the floor. `origin` says in words where 0,0 is.
     rooms:      area ID -> outline (corner points, in order) and ceiling height
     fixtures:   fixture ID -> light (the entity people switch), room, kind,
                 optional shade, and bulbs. Each bulb is an entity and x, y, z.
+                entity is null for a spot whose position is known but whose
+                bulb has not been matched to it yet.
                 A fixture's bulbs are listed in physical order: around a ring,
                 or along a row. A strip or string has `path` points instead of
                 bulbs.
     anchors:    things scenes are aimed at (sofa, tv, dining_table): x, y
 """
+import base64
 import json
 import os
 import re
@@ -61,6 +70,21 @@ def hub_lights():
     )
     with urllib.request.urlopen(request, timeout=20) as response:
         return [tuple(row) for row in json.loads(response.read())]
+
+
+def hub_action(name, data=None):
+    """Run one of the hub's light_layout actions; returns what it printed."""
+    url = os.environ.get("HA_URL", "http://homeassistant.local")
+    request = urllib.request.Request(
+        f"{url}/api/services/shell_command/{name}?return_response",
+        data=json.dumps(data or {}).encode(),
+        headers={
+            "Authorization": "Bearer " + os.environ["HA_TOKEN"],
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read())["service_response"]
 
 
 def inventory(lights, old=None):
@@ -102,6 +126,11 @@ def inventory(lights, old=None):
             continue
         bulbs = fixture.setdefault("bulbs", [])
         known = {b["entity"] for b in bulbs}
+        # Spots placed from a scan before their bulbs were matched (entity
+        # null) are left for the matching step; no blank entries are added
+        # next to them.
+        if any(b.get("entity") is None for b in bulbs):
+            continue
         for _, bulb in sorted(members.get(entity, [(0, entity)])):
             if bulb not in known:
                 bulbs.append({"entity": bulb, "x": None, "y": None, "z": None})
@@ -135,8 +164,13 @@ def check(layout):
             continue
         if not fixture.get("bulbs"):
             mistakes.append(f"fixture {name}: no bulbs and no path")
-        for bulb in fixture.get("bulbs") or []:
+        for n, bulb in enumerate(fixture.get("bulbs") or [], 1):
             entity = bulb.get("entity")
+            if entity is None:
+                unplaced.append(f"fixture {name}: spot {n} has no bulb matched to it")
+                if any(bulb.get(k) is None for k in "xy"):
+                    mistakes.append(f"fixture {name}: spot {n} has neither a bulb nor a position")
+                continue
             if entity in seen:
                 mistakes.append(f"{entity} is listed twice")
             seen.add(entity)
@@ -159,7 +193,7 @@ def render(layout):
         points += [tuple(p) for p in fixture.get("path") or []]
         for bulb in fixture.get("bulbs") or []:
             if bulb.get("x") is None or bulb.get("y") is None:
-                waiting.append(bulb["entity"])
+                waiting.append(bulb.get("entity") or f"{name}: unmatched spot")
             else:
                 placed.append((name, fixture, bulb))
                 points.append((bulb["x"], bulb["y"]))
@@ -207,10 +241,11 @@ def render(layout):
         x, y = px(bulb["x"], bulb["y"])
         fill = "#e8a200" if fixture.get("colour", True) else "#fff"
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{fill}" stroke="#333"/>')
-        number = re.search(r"_(\d+)$", bulb["entity"])
-        if number and len(fixture.get("bulbs") or []) > 1:
+        number = re.search(r"_(\d+)$", bulb.get("entity") or "")
+        mark = number.group(1) if number else "" if bulb.get("entity") else "?"
+        if mark and len(fixture.get("bulbs") or []) > 1:
             out.append(f'<text x="{x:.1f}" y="{y + 3.5:.1f}" text-anchor="middle"'
-                       f' font-size="8">{number.group(1)}</text>')
+                       f' font-size="8">{mark}</text>')
         if name not in labelled:
             labelled.add(name)
             out.append(f'<text x="{x + 9:.1f}" y="{y - 8:.1f}">{name}</text>')
@@ -239,6 +274,24 @@ def main(argv):
         for line in unplaced:
             print("WAITING", line)
         return 1 if mistakes else 0
+    if len(argv) == 3 and argv[1] == "pull":
+        answer = hub_action("light_layout_read")
+        if answer["returncode"] != 0:
+            print("The hub has no layout yet.", file=sys.stderr)
+            return 1
+        with open(argv[2], "w") as handle:
+            handle.write(answer["stdout"] + "\n")
+        return 0
+    if len(argv) == 3 and argv[1] == "push":
+        mistakes, _ = check(load(argv[2]))
+        if mistakes:
+            print("Not sent:", *mistakes, sep="\n  ", file=sys.stderr)
+            return 1
+        with open(argv[2], "rb") as handle:
+            content = base64.b64encode(handle.read()).decode()
+        answer = hub_action("light_layout_write", {"content": content})
+        print(answer["stdout"] or answer["stderr"])
+        return 0 if answer["returncode"] == 0 else 1
     if len(argv) == 4 and argv[1] == "render":
         with open(argv[3], "w") as handle:
             handle.write(render(load(argv[2])))
