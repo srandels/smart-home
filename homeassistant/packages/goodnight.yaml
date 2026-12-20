@@ -34,11 +34,14 @@ script:
             - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
-      # Berlin (scene_berlin.yaml) keeps repainting the lights while it runs.
+      # Moving scenes (scene_berlin.yaml, scene_valor.yaml) keep repainting the
+      # lights while they run.
       - action: script.turn_off
         continue_on_error: true
         target:
-          entity_id: script.berlin
+          entity_id:
+            - script.berlin
+            - script.valor
       - variables:
           on_now: "{{ lights | select('is_state', 'on') | list }}"
       - if:

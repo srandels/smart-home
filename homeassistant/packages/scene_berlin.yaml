@@ -6,7 +6,7 @@
 # levels, moving slowly. Ends when one of its lights is turned off, or after
 # three hours.
 #
-# source: e16a34bbe05b9ca2bc5046b7f4d40bdc9ad2c560985c453c3db4062805c97c84
+# source: 1dfbb5c587d61bc6d065e14690d205d4f2203d184fe699ebe7640d8af8ded548
 
 script:
   berlin:

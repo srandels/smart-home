@@ -1,0 +1,39 @@
+name: Valor
+description: >-
+  A bright, soft coffee shop downstairs: blush and rose pinks, a little sage
+  green, clean white over the kitchen, hot pink over the counter, blue at the door. Moves very slowly. Ends when one of its
+  lights is turned off, or after three hours.
+icon: mdi:coffee
+step: 20
+fade: 15
+lasts: 180
+levels:
+  default: 210
+  soft_white: 255
+  hot_pink: 180
+  periwinkle: 180
+  sage: 160
+layers:
+  # The coffee bar: clean white to work under.
+  - where: {fixture: kitchen_ceiling}
+    colour: soft_white
+  # The neon over the counter.
+  - where: {fixture: kitchen_peninsula}
+    colour: hot_pink
+  - where: {fixture: kitchen_sink}
+    colour: rose
+  # The disco ball: turns one bulb each step.
+  - where: {fixture: dining_chandelier}
+    pattern: [rose, blush, soft_white]
+    shift: 1
+  # The seating: a pink wash over the sofa that breathes between two pinks.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    sequence: [blush, rose]
+    hold: 3
+  # The TV wall: blush in the middle, a plant in each corner.
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    order: x
+    pattern: [sage, blush, blush, sage]
+  # The sign by the door, in the blue of the logo.
+  - where: {fixture: entryway}
+    colour: periwinkle

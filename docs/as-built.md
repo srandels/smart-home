@@ -306,6 +306,15 @@ tuned live first and saved by hand, then moved to a scene file the same day.
 The generated script was run on the hub on 2026-12-20: it moved as designed
 and stopped when one of its lights was turned off.
 
+Valor (`light_scenes/valor.yaml`, `script.valor`, 2026-12-20) is the second:
+a bright, soft coffee shop after a local roaster's pink cafe. Clean white
+kitchen cans at full, pink peninsula pendants, a rose sink pendant, the
+chandelier turning rose, blush and white, a blush-to-rose wash over the sofa,
+sage green in the two TV-wall corners and a soft blue entryway, most of it at
+about 80%. It moves every 20 seconds with a 15 second fade and ends like
+Berlin. Voice names "Valor", "coffee shop", "the cafe". Tuned live with
+`play`; the saved script has not been run on the hub yet.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 
