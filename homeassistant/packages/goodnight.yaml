@@ -8,8 +8,10 @@
 # stairs. That one comes on (in Night mode, as the dim amber nightlight) so
 # nobody crosses a dark room, and turns itself off a minute later.
 #
-# Left alone: the Christmas trees (switching them off plays a jingle on the
-# speakers), anything upstairs or outside, and the house mode.
+# The Christmas trees go off too, without their usual jingle: the jingle
+# (christmas_trees.yaml) stays quiet while this script is running.
+#
+# Left alone: anything upstairs or outside, and the house mode.
 #
 # New downstairs lights are added to the list in the script.
 
@@ -17,8 +19,9 @@ script:
   goodnight:
     alias: Goodnight
     description: >-
-      Turns off every downstairs light. The entryway light by the stairs stays
-      on for a minute to light the way up, then goes off too.
+      Turns off every downstairs light and the Christmas trees, quietly. The
+      entryway light by the stairs stays on for a minute to light the way up,
+      then goes off too.
     icon: mdi:bed
     # Said twice, it starts over: the minute by the stairs begins again.
     mode: restart
@@ -53,6 +56,15 @@ script:
               entity_id: "{{ on_now }}"
             data:
               transition: 3
+      # The plugs themselves, not "Christmas Trees", which would start a song.
+      - if:
+          - condition: template
+            value_template: "{{ is_state('switch.christmas_trees', 'on') }}"
+        then:
+          - action: switch.turn_off
+            continue_on_error: true
+            target:
+              entity_id: switch.christmas_trees
       # The late night lights (late_night.yaml) are no longer as they were set.
       - action: input_boolean.turn_off
         continue_on_error: true
