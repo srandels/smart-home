@@ -230,16 +230,29 @@ their ordinary bulbs for now.
 
 Scenes are on hold until every bulb is paired and placed. They will be written
 against a layout: each bulb's position in feet, its room, fixture and kind.
-The real layout is a floor plan of the house, so it is not in this repo; it
-will be one file on the hub, `/config/light_layout.yaml`, next to
-`secrets.yaml`. `homeassistant/light_layout.example.yaml` shows the format with
-made-up positions.
+The real layout is a floor plan of the house, so it is not in this repo. It is
+one file on the hub, `/config/light_layout.yaml`, next to `secrets.yaml`, and
+is in the hub's backups. `homeassistant/light_layout.example.yaml` shows the
+format with made-up positions.
 
-`scripts/light-layout.py` lists every light on the hub as a layout with no
-positions (`inventory`, which also adds newly paired bulbs to an existing
-layout without touching what is placed), reports what is wrong or still
-unplaced (`check`) and draws it (`render`). Not built yet: reading and writing
-the file on the hub, and getting positions from a room scan.
+- On the hub (`homeassistant/packages/light_layout.yaml`):
+  `shell_command.light_layout_read` returns the file and
+  `shell_command.light_layout_write` replaces it, refusing anything that is
+  not a layout and keeping the one it replaces as `light_layout.yaml.bak`.
+  Nothing on the hub reads the layout yet.
+- From a computer on the home network (`scripts/light-layout.py`): `pull` and
+  `push` fetch and replace the hub's file; `inventory` lists every light on
+  the hub and adds newly paired bulbs to a layout without touching what is
+  placed; `check` reports what is wrong or still waiting; `render` draws it.
+  Keep the fetched file outside the repo.
+- Positions come from a LiDAR scan of the downstairs (Polycam, free plan, 3D
+  Space, exported as GLB) taken 2026-12-19. The cans and the ceiling mounts of
+  the pendants and chandelier are read off the ceiling in the scan. Hanging
+  fixtures themselves do not show up in it, so their heights and the
+  chandelier's ring are measured by hand. The office, the downstairs bathroom
+  and the patio were not in the scan.
+- A spot whose position is known but whose bulb is not (`entity: null`) is
+  matched by flashing the bulbs one at a time.
 
 ## Outdoor lights
 

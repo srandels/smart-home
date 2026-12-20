@@ -1,0 +1,15 @@
+# Light layout: where every bulb physically is, for scenes to use.
+#
+# The layout is a floor plan of the house, so it is one file on the hub,
+# /config/light_layout.yaml, next to secrets.yaml, and is never in the repo.
+# These two actions are how it is read and replaced from outside the hub
+# (scripts/light-layout.py pull and push). Both answer with what the script
+# printed (response_variable).
+#
+# Nothing reads the layout on the hub yet: scenes are still to come.
+
+shell_command:
+  light_layout_read: sh /config/repo/homeassistant/light_layout.sh read
+  # content: the whole layout, base64. Refused unless it is YAML with rooms
+  # and fixtures. The layout it replaces is kept as light_layout.yaml.bak.
+  light_layout_write: sh /config/repo/homeassistant/light_layout.sh write {{ content }}
