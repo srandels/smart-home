@@ -86,7 +86,7 @@ PACKAGES = os.path.join(REPO, "homeassistant", "packages")
 LIGHTING = os.path.join(PACKAGES, "lighting.yaml")
 
 # Changing what build writes makes every saved scene stale until rebuilt.
-GENERATOR = 1
+GENERATOR = 2
 LOWEST = 2
 SCENE_KEYS = {"name", "description", "icon", "step", "fade", "lasts", "levels", "layers"}
 LAYER_KEYS = {"where", "order", "colour", "pattern", "sequence", "shift", "hold", "level"}
@@ -623,8 +623,10 @@ def build(path, scene, frames, layout):
             "                        or wake | selectattr('e', 'is_state', 'off') | list | count == 0) }}",
             "          sequence:",
             "            - variables:",
-            "                frame: \"{{ frames[(repeat.index - 1) % (frames | count)] }}\"",
-            f"                fade: \"{{{{ 2 if repeat.index == 1 else {scene.get('fade', 2)} }}}}\"",
+            "                # The first frame is painted twice: coming from bright lights,",
+            "                # some bulbs miss the first command.",
+            "                frame: \"{{ frames[([repeat.index - 2, 0] | max) % (frames | count)] }}\"",
+            f"                fade: \"{{{{ 2 if repeat.index == 1 else 1 if repeat.index == 2 else {scene.get('fade', 2)} }}}}\"",
             *["            " + line for line in paint_step],
             f"            - delay: \"{{{{ 4 if repeat.index == 1 else {scene['step']} }}}}\"",
         ]
@@ -633,6 +635,9 @@ def build(path, scene, frames, layout):
             "      - variables:",
             "          frame: \"{{ frames[0] }}\"",
             f"          fade: {scene.get('fade', 2)}",
+            *["      " + line for line in paint_step],
+            "      # Again: coming from bright lights, some bulbs miss the first command.",
+            "      - delay: 4",
             *["      " + line for line in paint_step],
         ]
     return "\n".join(lines) + "\n"
