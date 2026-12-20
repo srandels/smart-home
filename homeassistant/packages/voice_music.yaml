@@ -16,7 +16,8 @@
 #   "what's playing", "what song is this", "who sings this"
 #
 # Any of these can end with a room: "pause in the bedroom", "volume 20 in the
-# living room".
+# living room". Pause and resume need the "in" or "on", so that "pause the
+# timer" is left for the timer (voice_timers.yaml).
 #
 # Which room, in order (script.voice_music_target):
 #   1. A room named at the end, if it has speakers. A room without them gets
@@ -491,7 +492,8 @@ automation:
         id: pause
         command:
           - "pause"
-          - "pause {where}"
+          - "pause [the] music"
+          - "pause [[the] music] (in|on) {where}"
           - "stop [the] music"
           - "stop [the] music {where}"
       - trigger: conversation
@@ -499,9 +501,11 @@ automation:
         command:
           - "play"
           - "resume"
-          - "resume {where}"
+          - "resume [the] music"
+          - "resume [[the] music] (in|on) {where}"
           - "unpause"
-          - "unpause {where}"
+          - "unpause [the] music"
+          - "unpause [[the] music] (in|on) {where}"
       - trigger: conversation
         id: next
         command:

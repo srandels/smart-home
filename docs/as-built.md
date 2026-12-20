@@ -100,6 +100,27 @@ answered from `sensor.now_playing` for the room (title and artist, "a record on
 the turntable", "the TV"). Paused counts as nothing playing.
 `tests/hub-whats-playing.py` checks the wording and the phrases on the hub.
 
+Timers on the satellite are Home Assistant's own. Out of the box nearly every
+timer phrase needs the word "timer"; `homeassistant/packages/voice_timers.yaml`
+adds the ways people ask without it: "how much time is left", "how much
+longer", "how many minutes are left", "when does it go off", "add 5 minutes",
+"give me 2 more minutes", "take 2 minutes off", "cancel it", "hold the timer".
+The answers are the built-in ones. Checked on 2026-12-19 on the kitchen
+satellite with a real timer (typed, not spoken): set, asked, added to, paused,
+resumed, shortened and cancelled. `tests/hub-voice-timers.py` checks 110
+phrases on the hub by parsing them only.
+
+- Added phrases go live with an ordinary deploy; no restart.
+- "Pause the timer" and "resume the timer" used to pause and resume the music,
+  because the music controls took any words after "pause". They now take a
+  room only after "in" or "on" ("pause in the living room"); "pause the living
+  room" no longer works.
+- Not understood: "add a minute" (say "add one minute"). The package can add
+  phrases but not fixed values, and "a" is not a number. That would need a
+  `custom_sentences` folder on the hub, outside the packages.
+- A name without the word "timer" is understood after "for" or "how much
+  longer on" ("how much longer on the pasta"), not after "left on".
+
 ## Apple Home
 
 One HomeKit Bridge, configured in `homeassistant/packages/apple_home.yaml`. Lights,
