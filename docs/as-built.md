@@ -196,14 +196,16 @@ one Zigbee group, so they change at the same instant.
 | Light | Bulbs | Area |
 |---|---|---|
 | `light.kitchen_ceiling` (group) | `light.kitchen_ceiling_1` to `_6`, the BR30 cans | `kitchen` |
+| `light.living_room_ceiling` (group) | `light.living_room_ceiling_1` to `_7`, the BR30 cans | `living_room` |
 | `light.kitchen_peninsula` (group) | `light.kitchen_peninsula_1`, `_2` | `kitchen` |
 | `light.kitchen_sink` | single bulb | `kitchen` |
 | `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_6` | `dining_room` |
 | `light.entryway` (group) | `light.entryway_1` to `_3`, one fixture inside the front door | `entryway` |
 
-Still to come: the BR30 cans in the living room (`light.living_room_ceiling`)
-and the hallway (`light.downstairs_hallway`). The two kitchen cans over the
-cabinets take a different bulb shape and keep ordinary bulbs for now. The office cans are on a Lutron dimmer and keep
+Still to come: the hallway (`light.downstairs_hallway`), which has three cans
+that are not BR30 and need other bulbs. The two kitchen cans over the cabinets
+are also a different shape. Both keep ordinary bulbs for now. 13 of the 20
+BR30s are in use; 7 are spare. The office cans are on a Lutron dimmer and keep
 their ordinary bulbs for now.
 
 - Pairing and naming are done with `zha_onboard.py`, next to the other local
