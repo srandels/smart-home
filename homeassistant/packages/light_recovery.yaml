@@ -45,8 +45,6 @@ template:
         - light.kitchen_ceiling_4
         - light.kitchen_ceiling_5
         - light.kitchen_ceiling_6
-        - light.kitchen_ceiling_7
-        - light.kitchen_ceiling_8
         - light.kitchen_peninsula_1
         - light.kitchen_peninsula_2
         - light.kitchen_sink
