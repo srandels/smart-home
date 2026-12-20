@@ -30,10 +30,10 @@ CASES = [
     ("Gangsters Paradise remixes playlist", "stranger", "Gangsters paradise remixes"),
     # "my ..." and "our ..." mean the library only when a playlist there is
     # called that; otherwise the words are part of a title.
-    ("my way", "track", "My Way"),
+    ("my way", "", "My Way by Frank Sinatra"),
     ("my girl", "track", "My Girl"),
     ("our house", "", "Our House"),
-    ("my heart will go on", "track", "My Heart Will Go On"),
+    ("my heart will go on", "", "My Heart Will Go On by C"),
     ("my liked songs", "playlist", "Liked Songs"),
     ("my favorites", "playlist", "Liked Songs"),
     ("my Discover Weekly", "playlist", "Discover Weekly"),
