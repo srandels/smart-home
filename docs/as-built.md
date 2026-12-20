@@ -189,19 +189,21 @@ them in Home Assistant and remove this package.
 
 ## Zigbee bulbs (from 2026-12-19)
 
-Third Reality colour bulbs, paired straight to the ZBT-2. The A19 model is
-3RCB01057Z: colour and 2200 to 7040 K white. The bulbs on one wall switch are
+Third Reality colour bulbs, paired straight to the ZBT-2. The A19s and the
+BR30s both report model 3RCB01057Z: colour and 2200 to 7040 K white. The bulbs on one wall switch are
 one Zigbee group, so they change at the same instant.
 
 | Light | Bulbs | Area |
 |---|---|---|
+| `light.kitchen_ceiling` (group) | `light.kitchen_ceiling_1` to `_6`, the BR30 cans | `kitchen` |
 | `light.kitchen_peninsula` (group) | `light.kitchen_peninsula_1`, `_2` | `kitchen` |
 | `light.kitchen_sink` | single bulb | `kitchen` |
 | `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_6` | `dining_room` |
 | `light.entryway` (group) | `light.entryway_1` to `_3`, one fixture inside the front door | `entryway` |
 
-Still to come: the BR30 cans (`light.kitchen_ceiling`, `light.living_room_ceiling`,
-`light.downstairs_hallway`). The office cans are on a Lutron dimmer and keep
+Still to come: the BR30 cans in the living room (`light.living_room_ceiling`)
+and the hallway (`light.downstairs_hallway`). The two kitchen cans over the
+cabinets take a different bulb shape and keep ordinary bulbs for now. The office cans are on a Lutron dimmer and keep
 their ordinary bulbs for now.
 
 - Pairing and naming are done with `zha_onboard.py`, next to the other local
