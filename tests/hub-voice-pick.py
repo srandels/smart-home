@@ -28,6 +28,15 @@ CASES = [
     ("Gangsters Paradise remixes", "track", ""),
     ("the playlist Gangsters Paradise remixes", "stranger", "Gangsters paradise remixes"),
     ("Gangsters Paradise remixes playlist", "stranger", "Gangsters paradise remixes"),
+    # "my ..." and "our ..." mean the library only when a playlist there is
+    # called that; otherwise the words are part of a title.
+    ("my way", "track", "My Way"),
+    ("my girl", "track", "My Girl"),
+    ("our house", "", "Our House"),
+    ("my heart will go on", "track", "My Heart Will Go On"),
+    ("my liked songs", "playlist", "Liked Songs"),
+    ("my favorites", "playlist", "Liked Songs"),
+    ("my Discover Weekly", "playlist", "Discover Weekly"),
     # Unchanged by those rules
     ("gangstas paradise", "album", "Gangsta's Paradise by Coolio"),
     ("Miles Davis", "artist", "Miles Davis"),
