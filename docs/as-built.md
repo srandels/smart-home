@@ -205,6 +205,21 @@ their ordinary bulbs for now.
 - Apple Home shows the groups and single-bulb lights, not the bulbs inside a
   group.
 
+## Light layout (started 2026-12-19)
+
+Scenes are on hold until every bulb is paired and placed. They will be written
+against a layout: each bulb's position in feet, its room, fixture and kind.
+The real layout is a floor plan of the house, so it is not in this repo; it
+will be one file on the hub, `/config/light_layout.yaml`, next to
+`secrets.yaml`. `homeassistant/light_layout.example.yaml` shows the format with
+made-up positions.
+
+`scripts/light-layout.py` lists every light on the hub as a layout with no
+positions (`inventory`, which also adds newly paired bulbs to an existing
+layout without touching what is placed), reports what is wrong or still
+unplaced (`check`) and draws it (`render`). Not built yet: reading and writing
+the file on the hub, and getting positions from a room scan.
+
 ## Outdoor lights
 
 `homeassistant/packages/outdoor.yaml`: `light.outdoor_string_lights` turns on at
