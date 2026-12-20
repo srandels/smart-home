@@ -285,6 +285,16 @@ still on from it is turned off when Night ends.
 Not checked yet: the automatic start at the time, and the turn-off when Night
 ends.
 
+## Berlin (2026-12-20)
+
+`homeassistant/packages/berlin.yaml`: "Berlin" (`script.berlin`) is the first
+fun scene, a dim nightclub for the shared downstairs rooms. Every bulb is at 2
+to 5 of 255 in deep red, violet, indigo, magenta or cyan, laid out by position
+and moving slowly (a 10 second fade every 14 seconds). It ends when the lights
+are turned off, Goodnight included, or after three hours. It is a script, so it
+is in Apple Home; voice names "Berlin", "nightclub", "the club". Tuned live
+first, then saved; the user may adjust it later.
+
 ## Goodnight (2026-12-20)
 
 `homeassistant/packages/goodnight.yaml`: "Goodnight" (`script.goodnight`) turns
