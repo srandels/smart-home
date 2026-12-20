@@ -88,7 +88,12 @@ Other people's playlists rank below songs: a playlist somebody else made is
 only picked for a plain name when no song fits at all. Saying "the playlist X"
 or "X playlist" still finds it, and genres and moods still go to playlists.
 Spotify's own playlists and the library's keep their place.
-`tests/hub-voice-pick.py` checks 20 phrases on the hub.
+
+"My ..." and "our ..." mean the library only when a playlist there is called
+that or starts with it ("my liked songs", "my Discover Weekly"). Otherwise the
+words are part of a title: "play My Way" plays the song. Before 2026-12-19 it
+searched the library for "way" and played a playlist with "Wayne" in its name.
+`tests/hub-voice-pick.py` checks 27 phrases on the hub.
 
 "What's playing", "what song is this", "who sings this" and the like are
 answered from `sensor.now_playing` for the room (title and artist, "a record on

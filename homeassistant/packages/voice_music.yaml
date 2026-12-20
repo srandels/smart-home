@@ -134,8 +134,10 @@ script:
   # Reading the phrase, in order:
   #   "something like X", "music like X", "more like X", "X radio"
   #       endless radio built from X
-  #   "my X", "our X"      a playlist in the library first ("my liked songs",
-  #                        "my favorites", "my Discover Weekly")
+  #   "my X", "our X"      the library playlist called X or starting with X
+  #                        ("my liked songs", "my favorites", "my Discover
+  #                        Weekly"); with no such playlist the words are part
+  #                        of the name ("My Way", "Our House")
   #   "songs by X"         the artist X
   #   "the album X", "the song X", "the artist X", "the playlist X",
   #   "X album", "X playlist"
@@ -206,7 +208,8 @@ script:
             {{ {'core': ns.core | trim, 'type': t, 'mine': ns.mine, 'genre': ns.genre,
                 'radio': ns.radio, 'by_name': by[0] | trim, 'by_artist': by[1] | trim} }}
           result: {}
-      # Yours: a library playlist.
+      # Yours: a library playlist whose name is, or starts with, the words.
+      # Anything else after "my" is part of a title ("My Way", "Our House").
       - if:
           - condition: template
             value_template: "{{ parsed.mine }}"
@@ -223,8 +226,16 @@ script:
             response_variable: lib
           - variables:
               result: >-
-                {% set items = lib.get('items', []) %}
-                {% set p = items | first if items else none %}
+                {% macro n(x) %}{{ (x or '') | lower | replace('&', 'and') | regex_replace('[^\w ]', '')
+                   | regex_replace('^the ', '') | regex_replace('\s+', ' ') | trim }}{% endmacro %}
+                {% set liked = parsed.core in ['liked songs', 'likes', 'liked', 'music', 'songs',
+                   'favorites', 'favourites', 'favorite songs', 'favourite songs'] %}
+                {% set q = (n('liked' if liked else parsed.core) | string | trim) ~ ' ' %}
+                {% set ns = namespace(p=none) %}
+                {% for x in lib.get('items', []) %}
+                  {% if ns.p is none and ((n(x.name) | string | trim) ~ ' ').startswith(q) %}{% set ns.p = x %}{% endif %}
+                {% endfor %}
+                {% set p = ns.p %}
                 {{ {'uri': p.uri, 'type': 'playlist', 'label': p.name | trim,
                     'radio': false, 'shuffle': true} if p else {} }}
       # "X by Y": that track or album by that artist.
@@ -263,7 +274,13 @@ script:
             value_template: "{{ not result }}"
         then:
           - variables:
-              words: "{{ parsed.core if (parsed.mine or parsed.by_name == '') else (phrase | lower | trim) }}"
+              # "my ..." that was not a library playlist keeps its "my".
+              words: >-
+                {% if parsed.mine and not (parsed.type or parsed.genre or parsed.radio) %}
+                {{- phrase | lower | trim | regex_replace('[.!?]+$', '') }}
+                {%- else %}
+                {{- parsed.core if (parsed.mine or parsed.by_name == '') else (phrase | lower | trim) }}
+                {%- endif %}
           - action: music_assistant.search
             data:
               config_entry_id: "{{ entry }}"
