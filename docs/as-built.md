@@ -285,15 +285,27 @@ still on from it is turned off when Night ends.
 Not checked yet: the automatic start at the time, and the turn-off when Night
 ends.
 
-## Berlin (2026-12-20)
+## Light scenes (2026-12-20)
 
-`homeassistant/packages/berlin.yaml`: "Berlin" (`script.berlin`) is the first
-fun scene, a dim nightclub for the shared downstairs rooms. Every bulb is at 2
-to 5 of 255 in deep red, violet, indigo, magenta or cyan, laid out by position
-and moving slowly (a 10 second fade every 14 seconds). It ends when the lights
-are turned off, Goodnight included, or after three hours. It is a script, so it
-is in Apple Home; voice names "Berlin", "nightclub", "the club". Tuned live
-first, then saved; the user may adjust it later.
+Scenes are designed from where the bulbs are, with `scripts/light-scene.py`;
+how to use it is in `docs/light-scenes.md`. A scene is one file in
+`homeassistant/light_scenes/` that names colours from the shared palette
+(`palette.yaml` there, every colour judged by eye on the real bulbs) and aims
+them by fixture, room and position. It never names a bulb. The tool reads the
+light layout from the hub and turns the scene file into a moving picture of
+the floor plan, a live run on the real lights, and the saved hub script
+(`homeassistant/packages/scene_<id>.yaml`, generated, not edited by hand).
+A test fails if a scene file changes without its script being rebuilt.
+
+Berlin (`light_scenes/berlin.yaml`, `script.berlin`) is the first: a dim
+nightclub for the shared downstairs rooms, every bulb at 2 to 5 of 255 in deep
+red, violet, indigo, magenta or cyan, moving slowly (a 10 second fade every
+14 seconds). It ends when one of its lights is turned off, Goodnight included,
+or after three hours. Voice names "Berlin", "nightclub", "the club". It was
+tuned live first and saved by hand, then moved to a scene file the same day.
+
+The late night lights (`late_night.yaml`) are still written by hand: they have
+a start time and a morning turn-off of their own.
 
 ## Goodnight (2026-12-20)
 

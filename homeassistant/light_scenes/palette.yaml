@@ -1,0 +1,27 @@
+# Colours for light scenes (scripts/light-scene.py, docs/light-scenes.md).
+#
+# Every colour here was judged by eye on the real bulbs, or is waiting to be.
+# A colour is `hs` (hue 0 to 360, saturation 0 to 100) or `kelvin` for a white.
+# Add a colour once it has been tried in the room; note what was learned.
+#
+# Tried and rejected, so nobody tries them again:
+#   yellow  hs [55, 100]   looks greenish and a little sickly; go warmer
+#   pink    hs [310, 90]   reads as purple
+#   amber at hue 24 is too red, at 31 too yellow; 28 is the one
+
+# The nightlight: warmer than the warmest white the bulbs have. Night mode's
+# colour (lighting.yaml) and the late night lights.
+amber: {hs: [28, 100]}
+
+# Berlin, 2026-12-20. At the same level the blues and violets read dimmer than
+# the reds, so give them a notch more.
+red: {hs: [0, 100]}
+crimson: {hs: [350, 100]}
+magenta: {hs: [325, 100]}
+violet: {hs: [275, 100]}
+indigo: {hs: [245, 100]}
+cyan: {hs: [190, 100]}
+
+# Whites.
+candle: {kelvin: 2200}
+warm_white: {kelvin: 2700}

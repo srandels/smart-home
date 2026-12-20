@@ -1,0 +1,43 @@
+name: Berlin
+description: >-
+  A dim nightclub downstairs: deep reds, violets and blues at the lowest
+  levels, moving slowly. Ends when one of its lights is turned off, or after
+  three hours.
+icon: mdi:disco-ball
+step: 14
+fade: 10
+lasts: 180
+levels:
+  default: 2
+  violet: 5
+  indigo: 5
+  magenta: 3
+  cyan: 3
+layers:
+  # The dance floor: red over the sofa, violet at the TV wall; they trade.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    sequence: [red, violet]
+    hold: 4
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    sequence: [violet, crimson]
+    hold: 4
+  # The mirror ball: turns one bulb each step.
+  - where: {fixture: dining_chandelier}
+    pattern: [magenta, violet, indigo]
+    shift: 1
+  # The corridor to the bar: one red can walks around the six.
+  - where: {fixture: kitchen_ceiling}
+    order: ring
+    pattern: [red, indigo, indigo, indigo, indigo, indigo]
+    shift: 1
+  # The bar: the pair trade sides.
+  - where: {fixture: kitchen_peninsula}
+    order: x
+    pattern: [magenta, cyan]
+    shift: 1
+    hold: 2
+  # The exit sign and the door.
+  - where: {fixture: kitchen_sink}
+    colour: red
+  - where: {fixture: entryway}
+    colour: crimson
