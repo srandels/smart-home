@@ -15,13 +15,20 @@ import urllib.request
 HUB = os.environ.get("HA_URL", "http://homeassistant.local")
 PLAYER = "media_player.kef_music_assistant"
 
-# (phrase, expected type, words the label must contain)
+# (phrase, expected type, words the label must contain). "spotify" is a
+# playlist made by Spotify itself, "stranger" one made by anybody else.
 CASES = [
     # Misheard or misspelt titles: the song by the artist most results agree on,
     # not a stranger's playlist that happens to have the misspelt name.
     ("Gangsters Paradise", "track", "Gangsta's Paradise by Coolio"),
     ("gangsta paradise", "track", "Gangsta's Paradise by Coolio"),
-    # Unchanged by that rule
+    # A stranger's playlist of exactly the spoken name loses to songs and to
+    # Spotify's own playlists, unless a playlist was asked for.
+    ("workout", "spotify", "Workout"),
+    ("Gangsters Paradise remixes", "track", ""),
+    ("the playlist Gangsters Paradise remixes", "stranger", "Gangsters paradise remixes"),
+    ("Gangsters Paradise remixes playlist", "stranger", "Gangsters paradise remixes"),
+    # Unchanged by those rules
     ("gangstas paradise", "album", "Gangsta's Paradise by Coolio"),
     ("Miles Davis", "artist", "Miles Davis"),
     ("Kind of Blue", "album", "Kind of Blue by Miles Davis"),
@@ -31,7 +38,7 @@ CASES = [
     ("Thriller", "", "Michael Jackson"),
     ("Beatles songs", "artist", "The Beatles"),
     ("the album Rumours", "album", "Rumours by Fleetwood Mac"),
-    ("jazz", "playlist", "Jazz"),
+    ("jazz", "spotify", "Jazz"),
     ("some jazz", "playlist", "Jazz"),
     ("classical music", "playlist", "Classical"),
     ("something like Miles Davis", "artist", "Miles Davis radio"),
@@ -58,7 +65,11 @@ def main() -> int:
             got = pick(phrase)
         except Exception as err:  # noqa: BLE001 - report and count
             got = {"label": f"error: {err}"}
-        ok = (not kind or got.get("type") == kind) and words.lower() in got.get("label", "").lower()
+        made = "/playlist/37i9dQZF" in got.get("uri", "")
+        is_kind = {"": True, "spotify": got.get("type") == "playlist" and made,
+                   "stranger": got.get("type") == "playlist" and not made}.get(
+                       kind, got.get("type") == kind)
+        ok = is_kind and words.lower() in got.get("label", "").lower()
         bad += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {phrase!r} -> {got.get('type')}: {got.get('label')!r}"
               f" (want {kind or 'any'}: ...{words}...)")
