@@ -36,10 +36,12 @@ adaptive_lighting:
       max_color_temp: 5000
       min_brightness: 35
       max_brightness: 100
-      # Night mode: whatever turns a light on gets a dim, warm path light.
+      # Night mode: whatever turns a light on gets a dim nightlight. It is a
+      # deep amber set as a colour (hue 28, full saturation), which is warmer
+      # than the warmest white these bulbs have.
       sleep_brightness: 5
-      sleep_rgb_or_color_temp: color_temp
-      sleep_color_temp: 2200
+      sleep_rgb_or_color_temp: rgb_color
+      sleep_rgb_color: [255, 119, 0]
       sleep_transition: 2
       # Drift slowly so changes are never noticed as changes.
       interval: 90
@@ -309,6 +311,17 @@ automation:
         {% endfor %}
         {{ ns.found }}
     actions:
+      # Late at night, "lights on" in the shared downstairs rooms means the
+      # few late night lights, not every light (late_night.yaml).
+      - if:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'on' and 'kitchen' in rooms
+                 and is_state('binary_sensor.late_night', 'on') }}
+        then:
+          - action: script.late_night_lights
+          - set_conversation_response: "Late night lights on."
+          - stop: Late night lights
       - if:
           - condition: template
             value_template: "{{ rooms | count == 0 }}"
