@@ -291,8 +291,9 @@ ends.
 off every downstairs light. The entryway light by the stairs comes on, or
 stays on, for a minute to light the way up, then goes off. By voice: "good
 night", "we're going to bed", "it's bedtime", "time for bed", "lights out".
-By hand it is a script in Apple Home. The Christmas trees are left alone,
-because switching them off plays a jingle. Not run on the hub yet.
+By hand it is a script in Apple Home. The Christmas trees go off with it,
+without the grinchy jingle: the jingle is skipped while the script is running.
+Not run on the hub yet.
 
 ## Outdoor lights
 

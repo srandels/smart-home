@@ -11,7 +11,8 @@
 #
 # From December 1 to January 6:
 #   all trees off -> any on   10 s from a random spot in a classic Christmas song
-#   any on -> all trees off   10 s of something grinchy
+#   any on -> all trees off   10 s of something grinchy (not when Goodnight
+#                             switched them off)
 #
 # Where it plays (script.tree_jingle_route):
 #   KEF off                         KEF at 45%, then back to standby
@@ -104,6 +105,12 @@ automation:
         entity_id: binary_sensor.christmas_trees_lit
         from: "on"
         to: "off"
+    conditions:
+      # Goodnight (goodnight.yaml) switches the trees off on the way to bed:
+      # no jingle then.
+      - condition: state
+        entity_id: script.goodnight
+        state: "off"
     actions:
       - action: script.turn_on
         target:
