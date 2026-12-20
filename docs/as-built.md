@@ -288,12 +288,15 @@ ends.
 ## Goodnight (2026-12-20)
 
 `homeassistant/packages/goodnight.yaml`: "Goodnight" (`script.goodnight`) turns
-off every downstairs light. The entryway light by the stairs comes on, or
-stays on, for a minute to light the way up, then goes off. By voice: "good
-night", "we're going to bed", "it's bedtime", "time for bed", "lights out".
-By hand it is a script in Apple Home. The Christmas trees go off with it,
-without the grinchy jingle: the jingle is skipped while the script is running.
-Not run on the hub yet.
+off every downstairs light at once, the entryway included, and turns nothing
+on. By voice: "good night", "we're going to bed", "it's bedtime", "time for
+bed", "lights out". By hand it is a script in Apple Home. The Christmas trees
+go off with it, without the grinchy jingle: the jingle is skipped while the
+script is running.
+
+The first version kept the entryway light on for a minute as a path to the
+stairs. It ran once by voice on 2026-12-20 and the light coming on at bedtime
+was unwanted, so that was removed. The tree part has not run on the hub yet.
 
 ## Outdoor lights
 
