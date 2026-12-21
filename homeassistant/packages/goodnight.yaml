@@ -27,6 +27,7 @@ script:
           lights:
             - light.living_room_ceiling
             - light.kitchen_ceiling
+            - light.kitchen_cabinets
             - light.kitchen_peninsula
             - light.kitchen_sink
             - light.dining_chandelier

@@ -9,6 +9,7 @@
 #
 #   light.living_room_ceiling             Zigbee group
 #   light.kitchen_ceiling                 Zigbee group (cans)
+#   light.kitchen_cabinets                Zigbee group (two cans over the cabinets)
 #   light.kitchen_peninsula               Zigbee group (two pendants)
 #   light.kitchen_sink                    bulb (pendant)
 #   light.dining_chandelier               Zigbee group, in dining_room
@@ -56,6 +57,7 @@ adaptive_lighting:
   - name: kitchen
     lights:
       - light.kitchen_ceiling
+      - light.kitchen_cabinets
       - light.kitchen_peninsula
       - light.kitchen_sink
       - light.dining_chandelier
@@ -157,6 +159,7 @@ automation:
           - light.living_room_ceiling
         kitchen:
           - light.kitchen_ceiling
+          - light.kitchen_cabinets
           - light.kitchen_peninsula
           - light.kitchen_sink
           - light.dining_chandelier
@@ -232,6 +235,7 @@ automation:
           - light.living_room_ceiling
         kitchen:
           - light.kitchen_ceiling
+          - light.kitchen_cabinets
           - light.kitchen_peninsula
           - light.kitchen_sink
           - light.dining_chandelier
@@ -294,6 +298,7 @@ automation:
           - light.living_room_ceiling
         kitchen:
           - light.kitchen_ceiling
+          - light.kitchen_cabinets
           - light.kitchen_peninsula
           - light.kitchen_sink
           - light.dining_chandelier

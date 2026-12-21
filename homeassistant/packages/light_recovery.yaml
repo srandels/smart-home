@@ -45,6 +45,8 @@ template:
         - light.kitchen_ceiling_4
         - light.kitchen_ceiling_5
         - light.kitchen_ceiling_6
+        - light.kitchen_cabinets_1
+        - light.kitchen_cabinets_2
         - light.kitchen_peninsula_1
         - light.kitchen_peninsula_2
         - light.kitchen_sink
@@ -109,6 +111,7 @@ automation:
       daylight_switches:
         light.living_room_ceiling: switch.adaptive_lighting_living_room
         light.kitchen_ceiling: switch.adaptive_lighting_kitchen
+        light.kitchen_cabinets: switch.adaptive_lighting_kitchen
         light.kitchen_peninsula: switch.adaptive_lighting_kitchen
         light.kitchen_sink: switch.adaptive_lighting_kitchen
         light.dining_chandelier: switch.adaptive_lighting_kitchen
