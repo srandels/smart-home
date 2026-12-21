@@ -34,7 +34,8 @@ script:
             - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
-      # Moving scenes (scene_berlin.yaml, scene_valor.yaml, scene_sunset.yaml)
+      # Moving scenes (scene_berlin.yaml, scene_valor.yaml, scene_sunset.yaml,
+      # scene_solstice.yaml)
       # keep repainting the lights while they run.
       - action: script.turn_off
         continue_on_error: true
@@ -43,6 +44,7 @@ script:
             - script.berlin
             - script.valor
             - script.sunset
+            - script.solstice
       - variables:
           on_now: "{{ lights | select('is_state', 'on') | list }}"
       - if:

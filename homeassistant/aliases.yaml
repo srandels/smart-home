@@ -45,6 +45,12 @@ entities:
     - Wind down
     - Golden hour
 
+  # The frosty woodland lake on a solstice morning (light_scenes/solstice.yaml).
+  script.solstice:
+    - Solstice
+    - Winter solstice
+    - Frozen lake
+
   # The few lights left on for watching TV late (late_night.yaml).
   script.late_night_lights:
     - Late night

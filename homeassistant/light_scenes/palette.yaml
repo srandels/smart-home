@@ -44,3 +44,14 @@ soft_white: {kelvin: 3000}
 ember: {hs: [16, 100]}
 coral: {hs: [6, 80]}
 dusk: {hs: [300, 55]}
+
+# Solstice, 2026-12-21. Seen in the room and kept as first tried. A frosty
+# woodland lake on a solstice morning: frost and ice for the snow and the
+# lake, a spruce green for the trees ("I like the spruce green"), a pale gold
+# for the low sun. The gold stays well on the amber side of hs [55, 100].
+frost: {kelvin: 6000}
+ice: {hs: [200, 30]}
+glacier: {hs: [185, 45]}
+lake: {hs: [215, 55]}
+spruce: {hs: [155, 55]}
+winter_sun: {hs: [36, 50]}

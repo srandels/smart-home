@@ -7,7 +7,7 @@
 # the door. Moves very slowly. Ends when one of its lights is turned off, or
 # after three hours.
 #
-# source: f192fe322a3e99bec79cc3078afb34136b0bf86ca1c84ae80293a54e6559b8cc
+# source: a2319332054d2edf96ae5f8ad68407c566e61dfe7d9e17789c7eddaea4385fa1
 
 script:
   valor:
@@ -64,6 +64,20 @@ script:
               - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
               - {"e": ["light.kitchen_sink", "light.dining_chandelier_1", "light.dining_chandelier_3", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
               - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
+      # This scene has the lights now: stop any other scene, which would
+      # keep repainting them, and keep the late night lights' clean-up when
+      # Night ends (late_night.yaml) from turning them off.
+      - action: script.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - script.berlin
+            - script.solstice
+            - script.sunset
+      - action: input_boolean.turn_off
+        continue_on_error: true
+        target:
+          entity_id: input_boolean.late_night_lights_set
       # Daylight following only leaves a light alone if it is on, so a light
       # that is off comes on first, already in the scene's colour.
       - repeat:

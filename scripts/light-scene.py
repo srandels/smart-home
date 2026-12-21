@@ -86,7 +86,7 @@ PACKAGES = os.path.join(REPO, "homeassistant", "packages")
 LIGHTING = os.path.join(PACKAGES, "lighting.yaml")
 
 # Changing what build writes makes every saved scene stale until rebuilt.
-GENERATOR = 2
+GENERATOR = 3
 LOWEST = 2
 SCENE_KEYS = {"name", "description", "icon", "step", "fade", "lasts", "levels", "layers"}
 LAYER_KEYS = {"where", "order", "colour", "pattern", "sequence", "shift", "hold", "level"}
@@ -108,6 +108,21 @@ def scene_path(name):
 
 def scene_id(path):
     return os.path.basename(path).removesuffix(".yaml")
+
+
+def scene_scripts(but=None):
+    """The hub script of every scene file, but one. Starting a scene stops the
+    others: two scenes painting the same lights fight."""
+    return sorted(
+        "script." + scene_id(name) for name in os.listdir(SCENES)
+        if name.endswith(".yaml") and name != "palette.yaml" and scene_id(name) != but)
+
+
+# Set while the late night lights (late_night.yaml) are as that script left
+# them. Their clean-up when Night ends turns off the lights that are still
+# held off daylight following, and a scene holds the same lights: a scene
+# that starts takes the lights over, so it clears this.
+LATE_NIGHT_SET = "input_boolean.late_night_lights_set"
 
 
 def hub_layout():
@@ -507,6 +522,9 @@ def preview(scene, frames, layout):
 def stamp(path):
     digest = hashlib.sha256()
     digest.update(str(GENERATOR).encode())
+    # Each scene stops the others by name, so a scene added or removed
+    # changes them all.
+    digest.update(" ".join(scene_scripts()).encode())
     for source in (path, PALETTE):
         with open(source, "rb") as handle:
             digest.update(handle.read())
@@ -561,6 +579,20 @@ def build(path, scene, frames, layout):
         frame_calls = calls(frame, layout)
         lines.append(f"            - - {q(frame_calls[0])}")
         lines += [f"              - {q(item)}" for item in frame_calls[1:]]
+    lines += [
+        "      # This scene has the lights now: stop any other scene, which would",
+        "      # keep repainting them, and keep the late night lights' clean-up when",
+        "      # Night ends (late_night.yaml) from turning them off.",
+        "      - action: script.turn_off",
+        "        continue_on_error: true",
+        "        target:",
+        "          entity_id:",
+        *[f"            - {other}" for other in scene_scripts(but=sid)],
+        "      - action: input_boolean.turn_off",
+        "        continue_on_error: true",
+        "        target:",
+        f"          entity_id: {LATE_NIGHT_SET}",
+    ]
     lines += [
         "      # Daylight following only leaves a light alone if it is on, so a light",
         "      # that is off comes on first, already in the scene's colour.",
@@ -712,6 +744,10 @@ def not_as_asked(frame, now):
 def play(scene, frames, layout, once):
     watch = lit_fixtures(frames, layout)
     switches = holds(frames, layout)
+    # As the saved script does: stop every scene running on the hub (this one
+    # too), and take the lights from the late night lights' clean-up.
+    hub("/api/services/script/turn_off", {"entity_id": scene_scripts()})
+    hub("/api/services/input_boolean/turn_off", {"entity_id": LATE_NIGHT_SET})
     now = states()
     for item in watch:
         if now.get(item["e"], {}).get("state") == "off":

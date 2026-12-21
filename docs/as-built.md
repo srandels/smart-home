@@ -328,6 +328,26 @@ and ends like Berlin. Voice names "Sunset", "wind down", "golden hour". Tuned
 live with `play` and kept as first tried; the saved script has not been run on
 the hub yet.
 
+Solstice (`light_scenes/solstice.yaml`, `script.solstice`, 2026-12-21) is
+the fourth: a frosty woodland lake on a solstice morning, bright enough to
+start the day under. Frost-white kitchen cans at full with a drift of ice
+blue, pale gold peninsula pendants and a low sun over the TV, spruce green at
+the sink, the entryway and the two TV-wall corners, the chandelier turning
+frost, spruce, ice and lake blue, and an ice-to-glacier wash over the sofa,
+most of it at about 85%. It moves every 45 seconds with a 40 second fade
+(20 and 15 was "a little distracting") and ends like Berlin. Voice names
+"Solstice", "winter solstice", "frozen lake". Tuned live with `play`; the
+saved script has not been run on the hub yet.
+
+Starting a scene takes the lights over (2026-12-21). Each saved scene first
+stops every other saved scene, and clears "Late night lights are set". Found
+while tuning Solstice: Valor was still running on the hub and repainted the
+lights pink between Solstice's steps, and at 06:00, when Night ended, the late
+night lights' turn-off took the scene's hold on the cans for its own and
+turned the kitchen and living room off. `play` does the same two things.
+Because each scene names the others, adding or removing a scene means
+rebuilding them all; the test says which are out of date.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 

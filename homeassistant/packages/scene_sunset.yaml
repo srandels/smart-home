@@ -7,7 +7,7 @@
 # kitchen. Breathes very slowly. Ends when one of its lights is turned off,
 # or after three hours.
 #
-# source: 1efd898ce5d661b2f7816ed64fdabfa70c2f7c1d035776706aaf7d32ff695eef
+# source: 506080a57b632f0e5fa03f7ebc56d59fa3d2bf9637cd7df66ed66e50ccbe3015
 
 script:
   sunset:
@@ -160,6 +160,20 @@ script:
               - {"e": ["light.kitchen_peninsula", "light.dining_chandelier_4", "light.dining_chandelier_1", "light.dining_chandelier_2"], "b": 35, "hs": [350, 55]}
               - {"e": ["light.living_room_ceiling_1", "light.living_room_ceiling_7", "light.living_room_ceiling_2", "light.living_room_ceiling_3"], "b": 70, "hs": [28, 100]}
               - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_5", "light.dining_chandelier_6", "light.dining_chandelier_3"], "b": 45, "hs": [6, 80]}
+      # This scene has the lights now: stop any other scene, which would
+      # keep repainting them, and keep the late night lights' clean-up when
+      # Night ends (late_night.yaml) from turning them off.
+      - action: script.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - script.berlin
+            - script.solstice
+            - script.valor
+      - action: input_boolean.turn_off
+        continue_on_error: true
+        target:
+          entity_id: input_boolean.late_night_lights_set
       # Daylight following only leaves a light alone if it is on, so a light
       # that is off comes on first, already in the scene's colour.
       - repeat:
