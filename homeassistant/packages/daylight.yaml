@@ -68,3 +68,15 @@ script:
                 entity_id: "{{ repeat.item }}"
                 turn_on_lights: false
                 transition: 2
+      # Again: a bulb a scene had in a colour sometimes keeps it through the
+      # first command (seen 2026-12-21, on kitchen cans and the chandelier).
+      - delay: 5
+      - repeat:
+          for_each: "{{ following | select('has_value') | list }}"
+          sequence:
+            - action: adaptive_lighting.apply
+              continue_on_error: true
+              data:
+                entity_id: "{{ repeat.item }}"
+                turn_on_lights: false
+                transition: 1
