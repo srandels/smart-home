@@ -355,7 +355,13 @@ it stops every saved scene, clears "Late night lights are set", and lets
 daylight following have every downstairs light again, repainting the ones
 that are on over two seconds. It turns nothing on. In Night mode what
 daylight following gives is the amber nightlight. In Apple Home; voice names
-"Daylight", "normal lights", "regular lights". Not yet run on the hub.
+"Daylight", "normal lights", "regular lights". Run on the hub on 2026-12-21
+over a running Solstice and a held warm white in the hallway: the scene
+stopped, every hold was let go and all 28 bulbs it covers read daylight
+white, though a few kitchen and chandelier bulbs kept their scene colour for
+up to two minutes. It now paints twice, five seconds apart. The cabinet cans
+did not follow: the hub had not been restarted since they were added to
+daylight following.
 
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.

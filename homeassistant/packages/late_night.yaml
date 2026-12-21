@@ -9,8 +9,8 @@
 #   light.kitchen_ceiling_1           the can in front of the fridge
 #   light.living_room_ceiling_1, _3   the two corner cans at the TV wall
 #
-# Everything else downstairs is off: the other cans, the chandelier and the
-# entryway. Which bulb is where comes from the light layout on the hub
+# Everything else downstairs is off: the other cans, the cabinet cans, the
+# chandelier and the entryway. Which bulb is where comes from the light layout on the hub
 # (docs/as-built.md, "Light layout"); if bulbs are swapped or re-paired, check
 # these against it.
 #
@@ -88,6 +88,7 @@ script:
             - light.kitchen_ceiling_4
             - light.kitchen_ceiling_5
             - light.kitchen_ceiling_6
+            - light.kitchen_cabinets
             - light.living_room_ceiling_2
             - light.living_room_ceiling_4
             - light.living_room_ceiling_5
@@ -161,6 +162,7 @@ automation:
       - condition: template
         value_template: >-
           {{ ['light.living_room_ceiling', 'light.kitchen_ceiling',
+              'light.kitchen_cabinets',
               'light.kitchen_peninsula', 'light.kitchen_sink',
               'light.dining_chandelier', 'light.entryway']
              | select('is_state', 'on') | list | count > 0 }}
