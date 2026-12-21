@@ -4,3 +4,4 @@
 # before you do: it runs inside Home Assistant.
 
 birdbuddy v0.1.0 https://codeload.github.com/jhansche/ha-birdbuddy/tar.gz/refs/tags/v0.1.0 ab45d58d12f32806b082b67432a5831b2a693733203bd5bc90c2619bd507a7aa
+lightstage v0.1.0-alpha.1 https://codeload.github.com/srandels/lightstage/tar.gz/refs/tags/v0.1.0-alpha.1 390be422be2cd5f6264ea107f7c7bb6cc280c6da96f7b193e08f23052efbae14
