@@ -80,8 +80,13 @@ homekit:
         name: House Mode
       binary_sensor.living_room_presence:
         name: Living Room Presence
+      # Apple Home sends a "carbon dioxide detected" alert whenever the reading
+      # is above this. The bridge's default is 1000 ppm, which a gas hob passes
+      # on an ordinary evening (cooking peaks seen around 1600). 2000 ppm is
+      # where the air is stale enough to be worth opening a window for.
       sensor.living_room_co2:
         name: Living Room CO2
+        co2_threshold: 2000
       sensor.living_room_illuminance:
         name: Living Room Light Level
       sensor.living_room_radar_dps310_temperature:
