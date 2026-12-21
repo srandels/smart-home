@@ -38,3 +38,9 @@ sage: {hs: [140, 35]}
 hot_pink: {hs: [335, 65]}
 periwinkle: {hs: [228, 45]}
 soft_white: {kelvin: 3000}
+
+# Sunset, 2026-12-20. Seen in the room and kept as first tried: a deep
+# orange and a coral for the sky, a dusty purple-pink for the dusk behind it.
+ember: {hs: [16, 100]}
+coral: {hs: [6, 80]}
+dusk: {hs: [300, 55]}

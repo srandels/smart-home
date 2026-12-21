@@ -39,6 +39,12 @@ entities:
     - Coffee shop
     - The cafe
 
+  # The dim sunset to wind down under (light_scenes/sunset.yaml).
+  script.sunset:
+    - Sunset
+    - Wind down
+    - Golden hour
+
   # The few lights left on for watching TV late (late_night.yaml).
   script.late_night_lights:
     - Late night
