@@ -138,6 +138,10 @@ are left out. So are the single bulbs of a room's ceiling group
 Anything people should start by hand is a scene or a script, since
 HomeKit shows an automation only as an enable/disable switch.
 
+Apple Home's "carbon dioxide detected" alert for the living room fires above
+2000 ppm (`co2_threshold`), not the bridge's default 1000, which cooking on the
+gas hob passes most evenings.
+
 Apple Home does not take rooms from the hub: accessories land in the bridge's
 room and are moved by hand in the Home app.
 
