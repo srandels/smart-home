@@ -319,6 +319,15 @@ about 80%. It moves every 20 seconds with a 15 second fade and ends like
 Berlin. Voice names "Valor", "coffee shop", "the cafe". Tuned live with
 `play`; the saved script has not been run on the hub yet.
 
+Sunset (`light_scenes/sunset.yaml`, `script.sunset`, 2026-12-20) is the
+third: a dim sunset to wind down under, at about 10 to 27%. Amber on the TV
+wall, an orange wash over the sofa that breathes to coral, the chandelier
+turning coral and rose, rose peninsula pendants and entryway, and a dusty
+purple-pink in the kitchen. It moves every 30 seconds with a 25 second fade
+and ends like Berlin. Voice names "Sunset", "wind down", "golden hour". Tuned
+live with `play` and kept as first tried; the saved script has not been run on
+the hub yet.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 

@@ -1,0 +1,37 @@
+name: Sunset
+description: >-
+  A dim sunset to wind down under. The sun is low on the TV wall, the sky
+  goes from amber through orange and coral to rose, and dusk has reached the
+  kitchen. Breathes very slowly. Ends when one of its lights is turned off,
+  or after three hours.
+icon: mdi:weather-sunset
+step: 30
+fade: 25
+lasts: 180
+levels:
+  default: 45
+  amber: 70
+  ember: 60
+  rose: 35
+  dusk: 28
+layers:
+  # The horizon: the last of the sun, low on the TV wall.
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    colour: amber
+  # Over the sofa: the orange sky, breathing between two oranges.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    sequence: [ember, coral]
+    hold: 4
+  # Higher in the sky: coral and rose, turning one bulb at a time.
+  - where: {fixture: dining_chandelier}
+    pattern: [coral, rose]
+    shift: 1
+    hold: 3
+  - where: {fixture: kitchen_peninsula}
+    colour: rose
+  - where: {fixture: entryway}
+    colour: rose
+    level: 25
+  # Behind you, the sky is already going to night.
+  - where: {fixture: [kitchen_ceiling, kitchen_sink]}
+    colour: dusk

@@ -7,7 +7,7 @@
 # the door. Moves very slowly. Ends when one of its lights is turned off, or
 # after three hours.
 #
-# source: d8f8c1c4c4d9a758b659267e3654e3859f3536a431d6f454074e17f1900fd834
+# source: f192fe322a3e99bec79cc3078afb34136b0bf86ca1c84ae80293a54e6559b8cc
 
 script:
   valor:
