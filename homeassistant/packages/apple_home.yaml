@@ -55,6 +55,7 @@ homekit:
         # light.<group>, is the one light people use.
         - light.*_ceiling_*
         - light.kitchen_peninsula_*
+        - light.kitchen_cabinets_*
         - light.dining_chandelier_*
         - light.downstairs_hallway_*
         - light.entryway_*
