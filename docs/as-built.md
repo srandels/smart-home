@@ -211,11 +211,12 @@ one Zigbee group, so they change at the same instant.
 | `light.kitchen_sink` | single bulb | `kitchen` |
 | `light.dining_chandelier` (group) | `light.dining_chandelier_1` to `_6` | `dining_room` |
 | `light.entryway` (group) | `light.entryway_1` to `_3`, one fixture inside the front door | `entryway` |
+| `light.downstairs_hallway` (group) | `light.downstairs_hallway_1` to `_3`, narrow cans; from the kitchen end the order is 1, 3, 2 | `downstairs_hallway` |
 
-Still to come: the hallway (`light.downstairs_hallway`), which has three cans
-that are not BR30 and need other bulbs; it keeps ordinary bulbs for now. 13 of the 20
-BR30s are in use; 7 are spare. The office cans are on a Lutron dimmer and keep
-their ordinary bulbs for now.
+Every first-floor fixture has smart bulbs except the office, whose four cans
+are on a Lutron dimmer and keep their ordinary bulbs for now. 13 of the 20
+BR30s are in use; 7 are spare. Every bulb is matched to its spot in the light
+layout on the hub (bulbs in a fixture told apart by colour, 2026-12-21).
 
 - Pairing and naming are done with `zha_onboard.py`, next to the other local
   tooling (outside the repo). It names bulbs `light.<group>_<n>`, sets the
