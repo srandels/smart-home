@@ -51,6 +51,12 @@ entities:
     - Winter solstice
     - Frozen lake
 
+  # Every downstairs light back to daylight following (daylight.yaml).
+  script.daylight:
+    - Daylight
+    - Normal lights
+    - Regular lights
+
   # The few lights left on for watching TV late (late_night.yaml).
   script.late_night_lights:
     - Late night

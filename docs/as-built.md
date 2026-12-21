@@ -348,6 +348,14 @@ turned the kitchen and living room off. `play` does the same two things.
 Because each scene names the others, adding or removing a scene means
 rebuilding them all; the test says which are out of date.
 
+Daylight (`homeassistant/packages/daylight.yaml`, `script.daylight`,
+2026-12-21) is the way back from a scene without turning lights off and on:
+it stops every saved scene, clears "Late night lights are set", and lets
+daylight following have every downstairs light again, repainting the ones
+that are on over two seconds. It turns nothing on. In Night mode what
+daylight following gives is the amber nightlight. In Apple Home; voice names
+"Daylight", "normal lights", "regular lights". Not yet run on the hub.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 

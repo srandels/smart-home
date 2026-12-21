@@ -42,8 +42,14 @@ in a worktree as for any change.
    `homeassistant/aliases.yaml`, and send the scene file and the built package
    through a pull request. After the deploy, run `script.<id>` once on the hub and read the lights back.
 
-If a moving scene should stop when people go to bed, add its script to the
-`script.turn_off` step in `homeassistant/packages/goodnight.yaml`.
+Add the scene's script to the `script.turn_off` step in
+`homeassistant/packages/goodnight.yaml` and in
+`homeassistant/packages/daylight.yaml`, so going to bed and "Daylight" both
+stop it. A test fails if a scene is missing from either.
+
+To end a scene and keep the lights on, run Daylight (`script.daylight`, in
+Apple Home): it stops every scene and hands the lights back to daylight
+following.
 
 ## What the bulbs taught us
 
