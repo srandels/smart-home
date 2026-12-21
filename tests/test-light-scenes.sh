@@ -76,6 +76,21 @@ sequence = built["script"]["test"]["sequence"]
 assert len(sequence[0]["variables"]["frames"]) == 12
 assert "repeat" in sequence[-1] and "771" not in json.dumps(sequence)
 assert "repeat.index <= 1080" in sequence[-1]["repeat"]["while"][0]["value_template"]
+# Starting a scene takes the lights over: every other saved scene is stopped,
+# and the late night lights are no longer "set", so that their morning
+# clean-up does not turn this scene's lights off.
+import os
+others = sorted("script." + n[:-5] for n in os.listdir("homeassistant/light_scenes")
+                if n.endswith(".yaml") and n != "palette.yaml")
+assert len(others) >= 3 and "script.test" not in others
+stop = [s for s in sequence if s.get("action") == "script.turn_off"]
+assert len(stop) == 1 and stop[0]["target"]["entity_id"] == others, stop
+assert sequence.index(stop[0]) == 1, "other scenes stop before anything is painted"
+unset = [s for s in sequence if s.get("action") == "input_boolean.turn_off"]
+assert unset and unset[0]["target"]["entity_id"] == "input_boolean.late_night_lights_set"
+# A scene never stops itself.
+own = yaml.safe_load(ls.build("berlin.yaml", scene, frames, layout))["script"]["berlin"]["sequence"]
+assert own[1]["target"]["entity_id"] == [o for o in others if o != "script.berlin"]
 
 # A scene that does not move has one frame and no loop.
 still = {"name": "Still", "layers": [{"where": {"fixture": "entryway"}, "colour": "amber"}]}

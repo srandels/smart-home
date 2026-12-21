@@ -6,7 +6,7 @@
 # levels, moving slowly. Ends when one of its lights is turned off, or after
 # three hours.
 #
-# source: 6064f7ed336b134d35da5e7c30cd02badc5ddc1d27aa783fb206e1b0bc39d114
+# source: b1f4c27181b7c41bfa2b9a790678632e5ac9fae03b154d133987c88b5cd558ef
 
 script:
   berlin:
@@ -171,6 +171,20 @@ script:
               - {"e": ["light.kitchen_ceiling_1", "light.kitchen_sink"], "b": 2, "hs": [0, 100]}
               - {"e": ["light.kitchen_peninsula_1"], "b": 3, "hs": [190, 100]}
               - {"e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 5, "hs": [275, 100]}
+      # This scene has the lights now: stop any other scene, which would
+      # keep repainting them, and keep the late night lights' clean-up when
+      # Night ends (late_night.yaml) from turning them off.
+      - action: script.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - script.solstice
+            - script.sunset
+            - script.valor
+      - action: input_boolean.turn_off
+        continue_on_error: true
+        target:
+          entity_id: input_boolean.late_night_lights_set
       # Daylight following only leaves a light alone if it is on, so a light
       # that is off comes on first, already in the scene's colour.
       - repeat:

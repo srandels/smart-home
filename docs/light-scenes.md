@@ -37,9 +37,10 @@ in a worktree as for any change.
    back and says which bulbs are not as asked. Run it in the background for a
    moving scene; it stops when one of its lights is turned off. Change the
    file and play again until the person says it looks right.
-6. **`build SCENE`**, add voice names in `homeassistant/aliases.yaml`, and
-   send the scene file and the built package through a pull request. After the
-   deploy, run `script.<id>` once on the hub and read the lights back.
+6. **`build SCENE`**, and `build` every other scene too when this one is new
+   (each scene stops the others by name), add voice names in
+   `homeassistant/aliases.yaml`, and send the scene file and the built package
+   through a pull request. After the deploy, run `script.<id>` once on the hub and read the lights back.
 
 If a moving scene should stop when people go to bed, add its script to the
 `script.turn_off` step in `homeassistant/packages/goodnight.yaml`.
@@ -66,6 +67,12 @@ The tool takes care of the first three; the rest are judgement.
 - **`play` turns lights on.** Only run it when the person is expecting it.
   A test run once fought someone switching the lights off for the night.
 - **Tune by halving.** Too red at hue 24, too yellow at 31, right at 28.
+- **Two scenes on the same lights fight.** Each repaints over the other
+  every step, and it looks like the wrong colours. A scene that starts stops
+  every other scene, and takes the lights from the late night lights'
+  morning turn-off. `play` does the same.
+- **Read the lights back when the colours are not what you asked for.** The
+  first frame can be right and another scene or routine paint over it later.
 - **A new colour goes in the palette only after it was seen in the room**,
   with a note. Rejected colours are listed there too.
 

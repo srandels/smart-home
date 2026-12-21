@@ -1,0 +1,46 @@
+name: Solstice
+description: >-
+  A frosty woodland lake on a solstice morning, bright enough to start the
+  day under. Snow-white over the kitchen, the frozen lake over the sofa, the
+  low sun between the trees on the TV wall, frost glinting in the chandelier.
+  Moves very slowly. Ends when one of its lights is turned off, or after
+  three hours.
+icon: mdi:snowflake
+step: 45
+fade: 40
+lasts: 180
+levels:
+  default: 220
+  frost: 255
+  lake: 235
+  spruce: 170
+  winter_sun: 230
+layers:
+  # The snowy bank: clean white to make breakfast under, with a drift of
+  # ice blue going round it.
+  - where: {fixture: kitchen_ceiling}
+    pattern: [frost, frost, ice]
+    shift: 1
+    hold: 4
+  # The low sun, over the counter.
+  - where: {fixture: kitchen_peninsula}
+    colour: winter_sun
+  # A spruce by the window.
+  - where: {fixture: kitchen_sink}
+    colour: spruce
+  # Frost on spruce boughs: glints, turning one bulb every minute and a half.
+  - where: {fixture: dining_chandelier}
+    pattern: [frost, spruce, ice, frost, spruce, lake]
+    shift: 1
+    hold: 2
+  # The lake: ice over the sofa, breathing between two blues.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    sequence: [ice, glacier]
+    hold: 4
+  # The far shore: the sun low over the TV, a tree in each corner.
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    order: x
+    pattern: [spruce, winter_sun, winter_sun, spruce]
+  # The edge of the wood, at the door.
+  - where: {fixture: entryway}
+    colour: spruce
