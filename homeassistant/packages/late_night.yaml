@@ -22,7 +22,8 @@
 #
 # How it ends: any light turned off and on again is an ordinary light again.
 # When the house leaves Night mode, whatever is still on from it is turned off.
-# A light scene started over them (scene_<id>.yaml) takes the lights and clears
+# Daylight (daylight.yaml) ends them too, and leaves the lights on. A light
+# scene started over them (scene_<id>.yaml) takes the lights and clears
 # "Late night lights are set", so that turn-off leaves the scene alone: it
 # cannot tell a scene's hold on the cans from its own.
 #

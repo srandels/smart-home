@@ -120,6 +120,20 @@ assert "moves, but the scene has no `step`" in wrong(
 assert "has no 'colours'" in " ".join(wrong(
     "{name: X, layers: [{where: {fixture: entryway}, colours: red, colour: red}]}"))
 
+# Goodnight and Daylight stop every saved scene: a new scene must be added to
+# both, or it keeps repainting the lights after them.
+for package, script in (("goodnight", "goodnight"), ("daylight", "daylight")):
+    steps = yaml.safe_load(open(f"homeassistant/packages/{package}.yaml"))["script"][script]["sequence"]
+    stopped = [s["target"]["entity_id"] for s in steps if s.get("action") == "script.turn_off"]
+    assert stopped and sorted(stopped[0]) == ls.scene_scripts(), (package, stopped)
+
+# Daylight hands back every room daylight following runs, and only those.
+rooms = [r["name"] for r in yaml.safe_load(
+    open("homeassistant/packages/lighting.yaml"))["adaptive_lighting"]]
+daylight = yaml.safe_load(open("homeassistant/packages/daylight.yaml"))["script"]["daylight"]["sequence"]
+assert daylight[0]["variables"]["following"] == [f"switch.adaptive_lighting_{r}" for r in rooms]
+assert "light.turn_on" not in json.dumps(daylight), "Daylight turns nothing on"
+
 # A spot with no bulb matched yet is waited for, not a mistake.
 layout["fixtures"]["entryway"]["bulbs"][0]["entity"] = None
 frames, problems, waiting = ls.compile_scene(still, layout, palette)
