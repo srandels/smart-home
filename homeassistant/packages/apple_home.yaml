@@ -60,6 +60,7 @@ homekit:
         - script.solstice
         - script.sunset
         - script.valor
+        - script.warm_white
         - script.daylight
         - script.late_night_lights
       exclude_entity_globs:

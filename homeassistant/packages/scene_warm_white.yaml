@@ -1,0 +1,62 @@
+# Warm White: a light scene. Written by scripts/light-scene.py from
+# homeassistant/light_scenes/warm_white.yaml. Do not edit: change that file and
+# run `scripts/light-scene.py build`. How scenes work: docs/light-scenes.md.
+#
+# Every light at 40% in a white warmer than the bulbs' own warmest, for an
+# ordinary evening. Does not move.
+#
+# source: 14e0772eb2c4943a789d30b19ef54cdd0f979a7b8dd8e9ae91d89c66173e52d6
+
+script:
+  # For voice: the scene in every room. Apple Home has the selectors
+  # (light_scene_rooms.yaml).
+  warm_white:
+    alias: "Warm White"
+    description: "Every light at 40% in a white warmer than the bulbs' own warmest, for an ordinary evening. Does not move."
+    icon: mdi:lightbulb-on-50
+    mode: restart
+    sequence:
+      - action: script.light_scene_set
+        data:
+          rooms: ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]
+          scene: warm_white
+
+  # What it paints, for light_scenes.yaml. l is the light people use, e who
+  # gets the command, b brightness of 255 (0 is off); avg is each light's
+  # brightness over the whole scene.
+  scene_data_warm_white:
+    alias: "Scene data Warm White"
+    mode: parallel
+    max: 50
+    trace:
+      stored_traces: 1
+    sequence:
+      - variables:
+          data:
+            fade: 2
+            rooms:
+              living_room:
+                avg: {"light.living_room_ceiling": 102.0}
+                frames:
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling"], "b": 102, "hs": [28, 94]}
+              kitchen:
+                avg: {"light.kitchen_ceiling": 102.0, "light.kitchen_sink": 102.0, "light.kitchen_peninsula": 102.0, "light.kitchen_cabinets": 102.0}
+                frames:
+                  - - {"l": "light.kitchen_ceiling", "e": ["light.kitchen_ceiling"], "b": 102, "hs": [28, 94]}
+                    - {"l": "light.kitchen_sink", "e": ["light.kitchen_sink"], "b": 102, "hs": [28, 94]}
+                    - {"l": "light.kitchen_peninsula", "e": ["light.kitchen_peninsula"], "b": 102, "hs": [28, 94]}
+                    - {"l": "light.kitchen_cabinets", "e": ["light.kitchen_cabinets"], "b": 102, "hs": [28, 94]}
+              dining_room:
+                avg: {"light.dining_chandelier": 102.0}
+                frames:
+                  - - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier"], "b": 102, "hs": [28, 94]}
+              entryway:
+                avg: {"light.entryway": 102.0}
+                frames:
+                  - - {"l": "light.entryway", "e": ["light.entryway"], "b": 102, "hs": [28, 94]}
+              downstairs_hallway:
+                avg: {"light.downstairs_hallway": 102.0}
+                frames:
+                  - - {"l": "light.downstairs_hallway", "e": ["light.downstairs_hallway"], "b": 102, "hs": [28, 94]}
+      - stop: Data
+        response_variable: data

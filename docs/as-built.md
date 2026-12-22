@@ -384,6 +384,10 @@ end and about scenes stopping each other. How it behaves is in
 in a real Home Assistant with made-up bulbs. On the real lights it was only
 tried on the cabinet cans.
 
+Warm White (`light_scenes/warm_white.yaml`, 2026-12-21) is the fifth scene:
+every light at 40% in a white warmer than the bulbs' own 2200 K. It does not
+move. Voice names "Warm white", "warm lights", "cozy lights".
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 
