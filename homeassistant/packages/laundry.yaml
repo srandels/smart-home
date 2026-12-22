@@ -312,17 +312,14 @@ automation:
           'high_power_supply_error': "its supply voltage is too high",
         } %}
         The {{ trigger.id }} needs attention: {{ said.get(kind, kind | replace('_', ' ')) }}.
+      vague: "{{ trigger.to_state.attributes.event_type in ['error_during_washing', 'drying_failed'] }}"
     actions:
-      - if:
-          - condition: template
-            value_template: >-
-              {{ trigger.to_state.attributes.event_type in ['error_during_washing', 'drying_failed'] }}
-        then:
-          - delay: 30
-          - condition: template
-            value_template: >-
-              {% set exact = as_datetime(states('event.' ~ trigger.id ~ '_error'), none) %}
-              {{ exact is none or (now() - exact).total_seconds() > 300 }}
+      # Not inside an "if": a condition there would end only the "if".
+      - delay: "{{ 30 if vague else 0 }}"
+      - condition: template
+        value_template: >-
+          {% set exact = as_datetime(states('event.' ~ trigger.id ~ '_error'), none) %}
+          {{ not vague or exact is none or (now() - exact).total_seconds() > 300 }}
       - action: script.laundry_say
         data:
           message: "{{ message }}"
