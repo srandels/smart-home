@@ -1,0 +1,504 @@
+# Light scenes: the engine. Each room keeps its scene until it is changed.
+#
+# What each room is set to is in input_text.scene_in_<room>: a scene's ID, or
+# daylight. The selectors people use, one per room and one for all of
+# downstairs, are in light_scene_rooms.yaml, and what each scene paints is in
+# scene_<id>.yaml; both are written by scripts/light-scene.py. Design and
+# reasons: docs/superpowers/specs/2026-12-21-room-scenes-design.md.
+#
+# How a light behaves in a scene:
+#   - Turned off, it stays off and the others go on. Turned on again, it is
+#     back in the scene.
+#   - Dimmed or brightened, the scene goes on at that brightness. The number
+#     is kept in input_number.scene_level_<light> (0: as the scene has it).
+#   - Given a colour, it keeps it (256 in the same place) until a scene is
+#     picked again, or it is turned off and on.
+#
+# The step a moving scene is at comes from the clock, not from when it was
+# started. So rooms set to the same scene one by one move together, and after a
+# restart or a deploy the scene goes on where it would have been.
+#
+# Telling people's changes from the scene's own: every command sent here has a
+# transition that ends in .03 seconds, and daylight following has ":al:" in its
+# context. Any other light.turn_on with a brightness or a colour is a person's.
+
+script:
+  light_scene_set:
+    alias: Set a light scene
+    description: Sets rooms to a scene, to daylight, or to custom (stay as now).
+    mode: parallel
+    max: 20
+    fields:
+      rooms:
+        description: Room IDs, as in light_scene_rooms.yaml.
+      scene:
+        description: A scene's ID, daylight, or custom.
+      leave_lights:
+        description: With daylight, end the scene but do not touch the lights.
+    sequence:
+      - action: script.scene_data_rooms
+        response_variable: index
+      - variables:
+          lights: >-
+            {% set ns = namespace(out=[]) %}
+            {% for room in rooms if room in index.rooms %}
+              {% set ns.out = ns.out + index.rooms[room].lights %}
+            {% endfor %}
+            {{ ns.out }}
+          followed: >-
+            {% set ns = namespace(out=[]) %}
+            {% for room in rooms if room in index.rooms %}
+              {% for l, s in index.rooms[room].following.items() %}
+                {% set ns.out = ns.out + [{'l': l, 's': s}] %}
+              {% endfor %}
+            {% endfor %}
+            {{ ns.out }}
+      - if:
+          - condition: template
+            value_template: "{{ scene == 'custom' }}"
+        then:
+          # As the lights are now: the scene, or daylight following, lets go.
+          - action: input_number.set_value
+            target:
+              entity_id: "{{ lights | map('replace', 'light.', 'input_number.scene_level_') | list }}"
+            data:
+              value: 256
+          - repeat:
+              for_each: "{{ followed }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ is_state(repeat.item.l, 'on') }}"
+                  then:
+                    - action: adaptive_lighting.set_manual_control
+                      continue_on_error: true
+                      data:
+                        entity_id: "{{ repeat.item.s }}"
+                        lights: ["{{ repeat.item.l }}"]
+                        manual_control: true
+          - stop: Left as they are
+      - condition: template
+        value_template: "{{ scene == 'daylight' or scene in index.scenes }}"
+      # Empty first, so that the selector changes even when the same scene is
+      # picked again. Without a change, Apple Home shows nothing selected.
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ rooms | map('regex_replace', '^', 'input_text.scene_in_') | list }}"
+        data:
+          value: ""
+      - action: input_number.set_value
+        target:
+          entity_id: "{{ lights | map('replace', 'light.', 'input_number.scene_level_') | list }}"
+        data:
+          value: 0
+      - delay:
+          milliseconds: 300
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ rooms | map('regex_replace', '^', 'input_text.scene_in_') | list }}"
+        data:
+          value: "{{ scene }}"
+      # With a scene in every room, nothing is left of the late night lights
+      # for their morning turn-off (late_night.yaml).
+      - if:
+          - condition: template
+            value_template: >-
+              {{ scene != 'daylight' and index.rooms | reject('in', rooms) | list | count == 0 }}
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.late_night_lights_set
+      - if:
+          - condition: template
+            value_template: "{{ scene != 'daylight' }}"
+        then:
+          - repeat:
+              for_each: "{{ rooms }}"
+              sequence:
+                - action: script.turn_on
+                  target:
+                    entity_id: script.light_scene_paint
+                  data:
+                    variables:
+                      room: "{{ repeat.item }}"
+                      wake: true
+                      again: true
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scenes_run
+          - stop: Scene set
+      - condition: template
+        value_template: "{{ not (leave_lights | default(false)) }}"
+      # Twice: a bulb a scene had in a colour sometimes keeps it through the
+      # first command. Not the second time for a light changed in between.
+      - repeat:
+          count: 2
+          sequence:
+            - repeat:
+                for_each: >-
+                  {% set ns = namespace(out=[]) %}
+                  {% for f in followed
+                     if repeat.first or f.l not in (state_attr(f.s, 'manual_control') or []) %}
+                    {% set ns.out = ns.out + [f] %}
+                  {% endfor %}
+                  {{ ns.out }}
+                sequence:
+                  - action: adaptive_lighting.set_manual_control
+                    continue_on_error: true
+                    data:
+                      entity_id: "{{ repeat.item.s }}"
+                      lights: ["{{ repeat.item.l }}"]
+                      manual_control: false
+                  - action: adaptive_lighting.apply
+                    continue_on_error: true
+                    data:
+                      entity_id: "{{ repeat.item.s }}"
+                      lights: ["{{ repeat.item.l }}"]
+                      turn_on_lights: false
+                      transition: 2
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.first }}"
+              then:
+                - delay: 5
+                # A scene picked meanwhile has the lights now.
+                - condition: template
+                  value_template: >-
+                    {{ rooms | map('regex_replace', '^', 'input_text.scene_in_')
+                       | reject('is_state', 'daylight') | list | count == 0 }}
+
+  light_scene_paint:
+    alias: Paint a room's scene
+    description: >-
+      Puts a room's lights that are on at the step its scene is at now.
+    mode: parallel
+    max: 60
+    trace:
+      stored_traces: 10
+    fields:
+      room:
+        description: Room ID.
+      lights:
+        description: Only these lights of the room.
+      wake:
+        description: Turn on the ones that are off, too.
+      again:
+        description: >-
+          Paint a second time four seconds later. Coming from bright lights,
+          some bulbs miss the first command.
+    sequence:
+      - variables:
+          scene: "{{ states('input_text.scene_in_' ~ room) }}"
+      - action: script.scene_data_rooms
+        response_variable: index
+      - condition: template
+        value_template: "{{ scene in index.scenes and room in index.scenes[scene].rooms }}"
+      - action: "script.scene_data_{{ scene }}"
+        response_variable: data
+      - variables:
+          mine: "{{ lights | default(index.rooms[room].lights, true) }}"
+          waking: "{{ wake | default(false) }}"
+          passes: "{{ 2 if again | default(false) else 1 }}"
+      # A light that is off comes on in the scene's colour, not in white.
+      - if:
+          - condition: template
+            value_template: "{{ waking and mine | select('is_state', 'off') | list | count > 0 }}"
+        then:
+          - repeat:
+              for_each: &calls >-
+                {% set part = data.rooms[room] %}
+                {% set step = index.scenes[scene].step %}
+                {% set n = ((as_timestamp(now()) + 0.5) // step) | int if step else 0 %}
+                {% set ns = namespace(out=[]) %}
+                {% for c in part.frames[n % (part.frames | count)] if c.l in mine %}
+                  {% set level = states('input_number.scene_level_' ~ c.l.split('.')[1]) | int(0) %}
+                  {# A light the scene keeps dark is only turned off when the
+                     scene is picked: turned on later, someone wants it on. #}
+                  {% if level != 256 and (part.avg[c.l] > 0 or waking) %}
+                    {% set b = c.b if level == 0 or c.b == 0 else
+                       [2, [255, (c.b * level / part.avg[c.l]) | round | int] | min] | max %}
+                    {% set ns.out = ns.out + [dict(c, b=b)] %}
+                  {% endif %}
+                {% endfor %}
+                {{ ns.out }}
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ repeat.item.b > 0 and is_state(repeat.item.l, 'off') }}"
+                  then:
+                    - action: light.turn_on
+                      continue_on_error: true
+                      target:
+                        entity_id: "{{ repeat.item.e }}"
+                      data: >-
+                        {{ {'brightness': repeat.item.b, 'transition': 0.03}
+                           | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
+                                     else {'hs_color': repeat.item.hs}) }}
+          - delay: 2
+      # Daylight following only leaves a light alone if it is on.
+      - repeat:
+          for_each: >-
+            {% set ns = namespace(out=[]) %}
+            {% for l, s in index.rooms[room].following.items()
+               if l in mine and is_state(l, 'on') and l not in (state_attr(s, 'manual_control') or []) %}
+              {% set ns.out = ns.out + [{'l': l, 's': s}] %}
+            {% endfor %}
+            {{ ns.out }}
+          sequence:
+            - action: adaptive_lighting.set_manual_control
+              continue_on_error: true
+              data:
+                entity_id: "{{ repeat.item.s }}"
+                lights: ["{{ repeat.item.l }}"]
+                manual_control: true
+      - repeat:
+          count: "{{ passes }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.index > 1 }}"
+              then:
+                - delay: 4
+            # Another scene may have been picked by now.
+            - condition: template
+              value_template: "{{ is_state('input_text.scene_in_' ~ room, scene) }}"
+            - variables:
+                fade: "{{ data.fade if passes == 1 else 2 if repeat.first else 1 }}"
+            - repeat:
+                for_each: *calls
+                sequence:
+                  # A light that is off stays off.
+                  - if:
+                      - condition: template
+                        value_template: "{{ is_state(repeat.item.l, 'on') }}"
+                    then:
+                      - if:
+                          - condition: template
+                            value_template: "{{ repeat.item.b == 0 }}"
+                        then:
+                          - action: light.turn_off
+                            continue_on_error: true
+                            target:
+                              entity_id: "{{ repeat.item.e }}"
+                            data:
+                              transition: "{{ fade }}"
+                        else:
+                          - action: light.turn_on
+                            continue_on_error: true
+                            target:
+                              entity_id: "{{ repeat.item.e }}"
+                            data: >-
+                              {{ {'brightness': repeat.item.b, 'transition': fade + 0.03}
+                                 | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
+                                           else {'hs_color': repeat.item.hs}) }}
+
+  light_scenes_run:
+    alias: Move the light scenes
+    description: >-
+      Paints each room with a moving scene at every step, until no room has
+      one. Restarted when a scene is picked.
+    mode: restart
+    trace:
+      stored_traces: 2
+    sequence:
+      - action: script.scene_data_rooms
+        response_variable: index
+      - repeat:
+          while:
+            - condition: template
+              value_template: >-
+                {% set ns = namespace(moving=false) %}
+                {% for room in index.rooms %}
+                  {% set scene = states('input_text.scene_in_' ~ room) %}
+                  {% if scene in index.scenes and index.scenes[scene].step > 0 %}
+                    {% set ns.moving = true %}
+                  {% endif %}
+                {% endfor %}
+                {{ ns.moving }}
+          sequence:
+            - variables:
+                # The next moment a room has a step to take, and those rooms.
+                next: >-
+                  {% set ns = namespace(at={}) %}
+                  {% for room in index.rooms %}
+                    {% set scene = states('input_text.scene_in_' ~ room) %}
+                    {% if scene in index.scenes and index.scenes[scene].step > 0 %}
+                      {% set step = index.scenes[scene].step %}
+                      {% set ns.at = dict(ns.at, **{room: ((as_timestamp(now()) // step) | int + 1) * step}) %}
+                    {% endif %}
+                  {% endfor %}
+                  {% set first = ns.at.values() | min %}
+                  {{ {'at': first,
+                      'rooms': ns.at.items() | selectattr(1, 'eq', first) | map(attribute=0) | list} }}
+            - delay:
+                milliseconds: "{{ ([next.at - as_timestamp(now()), 0] | max * 1000) | int + 50 }}"
+            - repeat:
+                for_each: "{{ next.rooms }}"
+                sequence:
+                  - action: script.turn_on
+                    target:
+                      entity_id: script.light_scene_paint
+                    data:
+                      variables:
+                        room: "{{ repeat.item }}"
+
+  # Called by the automation in light_scene_rooms.yaml, which lists the lights.
+  light_scene_switched:
+    alias: A light in a scene was switched
+    mode: parallel
+    max: 50
+    trace:
+      stored_traces: 5
+    fields:
+      room:
+        description: Room ID.
+      light:
+        description: The light that was turned on or off.
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ is_state(light, 'on') }}"
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_paint
+            data:
+              variables:
+                room: "{{ room }}"
+                lights: ["{{ light }}"]
+                again: true
+        else:
+          - condition: template
+            value_template: >-
+              {{ is_state(light, 'off')
+                 and states('input_number.scene_level_' ~ light.split('.')[1]) | int(0) == 256 }}
+          - action: input_number.set_value
+            target:
+              entity_id: "input_number.scene_level_{{ light.split('.')[1] }}"
+            data:
+              value: 0
+
+automation:
+  - id: light_scene_changed_by_hand
+    alias: "Light scenes: someone changed a light"
+    description: >-
+      A light in a scene given a brightness keeps the scene at that brightness.
+      Given a colour, it leaves the scene.
+    mode: parallel
+    max: 60
+    max_exceeded: silent
+    trace:
+      stored_traces: 5
+    triggers:
+      - trigger: event
+        event_type: call_service
+        event_data:
+          domain: light
+          service: turn_on
+    variables:
+      asked: "{{ trigger.event.data.service_data }}"
+      coloured: >-
+        {{ asked.keys() | select('in', ['hs_color', 'rgb_color', 'rgbw_color', 'rgbww_color',
+           'xy_color', 'color_name', 'color_temp', 'color_temp_kelvin', 'white', 'effect',
+           'profile']) | list | count > 0 }}
+      dimmed: >-
+        {{ asked.keys() | select('in', ['brightness', 'brightness_pct', 'brightness_step',
+           'brightness_step_pct']) | list | count > 0 }}
+    conditions:
+      - condition: template
+        value_template: "{{ coloured or dimmed }}"
+      # Not the scene's own commands, nor daylight following's.
+      - condition: template
+        value_template: >-
+          {{ (((asked.transition | default(0) | float(0)) * 100) | round | int) % 100 != 3
+             and ':al:' not in trigger.event.context.id }}
+    actions:
+      - action: script.scene_data_rooms
+        response_variable: index
+      - variables:
+          # The lights it was for that are in a scene, with their room and what
+          # to remember for each.
+          changed: >-
+            {% set ids = asked.entity_id | default([], true) %}
+            {% set ids = [ids] if ids is string else ids | list %}
+            {% set areas = asked.area_id | default([], true) %}
+            {% set areas = [areas] if areas is string else areas | list %}
+            {% set ns = namespace(ids=ids, out=[]) %}
+            {% for area in areas %}{% set ns.ids = ns.ids + area_entities(area) %}{% endfor %}
+            {% for room, r in index.rooms.items()
+               if states('input_text.scene_in_' ~ room) in index.scenes %}
+              {% for l in r.lights if l in ns.ids or 'all' in ns.ids %}
+                {% set level = states('input_number.scene_level_' ~ l.split('.')[1]) | int(0) %}
+                {% set now_at = state_attr(l, 'brightness') | int(0) %}
+                {% set to = asked.brightness | float if 'brightness' in asked
+                   else asked.brightness_pct | float * 2.55 if 'brightness_pct' in asked
+                   else now_at + asked.brightness_step | float if 'brightness_step' in asked
+                   else now_at + asked.brightness_step_pct | float * 2.55 if 'brightness_step_pct' in asked
+                   else 0 %}
+                {% if coloured %}
+                  {% set ns.out = ns.out + [{'l': l, 'room': room, 'level': 256}] %}
+                {% elif level != 256 and to > 0 %}
+                  {% set ns.out = ns.out + [{'l': l, 'room': room,
+                     'level': [2, [255, to | round | int] | min] | max}] %}
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+            {{ ns.out }}
+      - condition: template
+        value_template: "{{ changed | count > 0 }}"
+      - repeat:
+          for_each: "{{ changed }}"
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.scene_level_{{ repeat.item.l.split('.')[1] }}"
+              data:
+                value: "{{ repeat.item.level }}"
+      - condition: template
+        value_template: "{{ not coloured }}"
+      # The command itself put every bulb at one level. Once the slider rests,
+      # put the scene's own differences back, around the new level.
+      - delay: 1
+      - repeat:
+          for_each: "{{ changed }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: >-
+                    {{ states('input_number.scene_level_' ~ repeat.item.l.split('.')[1]) | int(0)
+                       == repeat.item.level }}
+              then:
+                - action: script.turn_on
+                  target:
+                    entity_id: script.light_scene_paint
+                  data:
+                    variables:
+                      room: "{{ repeat.item.room }}"
+                      lights: ["{{ repeat.item.l }}"]
+                      again: true
+
+  # A restart, or a deploy that changed one of these scripts, stops the player.
+  - id: light_scenes_keep_going
+    alias: "Light scenes: keep going after a restart"
+    description: Starts the player again if a room has a scene and it is not running.
+    mode: single
+    trace:
+      stored_traces: 1
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/1"
+    conditions:
+      - condition: state
+        entity_id: script.light_scenes_run
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ states.input_text | selectattr('entity_id', 'match', 'input_text.scene_in_')
+             | rejectattr('state', 'in', ['', 'daylight', 'unknown', 'unavailable'])
+             | list | count > 0 }}
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.light_scenes_run

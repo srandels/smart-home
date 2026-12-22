@@ -12,7 +12,9 @@ cannot differ.
 | Light layout | on the hub | Every bulb's position, the rooms, anchors such as `sofa` and `tv`. A floor plan, so never in the repo. `scripts/light-layout.py`. |
 | Palette | `homeassistant/light_scenes/palette.yaml` | Colours judged by eye on the real bulbs, and the ones that were rejected. |
 | Scene files | `homeassistant/light_scenes/<id>.yaml` | What you write. Aimed by fixture, room and position; no bulb names. |
-| Saved scenes | `homeassistant/packages/scene_<id>.yaml` | Written by `build`. Never edited by hand. `script.<id>` on the hub, so it is in Apple Home. |
+| Saved scenes | `homeassistant/packages/scene_<id>.yaml` | Written by `build`. Never edited by hand. What the scene paints, by room, and `script.<id>` for voice. |
+| Selectors | `homeassistant/packages/light_scene_rooms.yaml` | Written by `build`. One per room and one for downstairs, in Apple Home; and `light.downstairs_lights`. |
+| The engine | `homeassistant/packages/light_scenes.yaml` | By hand. Paints each room and notices what people change. `tests/hub-sim-scenes.py` runs it on made-up bulbs. |
 
 A scene covers every light in the shared rooms (`SCENE_ROOMS` in the tool). A
 light no layer names copies, as a whole, the bulb nearest to it, in its own
@@ -43,19 +45,27 @@ in a worktree as for any change.
    back and says which bulbs are not as asked. Run it in the background for a
    moving scene; it stops when one of its lights is turned off. Change the
    file and play again until the person says it looks right.
-6. **`build SCENE`**, or `build all` when this one is new (each scene stops
-   the others by name), add voice names in
-   `homeassistant/aliases.yaml`, and send the scene file and the built package
-   through a pull request. After the deploy, run `script.<id>` once on the hub and read the lights back.
+6. **`build`**, which writes every scene and the selectors. Give the scene a
+   `look` (coloured dots that go after its name in Apple Home), add voice names
+   in `homeassistant/aliases.yaml` and its script to `exclude_entities` in
+   `homeassistant/packages/apple_home.yaml`, and send it all through a pull
+   request. After the deploy, set it in a room and read the lights back.
 
-Add the scene's script to the `script.turn_off` step in
-`homeassistant/packages/goodnight.yaml` and in
-`homeassistant/packages/daylight.yaml`, so going to bed and "Daylight" both
-stop it. A test fails if a scene is missing from either.
+## How a scene behaves on the hub
 
-To end a scene and keep the lights on, run Daylight (`script.daylight`, in
-Apple Home): it stops every scene and hands the lights back to daylight
-following.
+A room keeps its scene until someone picks another, Daylight or Custom, or
+says good night. There is no time limit.
+
+- A light turned off stays off, and the others go on. Turned on, it is back.
+- A light dimmed or brightened goes on with the scene at that brightness,
+  `light.downstairs_lights` included.
+- A light given a colour keeps it until a scene is picked again, or it is
+  turned off and on.
+- A room shows its part of the scene. Rooms on one scene move together.
+- Custom is what a selector shows when the lights were changed by hand, or
+  when rooms differ. Picking it keeps a room as it is now.
+- The automatic late night lights leave the house alone while a room has a
+  scene.
 
 ## What the bulbs taught us
 
@@ -80,12 +90,9 @@ The tool takes care of the first three; the rest are judgement.
   A test run once fought someone switching the lights off for the night.
 - **Tune by halving.** Too red at hue 24, too yellow at 31, right at 28.
 - **Two scenes on the same lights fight.** Each repaints over the other
-  every step, and it looks like the wrong colours. A scene that starts stops
-  every other scene, and takes the lights from the late night lights'
-  morning turn-off. `play` does the same.
-- **A light switched off at the wall is not the end of a scene.** Only a light
-  turned off after the scene started ends it. One with no power is skipped,
-  and joins in at a later step once it has power. But a command to one bulb
+  every step, and it looks like the wrong colours. A room has one scene;
+  `play` first ends the scenes on the hub.
+- **A light switched off at the wall joins in once it has power.** A command to one bulb
   with no power waits about six seconds (a command to its group does not), so
   a pattern across a fixture that is off at the wall slows the scene down.
 - **Read the lights back when the colours are not what you asked for.** The
@@ -96,12 +103,12 @@ The tool takes care of the first three; the rest are judgement.
 ## When the layout changes
 
 Bulbs swapped, re-paired or added change which bulb is where. After any layout
-change, run `scripts/light-scene.py build all` and send the differences through
+change, run `scripts/light-scene.py build` and send the differences through
 a pull request.
 
 To add a light to a room that is already set up: put its bulbs in the layout
 with their positions, add the light to `homeassistant/packages/lighting.yaml`,
-and `build all`. The scene files stay as they are. A test fails if a saved
+and `build`. The scene files stay as they are. A test fails if a saved
 scene misses a light that daylight following runs in the shared rooms, so a
 forgotten rebuild cannot be merged. Swapped bulbs no test can see: the layout
 is not in the repo.

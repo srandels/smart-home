@@ -46,7 +46,7 @@ import yaml
 KINDS = ["can", "pendant", "chandelier", "flush", "lamp", "string"]
 
 # Lights that are not room lighting.
-NOT_ROOM_LIGHTS = re.compile(r"_led_ring$|_radar_|_rgb_light$")
+NOT_ROOM_LIGHTS = re.compile(r"_led_ring$|_radar_|_rgb_light$|^light\.downstairs_lights$")
 
 
 def hub_lights():

@@ -1,12 +1,11 @@
 name: Berlin
 description: >-
   A dim nightclub downstairs: deep reds, violets and blues at the lowest
-  levels, moving slowly. Ends when one of its lights is turned off, or after
-  three hours.
+  levels, moving slowly.
 icon: mdi:disco-ball
+look: "🔴🟣🔵"
 step: 14
 fade: 10
-lasts: 180
 levels:
   default: 2
   violet: 5

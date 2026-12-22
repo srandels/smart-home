@@ -35,17 +35,14 @@ script:
             - light.entryway
             - light.office_ceiling
             - light.downstairs_bathroom
-      # Moving scenes (scene_berlin.yaml, scene_valor.yaml, scene_sunset.yaml,
-      # scene_solstice.yaml)
-      # keep repainting the lights while they run.
-      - action: script.turn_off
+      # Light scenes (light_scenes.yaml) end with the day: turned on tomorrow,
+      # the lights follow daylight.
+      - action: script.light_scene_set
         continue_on_error: true
-        target:
-          entity_id:
-            - script.berlin
-            - script.valor
-            - script.sunset
-            - script.solstice
+        data:
+          rooms: [living_room, kitchen, dining_room, entryway, downstairs_hallway]
+          scene: daylight
+          leave_lights: true
       - variables:
           on_now: "{{ lights | select('is_state', 'on') | list }}"
       - if:

@@ -41,11 +41,31 @@ homekit:
         - script
       include_entities:
         - input_select.house_mode
+        # Light scenes: one selector per room, which opens to a list of
+        # toggles like House Mode, instead of a button for every scene
+        # (light_scene_rooms.yaml).
+        - select.downstairs_scene
+        - select.living_room_scene
+        - select.kitchen_scene
+        - select.dining_room_scene
+        - select.entryway_scene
+        - select.downstairs_hallway_scene
         - binary_sensor.living_room_presence
         - sensor.living_room_co2
         - sensor.living_room_illuminance
         - sensor.living_room_radar_dps310_temperature
+      # In the scene selectors instead. These stay for voice.
+      exclude_entities:
+        - script.berlin
+        - script.solstice
+        - script.sunset
+        - script.valor
+        - script.daylight
+        - script.late_night_lights
       exclude_entity_globs:
+        # The scenes' own plumbing (light_scenes.yaml).
+        - script.light_scene*
+        - script.scene_data_*
         # Daylight following is run by the lighting package, not by hand.
         - switch.adaptive_lighting_*
         # Status LEDs on the radar and the voice satellite.

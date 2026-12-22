@@ -1,12 +1,13 @@
 # Daylight: every downstairs light back to daylight following.
 #
-# A light scene (scene_<id>.yaml), the late night lights (late_night.yaml) and
+# A light scene (light_scenes.yaml), the late night lights (late_night.yaml) and
 # a change made by hand each hold daylight following off the lights they
 # touched, until those lights are turned off and on again. This script is the
 # other way back: it lets go of every hold at once, and the lights that are on
 # go to what daylight following gives at this time of day.
 #
-# Started by hand or by voice: "Daylight" is a script, so it is in Apple Home.
+# Started by voice, or as Daylight in the "Downstairs Scene" selector
+# (light_scene_rooms.yaml). One room's selector does the same for that room.
 #
 # It turns nothing on. A room that is off stays off, and is an ordinary light
 # the next time it is turned on. A group with only some bulbs lit (the late
@@ -15,8 +16,8 @@
 # In Night mode, what daylight following gives is the dim amber nightlight
 # (lighting.yaml).
 #
-# A new light scene is added to the list of scenes below; a new room with
-# daylight following, to `following`. tests/test-light-scenes.sh checks both.
+# A new room with daylight following is added to `following`, and one with
+# scenes to `rooms`. tests/test-light-scenes.sh checks both.
 
 script:
   daylight:
@@ -36,15 +37,13 @@ script:
             - switch.adaptive_lighting_entryway
             - switch.adaptive_lighting_office
             - switch.adaptive_lighting_downstairs_bathroom
-      # Moving scenes keep repainting the lights while they run.
-      - action: script.turn_off
+      # No room has a scene any more. The lights themselves are done below.
+      - action: script.light_scene_set
         continue_on_error: true
-        target:
-          entity_id:
-            - script.berlin
-            - script.solstice
-            - script.sunset
-            - script.valor
+        data:
+          rooms: [living_room, kitchen, dining_room, entryway, downstairs_hallway]
+          scene: daylight
+          leave_lights: true
       # Nothing is left of the late night lights for their morning turn-off.
       - action: input_boolean.turn_off
         continue_on_error: true

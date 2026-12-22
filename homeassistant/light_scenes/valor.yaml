@@ -1,12 +1,12 @@
 name: Valor
 description: >-
   A bright, soft coffee shop downstairs: blush and rose pinks, a little sage
-  green, clean white over the kitchen, hot pink over the counter, blue at the door. Moves very slowly. Ends when one of its
-  lights is turned off, or after three hours.
+  green, clean white over the kitchen, hot pink over the counter, blue at
+  the door. Moves very slowly.
 icon: mdi:coffee
+look: "🩷⚪🟢"
 step: 20
 fade: 15
-lasts: 180
 levels:
   default: 210
   soft_white: 255

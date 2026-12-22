@@ -1,164 +1,85 @@
 # Valor: a light scene. Written by scripts/light-scene.py from
 # homeassistant/light_scenes/valor.yaml. Do not edit: change that file and
-# run `scripts/light-scene.py build valor`. How scenes work: docs/light-scenes.md.
+# run `scripts/light-scene.py build`. How scenes work: docs/light-scenes.md.
 #
 # A bright, soft coffee shop downstairs: blush and rose pinks, a little sage
 # green, clean white over the kitchen, hot pink over the counter, blue at
-# the door. Moves very slowly. Ends when one of its lights is turned off, or
-# after three hours.
+# the door. Moves very slowly.
 #
-# source: 09345e7bfdadc2619710aba453e2ad204dcf47d5a6b0a86b4f8633e5698bbd72
+# source: f79c12a3d23309d8a5bf30d0966d4438b29ce01ecc2c987c905a518f6c2e5502
 
 script:
+  # For voice: the scene in every room. Apple Home has the selectors
+  # (light_scene_rooms.yaml).
   valor:
     alias: "Valor"
-    description: "A bright, soft coffee shop downstairs: blush and rose pinks, a little sage green, clean white over the kitchen, hot pink over the counter, blue at the door. Moves very slowly. Ends when one of its lights is turned off, or after three hours."
+    description: "A bright, soft coffee shop downstairs: blush and rose pinks, a little sage green, clean white over the kitchen, hot pink over the counter, blue at the door. Moves very slowly."
     icon: mdi:coffee
     mode: restart
     sequence:
+      - action: script.light_scene_set
+        data:
+          rooms: ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]
+          scene: valor
+
+  # What it paints, for light_scenes.yaml. l is the light people use, e who
+  # gets the command, b brightness of 255 (0 is off); avg is each light's
+  # brightness over the whole scene.
+  scene_data_valor:
+    alias: "Scene data Valor"
+    mode: parallel
+    max: 50
+    trace:
+      stored_traces: 1
+    sequence:
       - variables:
-          started: "{{ now().timestamp() }}"
-          # Lights with a bulb lit in every step, and what to turn each on
-          # with if it is off. Turning one of them off ends the scene.
-          wake:
-            - {"e": "light.kitchen_ceiling", "b": 255, "k": 3000}
-            - {"e": "light.kitchen_sink", "b": 210, "hs": [350, 55]}
-            - {"e": "light.kitchen_peninsula", "b": 180, "hs": [335, 65]}
-            - {"e": "light.dining_chandelier", "b": 210, "hs": [350, 55]}
-            - {"e": "light.downstairs_hallway", "b": 255, "k": 3000}
-            - {"e": "light.entryway", "b": 180, "hs": [228, 45]}
-            - {"e": "light.living_room_ceiling", "b": 210, "hs": [5, 35]}
-            - {"e": "light.kitchen_cabinets", "b": 255, "k": 3000}
-          # Each step: who gets what. b is brightness of 255; 0 is off.
-          frames:
-            - - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-            - - {"e": ["light.dining_chandelier_5", "light.dining_chandelier_2", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_4", "light.dining_chandelier_6", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-            - - {"e": ["light.dining_chandelier_1", "light.dining_chandelier_3", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_5", "light.dining_chandelier_2", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-            - - {"e": ["light.dining_chandelier_4", "light.dining_chandelier_6", "light.living_room_ceiling_2", "light.living_room_ceiling_7"], "b": 210, "hs": [5, 35]}
-              - {"e": ["light.entryway"], "b": 180, "hs": [228, 45]}
-              - {"e": ["light.kitchen_ceiling", "light.downstairs_hallway", "light.kitchen_cabinets", "light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 255, "k": 3000}
-              - {"e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
-              - {"e": ["light.kitchen_sink", "light.dining_chandelier_1", "light.dining_chandelier_3", "light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
-              - {"e": ["light.living_room_ceiling_3", "light.living_room_ceiling_1"], "b": 160, "hs": [140, 35]}
-      # This scene has the lights now: stop any other scene, which would
-      # keep repainting them, and keep the late night lights' clean-up when
-      # Night ends (late_night.yaml) from turning them off.
-      - action: script.turn_off
-        continue_on_error: true
-        target:
-          entity_id:
-            - script.berlin
-            - script.solstice
-            - script.sunset
-      - action: input_boolean.turn_off
-        continue_on_error: true
-        target:
-          entity_id: input_boolean.late_night_lights_set
-      # Daylight following only leaves a light alone if it is on, so a light
-      # that is off comes on first, already in the scene's colour.
-      - repeat:
-          for_each: "{{ wake | selectattr('e', 'is_state', 'off') | list }}"
-          sequence:
-            - action: light.turn_on
-              continue_on_error: true
-              target:
-                entity_id: "{{ repeat.item.e }}"
-              data: >-
-                {{ {'brightness': repeat.item.b, 'transition': 0}
-                   | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
-                             else {'hs_color': repeat.item.hs}) }}
-      - delay: 2
-      - action: adaptive_lighting.set_manual_control
-        continue_on_error: true
-        data:
-          entity_id: switch.adaptive_lighting_living_room
-          lights: ["light.living_room_ceiling"]
-          manual_control: true
-      - action: adaptive_lighting.set_manual_control
-        continue_on_error: true
-        data:
-          entity_id: switch.adaptive_lighting_kitchen
-          lights: ["light.kitchen_ceiling", "light.kitchen_cabinets", "light.kitchen_peninsula", "light.kitchen_sink", "light.dining_chandelier"]
-          manual_control: true
-      - action: adaptive_lighting.set_manual_control
-        continue_on_error: true
-        data:
-          entity_id: switch.adaptive_lighting_downstairs_hallway
-          lights: ["light.downstairs_hallway"]
-          manual_control: true
-      - action: adaptive_lighting.set_manual_control
-        continue_on_error: true
-        data:
-          entity_id: switch.adaptive_lighting_entryway
-          lights: ["light.entryway"]
-          manual_control: true
-      # 540 steps of 20 seconds, or until one of its lights is
-      # turned off. One that was off before and did not come on (no power
-      # at the wall switch) does not count.
-      - repeat:
-          while:
-            - condition: template
-              value_template: >-
-                {{ repeat.index <= 540
-                   and (repeat.index == 1
-                        or states.light
-                           | selectattr('entity_id', 'in', wake | map(attribute='e') | list)
-                           | selectattr('state', 'eq', 'off')
-                           | selectattr('last_changed', 'gt', started | as_datetime)
-                           | list | count == 0) }}
-          sequence:
-            - variables:
-                # The first frame is painted twice: coming from bright lights,
-                # some bulbs miss the first command.
-                frame: "{{ frames[([repeat.index - 2, 0] | max) % (frames | count)] }}"
-                fade: "{{ 2 if repeat.index == 1 else 1 if repeat.index == 2 else 15 }}"
-            - repeat:
-                for_each: "{{ frame }}"
-                sequence:
-                  - if:
-                      - condition: template
-                        value_template: "{{ repeat.item.b == 0 }}"
-                    then:
-                      - action: light.turn_off
-                        continue_on_error: true
-                        target:
-                          entity_id: "{{ repeat.item.e }}"
-                        data:
-                          transition: "{{ fade }}"
-                    else:
-                      - action: light.turn_on
-                        continue_on_error: true
-                        target:
-                          entity_id: "{{ repeat.item.e }}"
-                        data: >-
-                          {{ {'brightness': repeat.item.b, 'transition': fade}
-                             | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item
-                                       else {'hs_color': repeat.item.hs}) }}
-            - delay: "{{ 4 if repeat.index == 1 else 20 }}"
+          data:
+            fade: 15
+            rooms:
+              living_room:
+                avg: {"light.living_room_ceiling": 195.7}
+                frames:
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6", "light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_3"], "b": 160, "hs": [140, 35]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4", "light.living_room_ceiling_6"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_2"], "b": 210, "hs": [5, 35]}
+              kitchen:
+                avg: {"light.kitchen_ceiling": 255.0, "light.kitchen_sink": 210.0, "light.kitchen_peninsula": 180.0, "light.kitchen_cabinets": 255.0}
+                frames:
+                  - - {"l": "light.kitchen_ceiling", "e": ["light.kitchen_ceiling"], "b": 255, "k": 3000}
+                    - {"l": "light.kitchen_sink", "e": ["light.kitchen_sink"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.kitchen_peninsula", "e": ["light.kitchen_peninsula"], "b": 180, "hs": [335, 65]}
+                    - {"l": "light.kitchen_cabinets", "e": ["light.kitchen_cabinets"], "b": 255, "k": 3000}
+              dining_room:
+                avg: {"light.dining_chandelier": 225.0}
+                frames:
+                  - - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 255, "k": 3000}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 210, "hs": [5, 35]}
+                  - - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 210, "hs": [5, 35]}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 255, "k": 3000}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 210, "hs": [350, 55]}
+                  - - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_1", "light.dining_chandelier_3"], "b": 210, "hs": [350, 55]}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_4", "light.dining_chandelier_6"], "b": 210, "hs": [5, 35]}
+                    - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_5", "light.dining_chandelier_2"], "b": 255, "k": 3000}
+              entryway:
+                avg: {"light.entryway": 180.0}
+                frames:
+                  - - {"l": "light.entryway", "e": ["light.entryway"], "b": 180, "hs": [228, 45]}
+              downstairs_hallway:
+                avg: {"light.downstairs_hallway": 255.0}
+                frames:
+                  - - {"l": "light.downstairs_hallway", "e": ["light.downstairs_hallway"], "b": 255, "k": 3000}
+      - stop: Data
+        response_variable: data

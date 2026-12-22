@@ -2,12 +2,11 @@ name: Sunset
 description: >-
   A dim sunset to wind down under. The sun is low on the TV wall, the sky
   goes from amber through orange and coral to rose, and dusk has reached the
-  kitchen. Breathes very slowly. Ends when one of its lights is turned off,
-  or after three hours.
+  kitchen. Breathes very slowly.
 icon: mdi:weather-sunset
+look: "🟠🟡🟣"
 step: 30
 fade: 25
-lasts: 180
 levels:
   default: 45
   amber: 70
