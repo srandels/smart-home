@@ -69,35 +69,34 @@ assert held["switch.adaptive_lighting_kitchen"] == [
     "light.kitchen_peninsula", "light.kitchen_sink", "light.dining_chandelier"], held
 assert held["switch.adaptive_lighting_entryway"] == ["light.entryway"]
 
-# The hub script parses and carries every frame.
-ls.stamp = lambda path: "test"
-built = yaml.safe_load(ls.build("test.yaml", scene, frames, layout))
-sequence = built["script"]["test"]["sequence"]
-assert len(sequence[0]["variables"]["frames"]) == 12
-assert "repeat" in sequence[-1] and "771" not in json.dumps(sequence)
-assert "repeat.index <= 1080" in sequence[-1]["repeat"]["while"][0]["value_template"]
-# Starting a scene takes the lights over: every other saved scene is stopped,
-# and the late night lights are no longer "set", so that their morning
-# clean-up does not turn this scene's lights off.
-import os
-others = sorted("script." + n[:-5] for n in os.listdir("homeassistant/light_scenes")
-                if n.endswith(".yaml") and n != "palette.yaml")
-assert len(others) >= 3 and "script.test" not in others
-stop = [s for s in sequence if s.get("action") == "script.turn_off"]
-assert len(stop) == 1 and stop[0]["target"]["entity_id"] == others, stop
-assert sequence.index(stop[0]) == 1, "other scenes stop before anything is painted"
-unset = [s for s in sequence if s.get("action") == "input_boolean.turn_off"]
-assert unset and unset[0]["target"]["entity_id"] == "input_boolean.late_night_lights_set"
-# A scene never stops itself.
-own = yaml.safe_load(ls.build("berlin.yaml", scene, frames, layout))["script"]["berlin"]["sequence"]
-assert own[1]["target"]["entity_id"] == [o for o in others if o != "script.berlin"]
+# For the hub, the scene is cut up by room, and a room repeats after its own
+# number of steps: the ring every 3, the kitchen (pendants) every 4.
+ls.stamp = lambda path=None: "test"
+parts = ls.by_room(frames, layout)
+assert list(parts) == ["kitchen", "dining_room", "entryway"], list(parts)
+assert [len(p["frames"]) for p in parts.values()] == [4, 3, 1]
+assert parts["dining_room"]["avg"] == {"light.dining_chandelier": 4.0}  # 2, 5, 5
+assert parts["entryway"] == {"avg": {"light.entryway": 0.0},
+                             "frames": [[{"l": "light.entryway", "e": ["light.entryway"], "b": 0}]]}
+built = yaml.safe_load(ls.build("test.yaml", scene, frames, layout))["script"]
+assert built["scene_data_test"]["sequence"][0]["variables"]["data"] == {"fade": 5, "rooms": parts}
+assert built["test"]["sequence"] == [{"action": "script.light_scene_set", "data": {
+    "rooms": list(parts), "scene": "test"}}]
+rooms = yaml.safe_load(ls.build_rooms({"test": ({**scene, "look": "X"}, ["kitchen"])}, layout))
+index = rooms["script"]["scene_data_rooms"]["sequence"][0]["variables"]["data"]
+assert index["scenes"] == {"test": {"step": 10, "rooms": ["kitchen"]}}
+assert index["rooms"]["dining_room"]["following"] == {
+    "light.dining_chandelier": "switch.adaptive_lighting_kitchen"}
+# A room only offers the scenes that reach it.
+selects = {s["name"]: s for s in rooms["template"][0]["select"]}
+assert "Test X" in selects["Kitchen Scene"]["options"]
+assert "Test X" not in selects["Entryway Scene"]["options"]
+assert "light.kitchen_sink" in rooms["light"][0]["entities"]
 
 # A scene that does not move has one frame and no loop.
 still = {"name": "Still", "rest": "leave", "layers": [{"where": {"fixture": "entryway"}, "colour": "amber"}]}
 frames, problems, _ = ls.compile_scene(still, layout, palette)
 assert problems == [] and len(frames) == 1
-built = yaml.safe_load(ls.build("still.yaml", still, frames, layout))
-assert "while" not in json.dumps(built)
 
 # A light no layer names, in a room scenes cover, goes with the lights around
 # it: the nearest painted bulb of its own room, its own kind first; failing
@@ -137,30 +136,27 @@ grown["fixtures"]["kitchen_cabinets"]["bulbs"][0]["x"] = None
 _, problems, waiting = ls.compile_scene(named, grown, palette)
 assert problems == [] and waiting == ["light.kitchen_cabinets_1 has no position in the layout"], waiting
 
-# A light with no power at the wall can read "off" for good. Only a light
-# turned off after the scene started ends it.
-loop = yaml.safe_load(ls.build("test.yaml", scene, *ls.compile_scene(scene, layout, palette)[:1], layout))
-loop = loop["script"]["test"]["sequence"]
-assert "started" in loop[0]["variables"]
-assert "last_changed" in loop[-1]["repeat"]["while"][0]["value_template"]
+# A light a scene turns off would stay off: that is said.
+dark = {"name": "Dark", "step": 5, "rest": "leave", "layers": [
+    {"where": {"fixture": "kitchen_sink"}, "sequence": ["red", "off"]}]}
+assert "kitchen_sink goes dark in some steps" in ls.compile_scene(dark, layout, palette)[1][0]
 
 # Every saved scene covers every light daylight following runs in the rooms
 # scenes cover. If this fails after adding a light: put it in the layout, then
-# `scripts/light-scene.py build all`. The scene files need no change.
+# `scripts/light-scene.py build`. The scene files need no change.
 no_scenes = {"office", "downstairs_bathroom"}
 zones = yaml.safe_load(open("homeassistant/packages/lighting.yaml"))["adaptive_lighting"]
 for zone in zones:
     assert (zone["name"] in ls.SCENE_ROOMS) != (zone["name"] in no_scenes), (
         f"{zone['name']}: add it to SCENE_ROOMS in light-scene.py, or to no_scenes here")
 expected = {l for z in zones if z["name"] in ls.SCENE_ROOMS for l in z["lights"]}
-for script in ls.scene_scripts():
-    sid = script.split(".")[1]
+for sid in ls.scene_ids():
     if ls.load_yaml(ls.scene_path(sid)).get("rest") == "leave":
         continue
-    steps = ls.load_yaml(ls.package_path(sid))["script"][sid]["sequence"]
-    covered = {l for s in steps if s.get("action") == "adaptive_lighting.set_manual_control"
-               for l in s["data"]["lights"]}
-    assert covered == expected, f"{sid} misses {sorted(expected - covered)}: run `scripts/light-scene.py build all`"
+    saved = ls.load_yaml(ls.package_path(sid))["script"][f"scene_data_{sid}"]
+    covered = {l for room in saved["sequence"][0]["variables"]["data"]["rooms"].values()
+               for l in room["avg"]}
+    assert covered == expected, f"{sid} misses {sorted(expected - covered)}: run `scripts/light-scene.py build`"
 
 # The preview is one page with every placed bulb.
 page = ls.preview(scene, ls.compile_scene(scene, layout, palette)[0], layout)
@@ -183,12 +179,24 @@ assert "moves, but the scene has no `step`" in wrong(
 assert "has no 'colours'" in " ".join(wrong(
     "{name: X, layers: [{where: {fixture: entryway}, colours: red, colour: red}]}"))
 
-# Goodnight and Daylight stop every saved scene: a new scene must be added to
-# both, or it keeps repainting the lights after them.
-for package, script in (("goodnight", "goodnight"), ("daylight", "daylight")):
-    steps = yaml.safe_load(open(f"homeassistant/packages/{package}.yaml"))["script"][script]["sequence"]
-    stopped = [s["target"]["entity_id"] for s in steps if s.get("action") == "script.turn_off"]
-    assert stopped and sorted(stopped[0]) == ls.scene_scripts(), (package, stopped)
+saved = ls.load_yaml(ls.ROOMS_PACKAGE)
+assert set(saved["light"][0]["entities"]) == expected
+room_ids = list(saved["script"]["scene_data_rooms"]["sequence"][0]["variables"]["data"]["rooms"])
+
+# Goodnight, Daylight and the late night lights end the scene in every room.
+def steps_of(package, script):
+    return yaml.safe_load(open(f"homeassistant/packages/{package}.yaml"))["script"][script]["sequence"]
+for package, script in (("goodnight", "goodnight"), ("daylight", "daylight"),
+                        ("late_night", "late_night_lights")):
+    ended = [s["data"] for s in steps_of(package, script) if s.get("action") == "script.light_scene_set"]
+    assert ended == [{"rooms": room_ids, "scene": "daylight", "leave_lights": True}], (package, ended)
+
+# Apple Home has every selector, and no button per scene.
+bridge = yaml.safe_load(open("homeassistant/packages/apple_home.yaml"))["homekit"][0]["filter"]
+for room in [*room_ids, "downstairs"]:
+    assert f"select.{room}_scene" in bridge["include_entities"], room
+for sid in ls.scene_ids():
+    assert f"script.{sid}" in bridge["exclude_entities"], f"{sid}: add it to exclude_entities in apple_home.yaml"
 
 # Daylight hands back every room daylight following runs, and only those.
 rooms = [r["name"] for r in yaml.safe_load(

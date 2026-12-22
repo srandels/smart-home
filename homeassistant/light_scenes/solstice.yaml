@@ -2,13 +2,12 @@ name: Solstice
 description: >-
   A frosty woodland lake on a solstice morning, bright enough to start the
   day under. Snow-white over the kitchen, the frozen lake over the sofa, the
-  low sun between the trees on the TV wall, frost glinting in the chandelier.
-  Moves very slowly. Ends when one of its lights is turned off, or after
-  three hours.
+  low sun between the trees on the TV wall, frost glinting in the
+  chandelier. Moves very slowly.
 icon: mdi:snowflake
+look: "⚪🔵🟢"
 step: 45
 fade: 40
-lasts: 180
 levels:
   default: 220
   frost: 255

@@ -16,16 +16,16 @@
 #
 # How it starts:
 #   - At the start time, if the house is in Night mode and any of these rooms
-#     has a light on. A dark house stays dark.
+#     has a light on. A dark house stays dark, and a house where a room has a
+#     light scene is left alone: scenes stay until someone changes them.
 #   - "Lights on" by voice in the kitchen after that time (lighting.yaml).
-#   - By hand: "Late night lights" is a script, so it is in Apple Home.
+#   - By hand: "Late Night" in the "Downstairs Scene" selector, in Apple Home
+#     (light_scene_rooms.yaml).
 #
 # How it ends: any light turned off and on again is an ordinary light again.
 # When the house leaves Night mode, whatever is still on from it is turned off.
-# Daylight (daylight.yaml) ends them too, and leaves the lights on. A light
-# scene started over them (scene_<id>.yaml) takes the lights and clears
-# "Late night lights are set", so that turn-off leaves the scene alone: it
-# cannot tell a scene's hold on the cans from its own.
+# Daylight (daylight.yaml) ends them too, and leaves the lights on. A room set
+# to a light scene since then (light_scenes.yaml) is left alone.
 #
 # The kitchen cans and the living room cans are each one light to daylight
 # following. With only some of their bulbs lit, its next adjustment would turn
@@ -101,6 +101,13 @@ script:
             - light.kitchen_ceiling
             - light.living_room_ceiling
           amber: [28, 100]
+      # No room has a scene any more (light_scenes.yaml).
+      - action: script.light_scene_set
+        continue_on_error: true
+        data:
+          rooms: [living_room, kitchen, dining_room, entryway, downstairs_hallway]
+          scene: daylight
+          leave_lights: true
       # A group that is off comes on whole first, already in amber, so the
       # hold below has a light that is on to hold.
       - action: light.turn_on
@@ -166,6 +173,11 @@ automation:
               'light.kitchen_peninsula', 'light.kitchen_sink',
               'light.dining_chandelier', 'light.entryway']
              | select('is_state', 'on') | list | count > 0 }}
+      - condition: template
+        value_template: >-
+          {{ states.input_text | selectattr('entity_id', 'match', 'input_text.scene_in_')
+             | rejectattr('state', 'in', ['', 'daylight', 'unknown', 'unavailable'])
+             | list | count == 0 }}
     actions:
       - action: script.late_night_lights
 
@@ -191,16 +203,21 @@ automation:
           held: >-
             {{ (state_attr('switch.adaptive_lighting_kitchen', 'manual_control') or [])
                + (state_attr('switch.adaptive_lighting_living_room', 'manual_control') or []) }}
+          # A room with a light scene holds its lights too: not those.
           still_set: >-
-            {{ ['light.kitchen_ceiling', 'light.living_room_ceiling']
+            {{ ((['light.kitchen_ceiling'] if is_state('input_text.scene_in_kitchen', 'daylight') else [])
+               + (['light.living_room_ceiling'] if is_state('input_text.scene_in_living_room', 'daylight') else []))
                | select('in', held) | list }}
+          with_them: >-
+            {{ ['light.kitchen_peninsula', 'light.kitchen_sink']
+               if is_state('input_text.scene_in_kitchen', 'daylight') else [] }}
       - if:
           - condition: template
             value_template: "{{ still_set | count > 0 }}"
         then:
           - action: light.turn_off
             target:
-              entity_id: "{{ still_set + ['light.kitchen_peninsula', 'light.kitchen_sink'] }}"
+              entity_id: "{{ still_set + with_them }}"
             data:
               transition: 5
       - action: input_boolean.turn_off

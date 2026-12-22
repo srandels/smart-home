@@ -7,6 +7,7 @@
 # bulb reporting exactly 203 has almost certainly just been powered on.
 #
 # A few seconds after a bulb reports 203:
+#   - If its room has a light scene (light_scenes.yaml), it goes back to that.
 #   - If other bulbs of its group are on at something else, the bulb copies
 #     their brightness and colour. A scene someone set by hand survives one
 #     bulb, or one switch leg, being flipped.
@@ -174,6 +175,27 @@ automation:
                | selectattr('attributes.brightness', 'eq', power_on_brightness)
                | map(attribute='entity_id') | sort | list }}
           daylight_switch: "{{ daylight_switches.get(group, '') }}"
+      # In a light scene, the light goes back to where the scene is now.
+      - action: script.scene_data_rooms
+        response_variable: index
+      - variables:
+          scene_room: >-
+            {% set ns = namespace(room='') %}
+            {% for room, r in index.rooms.items()
+               if group in r.lights and states('input_text.scene_in_' ~ room) in index.scenes %}
+              {% set ns.room = room %}
+            {% endfor %}
+            {{ ns.room }}
+      - if:
+          - condition: template
+            value_template: "{{ scene_room != '' }}"
+        then:
+          - action: script.light_scene_paint
+            data:
+              room: "{{ scene_room }}"
+              lights: ["{{ group }}"]
+              again: true
+          - stop: Back in its scene
       - choose:
           - alias: "Copy a bulb that kept its setting"
             conditions:

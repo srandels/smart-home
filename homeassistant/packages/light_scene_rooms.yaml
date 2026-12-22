@@ -1,0 +1,330 @@
+# The scene selector of each room, and one light for all of downstairs.
+# Written by scripts/light-scene.py from the scene files and the light layout.
+# Do not edit: run `scripts/light-scene.py build`. The engine is
+# light_scenes.yaml; how scenes work: docs/light-scenes.md.
+#
+# source: a37d871df9d55c1ba475e9e56a4682f715ee94ac2413b51069e121b6d8059982
+
+light:
+  - platform: group
+    name: Downstairs Lights
+    unique_id: downstairs_lights
+    entities:
+      - light.living_room_ceiling
+      - light.kitchen_ceiling
+      - light.kitchen_sink
+      - light.kitchen_peninsula
+      - light.kitchen_cabinets
+      - light.dining_chandelier
+      - light.entryway
+      - light.downstairs_hallway
+
+input_text:
+  # A scene's ID, or daylight.
+  scene_in_living_room:
+    name: Scene in Living Room
+    icon: mdi:palette
+  # A scene's ID, or daylight.
+  scene_in_kitchen:
+    name: Scene in Kitchen
+    icon: mdi:palette
+  # A scene's ID, or daylight.
+  scene_in_dining_room:
+    name: Scene in Chandelier
+    icon: mdi:palette
+  # A scene's ID, or daylight.
+  scene_in_entryway:
+    name: Scene in Entryway
+    icon: mdi:palette
+  # A scene's ID, or daylight.
+  scene_in_downstairs_hallway:
+    name: Scene in Hallway
+    icon: mdi:palette
+
+input_number:
+  # 0: as the scene has it. 2 to 255: the average brightness someone asked
+  # for. 256: someone chose a colour, so the scene leaves it alone.
+  scene_level_living_room_ceiling:
+    name: Scene level living room ceiling
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_kitchen_ceiling:
+    name: Scene level kitchen ceiling
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_kitchen_sink:
+    name: Scene level kitchen sink
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_kitchen_peninsula:
+    name: Scene level kitchen peninsula
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_kitchen_cabinets:
+    name: Scene level kitchen cabinets
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_dining_chandelier:
+    name: Scene level dining chandelier
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_entryway:
+    name: Scene level entryway
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+  scene_level_downstairs_hallway:
+    name: Scene level downstairs hallway
+    icon: mdi:brightness-6
+    min: 0
+    max: 256
+    step: 1
+    mode: box
+
+template:
+  - select:
+      - name: Living Room Scene
+        unique_id: scene_select_living_room
+        default_entity_id: select.living_room_scene
+        icon: mdi:palette
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Custom"] }}
+        state: >-
+          {% set scene = states('input_text.scene_in_living_room') %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢"} %}
+          {% if scene == '' %}Custom
+          {% elif scene in names %}
+          {{ 'Custom' if ["input_number.scene_level_living_room_ceiling"]
+               | map('states') | map('int', 0) | min == 256 else names[scene] }}
+          {% else %}{% set held = (state_attr('switch.adaptive_lighting_living_room', 'manual_control') or []) %}
+          {{ 'Custom' if ["light.living_room_ceiling"]
+               | reject('in', held) | list | count == 0 else 'Daylight ☀️' }}
+          {% endif %}
+        select_option:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_set
+            data:
+              variables:
+                rooms: [living_room]
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+      - name: Kitchen Scene
+        unique_id: scene_select_kitchen
+        default_entity_id: select.kitchen_scene
+        icon: mdi:palette
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Custom"] }}
+        state: >-
+          {% set scene = states('input_text.scene_in_kitchen') %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢"} %}
+          {% if scene == '' %}Custom
+          {% elif scene in names %}
+          {{ 'Custom' if ["input_number.scene_level_kitchen_ceiling", "input_number.scene_level_kitchen_sink", "input_number.scene_level_kitchen_peninsula", "input_number.scene_level_kitchen_cabinets"]
+               | map('states') | map('int', 0) | min == 256 else names[scene] }}
+          {% else %}{% set held = (state_attr('switch.adaptive_lighting_kitchen', 'manual_control') or []) %}
+          {{ 'Custom' if ["light.kitchen_ceiling", "light.kitchen_sink", "light.kitchen_peninsula", "light.kitchen_cabinets"]
+               | reject('in', held) | list | count == 0 else 'Daylight ☀️' }}
+          {% endif %}
+        select_option:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_set
+            data:
+              variables:
+                rooms: [kitchen]
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+      - name: Chandelier Scene
+        unique_id: scene_select_dining_room
+        default_entity_id: select.dining_room_scene
+        icon: mdi:palette
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Custom"] }}
+        state: >-
+          {% set scene = states('input_text.scene_in_dining_room') %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢"} %}
+          {% if scene == '' %}Custom
+          {% elif scene in names %}
+          {{ 'Custom' if ["input_number.scene_level_dining_chandelier"]
+               | map('states') | map('int', 0) | min == 256 else names[scene] }}
+          {% else %}{% set held = (state_attr('switch.adaptive_lighting_kitchen', 'manual_control') or []) %}
+          {{ 'Custom' if ["light.dining_chandelier"]
+               | reject('in', held) | list | count == 0 else 'Daylight ☀️' }}
+          {% endif %}
+        select_option:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_set
+            data:
+              variables:
+                rooms: [dining_room]
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+      - name: Entryway Scene
+        unique_id: scene_select_entryway
+        default_entity_id: select.entryway_scene
+        icon: mdi:palette
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Custom"] }}
+        state: >-
+          {% set scene = states('input_text.scene_in_entryway') %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢"} %}
+          {% if scene == '' %}Custom
+          {% elif scene in names %}
+          {{ 'Custom' if ["input_number.scene_level_entryway"]
+               | map('states') | map('int', 0) | min == 256 else names[scene] }}
+          {% else %}{% set held = (state_attr('switch.adaptive_lighting_entryway', 'manual_control') or []) %}
+          {{ 'Custom' if ["light.entryway"]
+               | reject('in', held) | list | count == 0 else 'Daylight ☀️' }}
+          {% endif %}
+        select_option:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_set
+            data:
+              variables:
+                rooms: [entryway]
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+      - name: Hallway Scene
+        unique_id: scene_select_downstairs_hallway
+        default_entity_id: select.downstairs_hallway_scene
+        icon: mdi:palette
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Custom"] }}
+        state: >-
+          {% set scene = states('input_text.scene_in_downstairs_hallway') %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢"} %}
+          {% if scene == '' %}Custom
+          {% elif scene in names %}
+          {{ 'Custom' if ["input_number.scene_level_downstairs_hallway"]
+               | map('states') | map('int', 0) | min == 256 else names[scene] }}
+          {% else %}{% set held = (state_attr('switch.adaptive_lighting_downstairs_hallway', 'manual_control') or []) %}
+          {{ 'Custom' if ["light.downstairs_hallway"]
+               | reject('in', held) | list | count == 0 else 'Daylight ☀️' }}
+          {% endif %}
+        select_option:
+          - action: script.turn_on
+            target:
+              entity_id: script.light_scene_set
+            data:
+              variables:
+                rooms: [downstairs_hallway]
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+      # Every room at once. Custom when they differ.
+      - name: Downstairs Scene
+        unique_id: scene_select_downstairs
+        default_entity_id: select.downstairs_scene
+        icon: mdi:home-lightbulb
+        options: >-
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Late Night 🌙", "Custom"] }}
+        state: >-
+          {% set shown = ["select.living_room_scene", "select.kitchen_scene", "select.dining_room_scene", "select.entryway_scene", "select.downstairs_hallway_scene"] | map('states') | unique | list %}
+          {% set scenes = ["input_text.scene_in_living_room", "input_text.scene_in_kitchen", "input_text.scene_in_dining_room", "input_text.scene_in_entryway", "input_text.scene_in_downstairs_hallway"] | map('states')
+             | reject('in', ['daylight', 'unknown']) | list %}
+          {% if is_state('input_boolean.late_night_lights_set', 'on') and not scenes %}
+          Late Night 🌙
+          {% else %}{{ shown[0] if shown | count == 1 else 'Custom' }}{% endif %}
+        select_option:
+          - choose:
+              - conditions: "{{ option == 'Daylight ☀️' }}"
+                sequence:
+                  - action: script.turn_on
+                    target:
+                      entity_id: script.daylight
+              - conditions: "{{ option == 'Late Night 🌙' }}"
+                sequence:
+                  - action: script.turn_on
+                    target:
+                      entity_id: script.late_night_lights
+            default:
+              - action: script.turn_on
+                target:
+                  entity_id: script.light_scene_set
+                data:
+                  variables:
+                    rooms: ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]
+                    scene: "{{ {'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor'}.get(option, 'custom') }}"
+
+script:
+  # What is where, for light_scenes.yaml.
+  scene_data_rooms:
+    alias: Scene data rooms
+    mode: parallel
+    max: 100
+    trace:
+      stored_traces: 1
+    sequence:
+      - variables:
+          data:
+            rooms:
+              living_room: {"lights": ["light.living_room_ceiling"], "switches": ["switch.adaptive_lighting_living_room"], "following": {"light.living_room_ceiling": "switch.adaptive_lighting_living_room"}}
+              kitchen: {"lights": ["light.kitchen_ceiling", "light.kitchen_sink", "light.kitchen_peninsula", "light.kitchen_cabinets"], "switches": ["switch.adaptive_lighting_kitchen"], "following": {"light.kitchen_ceiling": "switch.adaptive_lighting_kitchen", "light.kitchen_sink": "switch.adaptive_lighting_kitchen", "light.kitchen_peninsula": "switch.adaptive_lighting_kitchen", "light.kitchen_cabinets": "switch.adaptive_lighting_kitchen"}}
+              dining_room: {"lights": ["light.dining_chandelier"], "switches": ["switch.adaptive_lighting_kitchen"], "following": {"light.dining_chandelier": "switch.adaptive_lighting_kitchen"}}
+              entryway: {"lights": ["light.entryway"], "switches": ["switch.adaptive_lighting_entryway"], "following": {"light.entryway": "switch.adaptive_lighting_entryway"}}
+              downstairs_hallway: {"lights": ["light.downstairs_hallway"], "switches": ["switch.adaptive_lighting_downstairs_hallway"], "following": {"light.downstairs_hallway": "switch.adaptive_lighting_downstairs_hallway"}}
+            scenes:
+              berlin: {"step": 14, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
+              solstice: {"step": 45, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
+              sunset: {"step": 30, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
+              valor: {"step": 20, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
+      - stop: Data
+        response_variable: data
+
+automation:
+  - id: light_scene_light_switched
+    alias: "Light scenes: a light was turned on or off"
+    description: >-
+      A light that comes on is back in its room's scene. One that goes off
+      forgets a colour someone gave it.
+    mode: parallel
+    max: 50
+    triggers:
+      - trigger: state
+        entity_id: ["light.living_room_ceiling"]
+        to: ["on", "off"]
+        id: living_room
+      - trigger: state
+        entity_id: ["light.kitchen_ceiling", "light.kitchen_sink", "light.kitchen_peninsula", "light.kitchen_cabinets"]
+        to: ["on", "off"]
+        id: kitchen
+      - trigger: state
+        entity_id: ["light.dining_chandelier"]
+        to: ["on", "off"]
+        id: dining_room
+      - trigger: state
+        entity_id: ["light.entryway"]
+        to: ["on", "off"]
+        id: entryway
+      - trigger: state
+        entity_id: ["light.downstairs_hallway"]
+        to: ["on", "off"]
+        id: downstairs_hallway
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and states('input_text.scene_in_' ~ trigger.id)
+                 not in ['', 'daylight', 'unknown'] }}
+    actions:
+      - action: script.light_scene_switched
+        data:
+          room: "{{ trigger.id }}"
+          light: "{{ trigger.entity_id }}"

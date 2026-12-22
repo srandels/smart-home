@@ -372,6 +372,18 @@ misses a light. The hallway is kept off at its wall switch, so a light that
 was already off no longer ends a scene; only one turned off after it started
 does.
 
+Scenes are set room by room (2026-12-21). Apple Home has one selector per room
+(Living Room, Kitchen, Chandelier, Entryway, Hallway) and Downstairs Scene,
+each opening to a list of toggles like House Mode, and `light.downstairs_lights`
+for all of them as one light. A light keeps its scene until it is changed:
+turning one off no longer ends the scene, dimming goes on with it, and the
+three hour limit is gone. This replaces what is said above about how scenes
+end and about scenes stopping each other. How it behaves is in
+`docs/light-scenes.md`; the design is in
+`docs/superpowers/specs/2026-12-21-room-scenes-design.md`. The engine is tested
+in a real Home Assistant with made-up bulbs. On the real lights it was only
+tried on the cabinet cans.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 

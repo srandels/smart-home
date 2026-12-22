@@ -15,30 +15,31 @@ scene file is the picture, the live run and the saved hub config.
     light-scene.py play    SCENE [--once]   run it on the real lights, from
                                             here. Reads the first frame back
                                             and reports any bulb that is not
-                                            as asked. Runs until its lights
-                                            are turned off, or its time is up.
+                                            as asked. Runs until all its
+                                            lights are off, or stopped.
                                             --once sets the first frame only.
-    light-scene.py build   SCENE            write homeassistant/packages/
-                                            scene_<id>.yaml: a script for the
-                                            hub, so the scene is in Apple Home.
-                                            SCENE `all`: every scene file
+    light-scene.py build                    write every scene for the hub:
+                                            homeassistant/packages/
+                                            scene_<id>.yaml, and
+                                            light_scene_rooms.yaml, the
+                                            selector of each room
     light-scene.py stale                    exit 1 if a scene file or the
-                                            palette changed since its build
+                                            palette changed since the build
 
 SCENE is a file, or a name in homeassistant/light_scenes/. The layout is read
 from the hub (set -a && . ./.env && set +a first), or from --layout FILE.
 play talks to the hub too. A changed layout (bulbs added, swapped or re-paired)
-needs `build all`: look at the diff.
+needs `build`: look at the diff.
 
 Scene file:
 
     name: Berlin                 what people call it; the script's name
     description: ...
     icon: mdi:disco-ball
-    step: 14                     seconds between steps. Leave out for a scene
+    look: "🔴🟣🔵"               after the name in Apple Home: what it looks like
+    step: 14                     seconds between steps, whole. Leave out for a scene
                                  that does not move.
     fade: 10                     seconds each step takes to fade in
-    lasts: 180                   minutes a moving scene runs (default 180)
     levels:                      brightness, 2 to 255, by colour. 2 is the
       default: 2                 lowest that holds; at 1 the bulbs turn off.
       violet: 5
@@ -93,12 +94,20 @@ PACKAGES = os.path.join(REPO, "homeassistant", "packages")
 LIGHTING = os.path.join(PACKAGES, "lighting.yaml")
 
 # Changing what build writes makes every saved scene stale until rebuilt.
-GENERATOR = 4
+GENERATOR = 5
 LOWEST = 2
-# The rooms a scene covers unless it says `rest: leave`: the shared ones, open to
-# each other. Not the office or the bathroom, where someone may be busy.
-SCENE_ROOMS = ["living_room", "kitchen", "dining_room", "downstairs_hallway", "entryway"]
-SCENE_KEYS = {"name", "description", "icon", "step", "fade", "lasts", "levels", "rest", "layers"}
+# The rooms scenes cover, and what their selector is called. The shared ones,
+# open to each other; not the office or the bathroom, where someone may be busy.
+SCENE_ROOMS = {
+    "living_room": "Living Room",
+    "kitchen": "Kitchen",
+    "dining_room": "Chandelier",
+    "entryway": "Entryway",
+    "downstairs_hallway": "Hallway",
+}
+ROOMS_PACKAGE = os.path.join(PACKAGES, "light_scene_rooms.yaml")
+DAYLIGHT, LATE_NIGHT, CUSTOM = "Daylight ☀️", "Late Night 🌙", "Custom"
+SCENE_KEYS = {"name", "description", "icon", "look", "step", "fade", "levels", "rest", "layers"}
 LAYER_KEYS = {"where", "order", "colour", "pattern", "sequence", "shift", "hold", "level"}
 WHERE_KEYS = {"fixture", "room", "x_min", "x_max", "y_min", "y_max", "nearest", "except"}
 
@@ -120,19 +129,9 @@ def scene_id(path):
     return os.path.basename(path).removesuffix(".yaml")
 
 
-def scene_scripts(but=None):
-    """The hub script of every scene file, but one. Starting a scene stops the
-    others: two scenes painting the same lights fight."""
-    return sorted(
-        "script." + scene_id(name) for name in os.listdir(SCENES)
-        if name.endswith(".yaml") and name != "palette.yaml" and scene_id(name) != but)
-
-
-# Set while the late night lights (late_night.yaml) are as that script left
-# them. Their clean-up when Night ends turns off the lights that are still
-# held off daylight following, and a scene holds the same lights: a scene
-# that starts takes the lights over, so it clears this.
-LATE_NIGHT_SET = "input_boolean.late_night_lights_set"
+def scene_ids():
+    return sorted(scene_id(name) for name in os.listdir(SCENES)
+                  if name.endswith(".yaml") and name != "palette.yaml")
 
 
 def hub_layout():
@@ -274,6 +273,8 @@ def compile_scene(scene, layout, palette):
     rest = scene.get("rest", "nearest")
     if rest not in ("nearest", "leave"):
         problems.append(f"`rest` is nearest or leave, not {rest!r}")
+    if not isinstance(scene.get("step", 1), int) or scene.get("step", 1) < 1:
+        problems.append("`step` is whole seconds")
     levels = scene.get("levels") or {}
     bulbs = bulbs_of(layout)
     layers = scene.get("layers") or []
@@ -363,6 +364,14 @@ def compile_scene(scene, layout, palette):
                     frame[bulb["entity"]] = paints[(place - shift * turn) % len(paints)]
         frame.update({entity: frame[source] for entity, source in copies.items()})
         frames.append(frame)
+    # A light that is off is left off, so one a scene turned off would never
+    # come back at a later step.
+    for fixture_id, fixture in (layout.get("fixtures") or {}).items():
+        members = [b.get("entity") for b in fixture.get("bulbs") or []]
+        lit = {any(f[m]["b"] for m in members if m in f)
+               for f in frames if any(m in f for m in members)}
+        if len(lit) > 1:
+            problems.append(f"{fixture_id} goes dark in some steps: keep a bulb of it lit")
     return frames, problems, sorted(set(waiting))
 
 
@@ -401,8 +410,8 @@ def calls(frame, layout):
 
 
 def lit_fixtures(frames, layout):
-    """Fixture lights with a bulb lit in every frame: while these are on, the
-    scene is on. With each, the paint to turn it on with when it is off."""
+    """Fixture lights with a bulb lit in every frame, each with the paint to
+    turn it on with when it is off."""
     out = []
     for fixture in (layout.get("fixtures") or {}).values():
         members = [b.get("entity") for b in fixture.get("bulbs") or [] if b.get("entity")]
@@ -415,18 +424,62 @@ def lit_fixtures(frames, layout):
     return out
 
 
+def following():
+    """fixture light -> the daylight following switch that runs it."""
+    return {light: "switch.adaptive_lighting_" + entry["name"]
+            for entry in load_yaml(LIGHTING).get("adaptive_lighting") or []
+            for light in entry.get("lights") or []}
+
+
 def holds(frames, layout):
     """Daylight following switch -> the lights of the scene it must leave alone."""
-    touched = set()
-    for fixture in (layout.get("fixtures") or {}).values():
-        members = [b.get("entity") for b in fixture.get("bulbs") or []]
-        if any(m in frame for m in members for frame in frames):
-            touched.add(fixture.get("light"))
     out = {}
-    for entry in load_yaml(LIGHTING).get("adaptive_lighting") or []:
-        lights = [light for light in entry.get("lights") or [] if light in touched]
+    for light, switch in following().items():
+        for fixture in (layout.get("fixtures") or {}).values():
+            members = [b.get("entity") for b in fixture.get("bulbs") or []]
+            if fixture.get("light") == light and any(m in f for m in members for f in frames):
+                out.setdefault(switch, []).append(light)
+    return out
+
+
+def scene_lights(layout):
+    """room -> its fixtures' lights, for the rooms scenes cover."""
+    out = {}
+    for room in SCENE_ROOMS:
+        lights = [f["light"] for f in (layout.get("fixtures") or {}).values()
+                  if f.get("room") == room and f.get("light") and "path" not in f]
         if lights:
-            out["switch.adaptive_lighting_" + entry["name"]] = lights
+            out[room] = lights
+    return out
+
+
+def by_room(frames, layout):
+    """The scene cut up for the hub: room -> {"avg": {light: its brightness over
+    the whole scene}, "frames": [[call]]}. Each call is for one fixture ("l").
+    A room repeats after its own number of steps."""
+    out = {}
+    for room, lights in scene_lights(layout).items():
+        fixtures = [f for f in layout["fixtures"].values() if f.get("light") in lights]
+        averages, room_frames = {}, []
+        for fixture in fixtures:
+            members = [b.get("entity") for b in fixture.get("bulbs") or []]
+            levels = [f[m]["b"] for f in frames for m in members if m in f]
+            if levels:
+                averages[fixture["light"]] = round(sum(levels) / len(levels), 1)
+        if not averages:
+            continue
+        for frame in frames:
+            step = []
+            for fixture in fixtures:
+                members = [b.get("entity") for b in fixture.get("bulbs") or []]
+                part = {m: frame[m] for m in members if m in frame}
+                step += [{"l": fixture["light"], **call} for call in calls(part, layout)]
+            room_frames.append(step)
+        for size in range(1, len(room_frames) + 1):
+            if len(room_frames) % size == 0 and room_frames == (
+                    room_frames[:size] * (len(room_frames) // size)):
+                break
+        out[room] = {"avg": averages, "frames": room_frames[:size]}
     return out
 
 
@@ -568,15 +621,15 @@ def preview(scene, frames, layout):
 
 # ---- build ---------------------------------------------------------------
 
-def stamp(path):
+def stamp(path=None):
+    """Of one scene, or of the rooms file, which lists them all."""
     digest = hashlib.sha256()
-    digest.update(str(GENERATOR).encode())
-    # Each scene stops the others by name, so a scene added or removed
-    # changes them all.
-    digest.update(" ".join(scene_scripts() + SCENE_ROOMS).encode())
-    for source in (path, PALETTE):
+    digest.update(json.dumps([GENERATOR, SCENE_ROOMS]).encode())
+    for source in [path] if path else [scene_path(i) for i in scene_ids()]:
         with open(source, "rb") as handle:
             digest.update(handle.read())
+    with open(PALETTE, "rb") as handle:
+        digest.update(handle.read())
     return digest.hexdigest()
 
 
@@ -594,153 +647,266 @@ def comment(text, width=76):
     return "\n".join(out + [line])
 
 
+def quoted(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def label(scene):
+    return f"{scene['name']} {scene.get('look', '')}".strip()
+
+
 def build(path, scene, frames, layout):
+    """The scene's package: what it paints, by room, and a script that sets it
+    in all of them."""
     sid = scene_id(path)
-    moving = bool(scene.get("step")) and len(frames) > 1
-    watch = lit_fixtures(frames, layout)
-    steps = int(scene.get("lasts", 180) * 60 / scene["step"]) if moving else 1
-    q = json.dumps
+    rooms = by_room(frames, layout)
     lines = [
         f"# {scene['name']}: a light scene. Written by scripts/light-scene.py from",
         f"# homeassistant/light_scenes/{sid}.yaml. Do not edit: change that file and",
-        f"# run `scripts/light-scene.py build {sid}`. How scenes work: docs/light-scenes.md.",
+        "# run `scripts/light-scene.py build`. How scenes work: docs/light-scenes.md.",
         "#",
         comment(scene.get("description", "")),
         "#",
         f"# source: {stamp(path)}",
         "",
         "script:",
+        "  # For voice: the scene in every room. Apple Home has the selectors",
+        "  # (light_scene_rooms.yaml).",
         f"  {sid}:",
-        f"    alias: {q(scene['name'])}",
-        f"    description: {q(' '.join(str(scene.get('description', '')).split()))}",
+        f"    alias: {quoted(scene['name'])}",
+        f"    description: {quoted(' '.join(str(scene.get('description', '')).split()))}",
         f"    icon: {scene.get('icon', 'mdi:lightbulb-group')}",
         "    mode: restart",
         "    sequence:",
-        "      - variables:",
-        "          started: \"{{ now().timestamp() }}\"",
-        "          # Lights with a bulb lit in every step, and what to turn each on",
-        "          # with if it is off. Turning one of them off ends the scene.",
-        "          wake:",
-        *[f"            - {q(item)}" for item in watch],
-        "          # Each step: who gets what. b is brightness of 255; 0 is off.",
-        "          frames:",
-    ]
-    for frame in frames:
-        frame_calls = calls(frame, layout)
-        lines.append(f"            - - {q(frame_calls[0])}")
-        lines += [f"              - {q(item)}" for item in frame_calls[1:]]
-    lines += [
-        "      # This scene has the lights now: stop any other scene, which would",
-        "      # keep repainting them, and keep the late night lights' clean-up when",
-        "      # Night ends (late_night.yaml) from turning them off.",
-        "      - action: script.turn_off",
-        "        continue_on_error: true",
-        "        target:",
-        "          entity_id:",
-        *[f"            - {other}" for other in scene_scripts(but=sid)],
-        "      - action: input_boolean.turn_off",
-        "        continue_on_error: true",
-        "        target:",
-        f"          entity_id: {LATE_NIGHT_SET}",
-    ]
-    lines += [
-        "      # Daylight following only leaves a light alone if it is on, so a light",
-        "      # that is off comes on first, already in the scene's colour.",
-        "      - repeat:",
-        "          for_each: \"{{ wake | selectattr('e', 'is_state', 'off') | list }}\"",
-        "          sequence:",
-        "            - action: light.turn_on",
-        "              continue_on_error: true",
-        "              target:",
-        "                entity_id: \"{{ repeat.item.e }}\"",
-        "              data: >-",
-        "                {{ {'brightness': repeat.item.b, 'transition': 0}",
-        "                   | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item",
-        "                             else {'hs_color': repeat.item.hs}) }}",
-        "      - delay: 2",
-    ]
-    for switch, lights in holds(frames, layout).items():
-        lines += [
-            "      - action: adaptive_lighting.set_manual_control",
-            "        continue_on_error: true",
-            "        data:",
-            f"          entity_id: {switch}",
-            f"          lights: {q(lights)}",
-            "          manual_control: true",
-        ]
-    paint_step = [
-        "- repeat:",
-        "    for_each: \"{{ frame }}\"",
+        "      - action: script.light_scene_set",
+        "        data:",
+        f"          rooms: {quoted(list(rooms))}",
+        f"          scene: {sid}",
+        "",
+        "  # What it paints, for light_scenes.yaml. l is the light people use, e who",
+        "  # gets the command, b brightness of 255 (0 is off); avg is each light's",
+        "  # brightness over the whole scene.",
+        f"  scene_data_{sid}:",
+        f"    alias: {quoted('Scene data ' + scene['name'])}",
+        "    mode: parallel",
+        "    max: 50",
+        "    trace:",
+        "      stored_traces: 1",
         "    sequence:",
-        "      - if:",
-        "          - condition: template",
-        "            value_template: \"{{ repeat.item.b == 0 }}\"",
-        "        then:",
-        "          - action: light.turn_off",
-        "            continue_on_error: true",
-        "            target:",
-        "              entity_id: \"{{ repeat.item.e }}\"",
-        "            data:",
-        "              transition: \"{{ fade }}\"",
-        "        else:",
-        "          - action: light.turn_on",
-        "            continue_on_error: true",
-        "            target:",
-        "              entity_id: \"{{ repeat.item.e }}\"",
-        "            data: >-",
-        "              {{ {'brightness': repeat.item.b, 'transition': fade}",
-        "                 | combine({'color_temp_kelvin': repeat.item.k} if 'k' in repeat.item",
-        "                           else {'hs_color': repeat.item.hs}) }}",
+        "      - variables:",
+        "          data:",
+        f"            fade: {scene.get('fade', 2)}",
+        "            rooms:",
     ]
-    if moving:
-        lines += [
-            f"      # {steps} steps of {scene['step']} seconds, or until one of its lights is",
-            "      # turned off. One that was off before and did not come on (no power",
-            "      # at the wall switch) does not count.",
-            "      - repeat:",
-            "          while:",
-            "            - condition: template",
-            "              value_template: >-",
-            f"                {{{{ repeat.index <= {steps}",
-            "                   and (repeat.index == 1",
-            "                        or states.light",
-            "                           | selectattr('entity_id', 'in', wake | map(attribute='e') | list)",
-            "                           | selectattr('state', 'eq', 'off')",
-            "                           | selectattr('last_changed', 'gt', started | as_datetime)",
-            "                           | list | count == 0) }}",
-            "          sequence:",
-            "            - variables:",
-            "                # The first frame is painted twice: coming from bright lights,",
-            "                # some bulbs miss the first command.",
-            "                frame: \"{{ frames[([repeat.index - 2, 0] | max) % (frames | count)] }}\"",
-            f"                fade: \"{{{{ 2 if repeat.index == 1 else 1 if repeat.index == 2 else {scene.get('fade', 2)} }}}}\"",
-            *["            " + line for line in paint_step],
-            f"            - delay: \"{{{{ 4 if repeat.index == 1 else {scene['step']} }}}}\"",
-        ]
-    else:
-        lines += [
-            "      - variables:",
-            "          frame: \"{{ frames[0] }}\"",
-            f"          fade: {scene.get('fade', 2)}",
-            *["      " + line for line in paint_step],
-            "      # Again: coming from bright lights, some bulbs miss the first command.",
-            "      - delay: 4",
-            *["      " + line for line in paint_step],
-        ]
+    for room, part in rooms.items():
+        lines += [f"              {room}:",
+                  f"                avg: {quoted(part['avg'])}",
+                  "                frames:"]
+        for frame in part["frames"]:
+            for number, call in enumerate(frame):
+                lines.append(f"                  {'  ' if number else '- '}- {quoted(call)}")
+    lines += ["      - stop: Data", "        response_variable: data"]
     return "\n".join(lines) + "\n"
+
+
+def build_rooms(scenes, layout):
+    """light_scene_rooms.yaml. scenes: {id: (scene, its rooms)}."""
+    rooms = scene_lights(layout)
+    switches = following()
+    index = {
+        "rooms": {room: {"lights": lights,
+                         "switches": sorted({switches[l] for l in lights if l in switches}),
+                         "following": {l: switches[l] for l in lights if l in switches}}
+                  for room, lights in rooms.items()},
+        "scenes": {sid: {"step": scene.get("step") or 0, "rooms": covered}
+                   for sid, (scene, covered) in scenes.items()},
+    }
+    every = [light for lights in rooms.values() for light in lights]
+    lines = [
+        "# The scene selector of each room, and one light for all of downstairs.",
+        "# Written by scripts/light-scene.py from the scene files and the light layout.",
+        "# Do not edit: run `scripts/light-scene.py build`. The engine is",
+        "# light_scenes.yaml; how scenes work: docs/light-scenes.md.",
+        "#",
+        f"# source: {stamp()}",
+        "",
+        "light:",
+        "  - platform: group",
+        "    name: Downstairs Lights",
+        "    unique_id: downstairs_lights",
+        "    entities:",
+        *[f"      - {light}" for light in every],
+        "",
+        "input_text:",
+    ]
+    for room in rooms:
+        lines += [f"  # A scene's ID, or daylight.",
+                  f"  scene_in_{room}:",
+                  f"    name: Scene in {SCENE_ROOMS[room]}",
+                  "    icon: mdi:palette"]
+    lines += ["", "input_number:",
+              "  # 0: as the scene has it. 2 to 255: the average brightness someone asked",
+              "  # for. 256: someone chose a colour, so the scene leaves it alone."]
+    for light in every:
+        name = light.split(".")[1]
+        lines += [f"  scene_level_{name}:",
+                  f"    name: Scene level {name.replace('_', ' ')}",
+                  "    icon: mdi:brightness-6",
+                  "    min: 0", "    max: 256", "    step: 1", "    mode: box"]
+    lines += ["", "template:", "  - select:"]
+    for room, lights in rooms.items():
+        labels = {sid: label(scene) for sid, (scene, covered) in scenes.items() if room in covered}
+        levels = ["input_number.scene_level_" + l.split(".")[1] for l in lights]
+        held = " + ".join(f"(state_attr('{s}', 'manual_control') or [])"
+                          for s in index["rooms"][room]["switches"]) or "[]"
+        picks = {DAYLIGHT: "daylight", **{text: sid for sid, text in labels.items()}}
+        lines += [
+            f"      - name: {SCENE_ROOMS[room]} Scene",
+            f"        unique_id: scene_select_{room}",
+            f"        default_entity_id: select.{room}_scene",
+            "        icon: mdi:palette",
+            f"        options: >-",
+            f"          {{{{ {quoted([*picks, CUSTOM])} }}}}",
+            "        state: >-",
+            f"          {{% set scene = states('input_text.scene_in_{room}') %}}",
+            f"          {{% set names = {quoted(labels)} %}}",
+            f"          {{% if scene == '' %}}{CUSTOM}",
+            "          {% elif scene in names %}",
+            f"          {{{{ '{CUSTOM}' if {quoted(levels)}",
+            "               | map('states') | map('int', 0) | min == 256 else names[scene] }}",
+            f"          {{% else %}}{{% set held = {held} %}}",
+            f"          {{{{ '{CUSTOM}' if {quoted(lights)}",
+            f"               | reject('in', held) | list | count == 0 else '{DAYLIGHT}' }}}}",
+            "          {% endif %}",
+            "        select_option:",
+            "          - action: script.turn_on",
+            "            target:",
+            "              entity_id: script.light_scene_set",
+            "            data:",
+            "              variables:",
+            f"                rooms: [{room}]",
+            f"                scene: \"{{{{ {quoted(picks).replace(chr(34), chr(39))}.get(option, 'custom') }}}}\"",
+        ]
+    selects = [f"select.{room}_scene" for room in rooms]
+    texts = [f"input_text.scene_in_{room}" for room in rooms]
+    everywhere = {label(scene): sid for sid, (scene, covered) in scenes.items()}
+    lines += [
+        "      # Every room at once. Custom when they differ.",
+        "      - name: Downstairs Scene",
+        "        unique_id: scene_select_downstairs",
+        "        default_entity_id: select.downstairs_scene",
+        "        icon: mdi:home-lightbulb",
+        "        options: >-",
+        f"          {{{{ {quoted([DAYLIGHT, *everywhere, LATE_NIGHT, CUSTOM])} }}}}",
+        "        state: >-",
+        f"          {{% set shown = {quoted(selects)} | map('states') | unique | list %}}",
+        f"          {{% set scenes = {quoted(texts)} | map('states')",
+        "             | reject('in', ['daylight', 'unknown']) | list %}",
+        "          {% if is_state('input_boolean.late_night_lights_set', 'on') and not scenes %}",
+        f"          {LATE_NIGHT}",
+        f"          {{% else %}}{{{{ shown[0] if shown | count == 1 else '{CUSTOM}' }}}}{{% endif %}}",
+        "        select_option:",
+        "          - choose:",
+        "              - conditions: \"{{ option == '" + DAYLIGHT + "' }}\"",
+        "                sequence:",
+        "                  - action: script.turn_on",
+        "                    target:",
+        "                      entity_id: script.daylight",
+        "              - conditions: \"{{ option == '" + LATE_NIGHT + "' }}\"",
+        "                sequence:",
+        "                  - action: script.turn_on",
+        "                    target:",
+        "                      entity_id: script.late_night_lights",
+        "            default:",
+        "              - action: script.turn_on",
+        "                target:",
+        "                  entity_id: script.light_scene_set",
+        "                data:",
+        "                  variables:",
+        f"                    rooms: {quoted(list(rooms))}",
+        f"                    scene: \"{{{{ {quoted(everywhere).replace(chr(34), chr(39))}.get(option, 'custom') }}}}\"",
+        "",
+        "script:",
+        "  # What is where, for light_scenes.yaml.",
+        "  scene_data_rooms:",
+        "    alias: Scene data rooms",
+        "    mode: parallel",
+        "    max: 100",
+        "    trace:",
+        "      stored_traces: 1",
+        "    sequence:",
+        "      - variables:",
+        "          data:",
+        "            rooms:",
+        *[f"              {room}: {quoted(item)}" for room, item in index["rooms"].items()],
+        "            scenes:",
+        *[f"              {sid}: {quoted(item)}" for sid, item in index["scenes"].items()],
+        "      - stop: Data",
+        "        response_variable: data",
+        "",
+        "automation:",
+        "  - id: light_scene_light_switched",
+        "    alias: \"Light scenes: a light was turned on or off\"",
+        "    description: >-",
+        "      A light that comes on is back in its room's scene. One that goes off",
+        "      forgets a colour someone gave it.",
+        "    mode: parallel",
+        "    max: 50",
+        "    triggers:",
+    ]
+    for room, lights in rooms.items():
+        lines += ["      - trigger: state",
+                  f"        entity_id: {quoted(lights)}",
+                  "        to: [\"on\", \"off\"]",
+                  f"        id: {room}"]
+    lines += [
+        "    conditions:",
+        "      - condition: template",
+        "        value_template: >-",
+        "          {{ trigger.from_state is not none",
+        "             and states('input_text.scene_in_' ~ trigger.id)",
+        "                 not in ['', 'daylight', 'unknown'] }}",
+        "    actions:",
+        "      - action: script.light_scene_switched",
+        "        data:",
+        "          room: \"{{ trigger.id }}\"",
+        "          light: \"{{ trigger.entity_id }}\"",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def build_all(layout):
+    palette, scenes, packages = load_yaml(PALETTE), {}, {}
+    for sid in scene_ids():
+        path = scene_path(sid)
+        scene = load_yaml(path)
+        frames, problems, waiting = compile_scene(scene, layout, palette)
+        for line in waiting:
+            print("WAITING", sid + ":", line)
+        for line in problems:
+            print("WRONG  ", sid + ":", line)
+        if problems:
+            return 1
+        packages[package_path(path)] = build(path, scene, frames, layout)
+        scenes[sid] = (scene, list(by_room(frames, layout)))
+    packages[ROOMS_PACKAGE] = build_rooms(scenes, layout)
+    for path, text in packages.items():
+        with open(path, "w") as handle:
+            handle.write(text)
+        print(os.path.relpath(path, REPO))
+    return 0
 
 
 def stale():
     wrong = []
-    for name in sorted(os.listdir(SCENES)):
-        if not name.endswith(".yaml") or name == "palette.yaml":
-            continue
-        path = os.path.join(SCENES, name)
-        package = package_path(path)
+    for name, package, source in [
+        *[(sid, package_path(sid), stamp(scene_path(sid))) for sid in scene_ids()],
+        ("the rooms", ROOMS_PACKAGE, stamp()),
+    ]:
         if not os.path.exists(package):
             wrong.append(f"{name}: not built yet")
-        elif f"# source: {stamp(path)}\n" not in open(package).read():
-            wrong.append(f"{name}: changed since it was built")
+        elif f"# source: {source}\n" not in open(package).read():
+            wrong.append(f"{name}: changed since the build")
     return wrong
 
 
@@ -799,10 +965,10 @@ def not_as_asked(frame, now):
 def play(scene, frames, layout, once):
     watch = lit_fixtures(frames, layout)
     switches = holds(frames, layout)
-    # As the saved script does: stop every scene running on the hub (this one
-    # too), and take the lights from the late night lights' clean-up.
-    hub("/api/services/script/turn_off", {"entity_id": scene_scripts()})
-    hub("/api/services/input_boolean/turn_off", {"entity_id": LATE_NIGHT_SET})
+    # Take the lights from any scene running on the hub, and from the late
+    # night lights' clean-up.
+    hub("/api/services/script/light_scene_set",
+        {"rooms": list(SCENE_ROOMS), "scene": "daylight", "leave_lights": True})
     now = states()
     for item in watch:
         if now.get(item["e"], {}).get("state") == "off":
@@ -814,8 +980,13 @@ def play(scene, frames, layout, once):
             hub("/api/services/adaptive_lighting/set_manual_control",
                 {"entity_id": switch, "lights": lights, "manual_control": True})
 
-    def paint(frame, fade):
-        for call in calls(frame, layout):
+    fixture_of = {b.get("entity"): f.get("light")
+                  for f in (layout.get("fixtures") or {}).values() for b in f.get("bulbs") or []}
+
+    def paint(frame, fade, now=None):
+        # A light someone turned off stays off.
+        off = {e for e in fixture_of.values() if (now or {}).get(e, {}).get("state") == "off"}
+        for call in calls({e: p for e, p in frame.items() if fixture_of[e] not in off}, layout):
             send(call, fade)
 
     hold()
@@ -836,21 +1007,15 @@ def play(scene, frames, layout, once):
           f"{scene['name']}: not as asked:\n  " + "\n  ".join(wrong), flush=True)
     if once or not scene.get("step") or len(frames) == 1:
         return 1 if wrong else 0
-    end = time.time() + scene.get("lasts", 180) * 60
     step = 1
-    # Lights seen on: one with no power at the wall never is, and does not count.
-    lit = set()
-    while time.time() < end:
-        now = states()
-        lit |= {item["e"] for item in watch if now.get(item["e"], {}).get("state") == "on"}
+    while True:
         time.sleep(scene["step"])
         now = states()
-        if any(now.get(light, {}).get("state") == "off" for light in lit):
-            print("A light was turned off: stopped.")
+        if now and all(now.get(item["e"], {}).get("state") == "off" for item in watch):
+            print("All its lights are off: stopped.")
             return 0
-        paint(frames[step % len(frames)], scene.get("fade", 2))
+        paint(frames[step % len(frames)], scene.get("fade", 2), now)
         step += 1
-    return 0
 
 
 # ---- main ----------------------------------------------------------------
@@ -868,12 +1033,11 @@ def main(argv):
         wrong = stale()
         print("\n".join(wrong))
         return 1 if wrong else 0
-    if len(args) < 2 or args[0] not in ("check", "frames", "preview", "play", "build"):
+    if args and args[0] == "build":
+        return build_all(layout or hub_layout())
+    if len(args) < 2 or args[0] not in ("check", "frames", "preview", "play"):
         print(__doc__, file=sys.stderr)
         return 2
-    if args == ["build", "all"]:
-        layout = layout or hub_layout()
-        return max([run("build", s.split(".")[1], None, layout, once) for s in scene_scripts()])
     return run(args[0], args[1], args[2] if len(args) > 2 else None, layout or hub_layout(), once)
 
 
@@ -894,10 +1058,6 @@ def run(command, name, out, layout, once):
             handle.write(preview(scene, frames, layout))
     elif command == "play":
         return play(scene, frames, layout, once)
-    elif command == "build":
-        with open(package_path(path), "w") as handle:
-            handle.write(build(path, scene, frames, layout))
-        print(os.path.relpath(package_path(path), REPO))
     return 0
 
 
