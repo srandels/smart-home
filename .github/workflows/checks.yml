@@ -18,7 +18,7 @@ jobs:
       # Includes Home Assistant's own config check on the packages (needs Docker).
       - name: Tests
         run: |
-          pip install --quiet pyyaml
+          pip install --quiet pyyaml jinja2
           for t in tests/test-*.sh; do echo "== $t"; bash "$t" || exit 1; done
       - name: YAML parses
         run: python3 tests/check-yaml.py

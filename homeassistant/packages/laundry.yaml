@@ -1,29 +1,89 @@
-# Laundry: tell the household when a load is done.
+# Laundry: tell the household when a load is done, when wet laundry has been
+# left in the washer, and when a machine has a fault.
 #
 # The washer and dryer are on LG ThinQ through the built-in LG ThinQ
 # integration, which reaches the machines through LG's cloud. The machines sit
 # on the guest Wi-Fi and never talk to the hub directly.
 #
-# Each machine raises a notification event when a cycle ends. That sends a
-# phone notification at any hour and a spoken announcement on the Home
-# Assistant Voice, which stays quiet from midnight to 7 am.
+# Everything here is a phone notification at any hour and a spoken
+# announcement on the Home Assistant Voice, which stays quiet from midnight to
+# 7 am. Reminders wait for 7 am on the phones too, and for someone to be home
+# (zone.home counts the phones there). A finished load and a fault are told to
+# the phones wherever they are.
+#
+# Wet laundry. Neither machine reports its door, so the dryer starting is what
+# says a load was moved. input_select.laundry_load follows the load:
+#
+#   empty              nothing waiting
+#   waiting_for_dryer  washed, but the dryer is still busy with another load
+#   ready              washed, and the dryer is free: the reminders count from
+#                      here
+#
+# Reminders come 45 minutes and 2 hours after "ready", and at the next 7 am.
+# binary_sensor.laundry_reminder_due compares those times with the last
+# reminder, so ones held overnight or while everyone was out come as one, and a
+# restart loses nothing.
+# Saying "the laundry is moved" to the Voice also ends them.
+#
+# tests/laundry-logic.py runs these templates with a fake clock.
 #
 # The phones are the hub's notify entities, renamed there to neutral IDs. To
-# notify another phone, add its entity to laundry_done below.
+# notify another phone, add its entity to laundry_say below.
+
+input_select:
+  # No initial value on any of these: they keep their value over a restart.
+  laundry_load:
+    name: Laundry load
+    options:
+      - empty
+      - waiting_for_dryer
+      - ready
+    icon: mdi:washing-machine
+
+input_datetime:
+  laundry_washed:
+    name: Laundry washed
+    has_date: true
+    has_time: true
+  laundry_ready:
+    name: Laundry ready for the dryer
+    has_date: true
+    has_time: true
+  laundry_reminded:
+    name: Laundry last reminder
+    has_date: true
+    has_time: true
+
+template:
+  - binary_sensor:
+      - name: Laundry reminder due
+        unique_id: laundry_reminder_due
+        icon: mdi:washing-machine-alert
+        state: >-
+          {% set ready = state_attr('input_datetime.laundry_ready', 'timestamp') | float(0) %}
+          {% set reminded = state_attr('input_datetime.laundry_reminded', 'timestamp') | float(0) %}
+          {% set first = ready + 45 * 60 %}
+          {% set second = ready + 120 * 60 %}
+          {% set ready_at = as_local(as_datetime(ready)) %}
+          {% set seven = ready_at.replace(hour=7, minute=0, second=0, microsecond=0) %}
+          {% set seven = (seven if ready_at < seven else seven + timedelta(days=1)).timestamp() %}
+          {% set times = [first, second] + ([seven] if seven >= first else []) %}
+          {{ is_state('input_select.laundry_load', 'ready')
+             and now().hour >= 7
+             and not is_state('zone.home', '0')
+             and times | select('gt', reminded) | select('le', now().timestamp()) | list | count > 0 }}
 
 script:
-  laundry_done:
-    alias: "Laundry: announce a finished load"
+  laundry_say:
+    alias: "Laundry: tell the household"
     description: >-
       Phone notification at any hour; spoken on the Home Assistant Voice from
       7 am to midnight.
     mode: queued
     fields:
-      machine:
-        description: What finished, as it should be spoken ("dryer", "washer").
-        example: dryer
-    variables:
-      message: "The {{ machine }} is done."
+      message:
+        description: What to say.
+        example: The dryer is done.
     sequence:
       - action: notify.send_message
         continue_on_error: true
@@ -69,7 +129,197 @@ automation:
                  in ['washing_is_complete', 'drying_is_complete']
              and as_datetime(trigger.to_state.state) is not none
              and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 300 }}
+    variables:
+      # A load that was there when the dryer started would have been cleared,
+      # so one that is there now came out of the washer since.
+      message: >-
+        {% if trigger.id == 'dryer' and not is_state('input_select.laundry_load', 'empty') -%}
+        The dryer is done, and there's a wet load waiting in the washer.
+        {%- else -%}
+        The {{ trigger.id }} is done.
+        {%- endif %}
     actions:
-      - action: script.laundry_done
+      - action: script.laundry_say
         data:
-          machine: "{{ trigger.id }}"
+          message: "{{ message }}"
+
+  - id: laundry_track
+    alias: "Laundry: follow the wet load"
+    description: >-
+      Keeps input_select.laundry_load: set when a wash ends, cleared when the
+      dryer or a new wash starts or someone says the laundry is moved. Goes by
+      what the dryer is doing now, not by the change itself, so a start missed
+      during a restart still counts. An unavailable dryer changes nothing.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: event.washer_notification
+        id: washed
+      - trigger: state
+        entity_id: sensor.dryer_current_status
+        id: dryer
+      - trigger: state
+        entity_id: sensor.washer_current_status
+        to:
+          - detecting
+          - prewash
+          - running
+        id: washer_started
+      - trigger: conversation
+        id: said
+        command:
+          - "[the|my|our] (laundry|washing|wash|load) (is|has been|was|got) [already] (moved|switched|changed|in the dryer)"
+          - "[the|my|our] (laundry's|washing's|load's) [been] [already] (moved|switched|changed|in the dryer)"
+          - "(I|we|I've|we've|I have|we have) [already] (moved|switched|changed) [over] [the|my|our] (laundry|washing|wash|load) [over]"
+          - "stop [the] laundry reminders"
+      - trigger: homeassistant
+        event: start
+        id: start
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'washed'
+             or (trigger.to_state is not none
+                 and trigger.to_state.attributes.event_type == 'washing_is_complete'
+                 and as_datetime(trigger.to_state.state) is not none
+                 and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 300) }}
+    variables:
+      load: "{{ states('input_select.laundry_load') }}"
+      dryer: "{{ states('sensor.dryer_current_status') }}"
+      # Wrinkle care comes after the clothes are dry: the dryer can be emptied.
+      next: >-
+        {% set busy = dryer in ['running', 'cooling', 'pause'] %}
+        {% set free = dryer in ['initial', 'end', 'power_off', 'wrinkle_care', 'error'] %}
+        {% if trigger.id == 'washed' %}{{ 'waiting_for_dryer' if busy else 'ready' }}
+        {% elif trigger.id in ['washer_started', 'said'] %}empty
+        {% elif load == 'ready' and busy %}empty
+        {% elif load == 'waiting_for_dryer' and free %}ready
+        {% else %}{{ load }}
+        {% endif %}
+    actions:
+      - if:
+          - condition: trigger
+            id: said
+        then:
+          - set_conversation_response: >-
+              {{ "There was no laundry waiting." if load == 'empty'
+                 else "Okay, no more reminders for this load." }}
+      # The times go first, so the load is never "ready" with an old time.
+      - if:
+          - condition: trigger
+            id: washed
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.laundry_washed
+            data:
+              timestamp: "{{ now().timestamp() | int }}"
+      - if:
+          - condition: template
+            value_template: "{{ next == 'ready' and (load != 'ready' or trigger.id == 'washed') }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.laundry_ready
+            data:
+              timestamp: "{{ now().timestamp() | int }}"
+      - condition: template
+        value_template: "{{ next != load }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.laundry_load
+        data:
+          option: "{{ next }}"
+
+  - id: laundry_reminder
+    alias: "Laundry: wet load reminder"
+    description: >-
+      Says that a wet load is still in the washer, each time
+      binary_sensor.laundry_reminder_due comes on.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.laundry_reminder_due
+        to: "on"
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.laundry_reminder_due
+        state: "on"
+    variables:
+      message: >-
+        {% set minutes = ((now().timestamp()
+           - state_attr('input_datetime.laundry_washed', 'timestamp') | float(0)) / 60) | int %}
+        {% set hours = (minutes / 60) | round | int %}
+        The washer finished {{ minutes ~ ' minutes' if minutes < 60
+           else 'about an hour' if hours == 1
+           else 'about ' ~ hours ~ ' hours' }} ago and still needs moving.
+    actions:
+      # Noted first: that is what turns the sensor off again.
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.laundry_reminded
+        data:
+          timestamp: "{{ now().timestamp() | int }}"
+      - action: script.laundry_say
+        data:
+          message: "{{ message }}"
+
+  - id: laundry_fault
+    alias: "Laundry: machine fault"
+    description: >-
+      Says what is wrong when the washer or dryer reports a fault. A cycle
+      that merely "failed" is mentioned only if no exact fault came with it.
+    mode: parallel
+    triggers:
+      - trigger: state
+        entity_id:
+          - event.washer_error
+          - event.washer_notification
+        id: washer
+      - trigger: state
+        entity_id:
+          - event.dryer_error
+          - event.dryer_notification
+        id: dryer
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state is not none
+             and trigger.to_state.attributes.event_type
+                 not in [none, 'washing_is_complete', 'drying_is_complete']
+             and as_datetime(trigger.to_state.state) is not none
+             and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 300 }}
+    variables:
+      message: >-
+        {% set kind = trigger.to_state.attributes.event_type %}
+        {% set said = {
+          'error_during_washing': "the cycle didn't finish",
+          'drying_failed': "the cycle didn't finish",
+          'power_fail_error': "it lost power",
+          'locked_motor_error': "its motor is stuck",
+          'water_supply_error': "it isn't getting water",
+          'unable_to_lock_error': "its door won't lock",
+          'water_level_sensor_error': "its water level sensor has failed",
+          'temperature_sensor_error': "its temperature sensor has failed",
+          'overfill_error': "it has too much water in it",
+          'door_open_error': "its door is open",
+          'water_drain_error': "it can't drain",
+          'out_of_balance_error': "the load is unbalanced",
+          'power_code_connection_error': "there's a problem with its power cord",
+          'high_power_supply_error': "its supply voltage is too high",
+        } %}
+        The {{ trigger.id }} needs attention: {{ said.get(kind, kind | replace('_', ' ')) }}.
+      vague: "{{ trigger.to_state.attributes.event_type in ['error_during_washing', 'drying_failed'] }}"
+    actions:
+      # Not inside an "if": a condition there would end only the "if".
+      - delay: "{{ 30 if vague else 0 }}"
+      - condition: template
+        value_template: >-
+          {% set exact = as_datetime(states('event.' ~ trigger.id ~ '_error'), none) %}
+          {{ not vague or exact is none or (now() - exact).total_seconds() > 300 }}
+      - action: script.laundry_say
+        data:
+          message: "{{ message }}"
