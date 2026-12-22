@@ -93,11 +93,70 @@ own = yaml.safe_load(ls.build("berlin.yaml", scene, frames, layout))["script"]["
 assert own[1]["target"]["entity_id"] == [o for o in others if o != "script.berlin"]
 
 # A scene that does not move has one frame and no loop.
-still = {"name": "Still", "layers": [{"where": {"fixture": "entryway"}, "colour": "amber"}]}
+still = {"name": "Still", "rest": "leave", "layers": [{"where": {"fixture": "entryway"}, "colour": "amber"}]}
 frames, problems, _ = ls.compile_scene(still, layout, palette)
 assert problems == [] and len(frames) == 1
 built = yaml.safe_load(ls.build("still.yaml", still, frames, layout))
 assert "while" not in json.dumps(built)
+
+# A light no layer names, in a room scenes cover, goes with the lights around
+# it: the nearest painted bulb of its own room, its own kind first; failing
+# that, of the other rooms. So a light added to the house is in every scene.
+import copy
+grown = copy.deepcopy(layout)
+grown["rooms"]["office"] = {"outline": []}
+def can(name, room, *spots):
+    return {"light": f"light.{name}", "room": room, "kind": "can", "bulbs": [
+        {"entity": f"light.{name}_{n}", "x": x, "y": y, "z": 9} for n, (x, y) in enumerate(spots, 1)]}
+grown["fixtures"]["kitchen_ceiling"] = can("kitchen_ceiling", "kitchen", (8, 20), (16, 20))
+grown["fixtures"]["kitchen_cabinets"] = can("kitchen_cabinets", "kitchen", (10, 14.5), (15, 14.5))
+grown["fixtures"]["downstairs_hallway"] = can("downstairs_hallway", "downstairs_hallway", (5, 20))
+grown["fixtures"]["office_ceiling"] = can("office_ceiling", "office", (5, 19))
+named = {"name": "Named", "step": 10, "layers": [
+    {"where": {"fixture": "kitchen_ceiling"}, "pattern": ["red", "cyan"], "shift": 1},
+    {"where": {"fixture": ["kitchen_peninsula", "kitchen_sink", "dining_chandelier"]}, "colour": "violet"},
+    {"where": {"fixture": "entryway"}, "colour": "off"}]}
+frames, problems, waiting = ls.compile_scene(named, grown, palette)
+assert problems == [] and waiting == [], (problems, waiting)
+for frame in frames:  # and it moves with them
+    assert frame["light.kitchen_cabinets_1"] == frame["light.kitchen_ceiling_1"]
+    assert frame["light.kitchen_cabinets_2"] == frame["light.kitchen_ceiling_2"]
+    assert frame["light.downstairs_hallway_1"] == frame["light.kitchen_ceiling_1"]
+    assert "light.office_ceiling_1" not in frame, "not a room scenes cover"
+assert "light.kitchen_cabinets" in ls.holds(frames, grown)["switch.adaptive_lighting_kitchen"]
+# Unless the scene says to leave the rest alone.
+frames, problems, _ = ls.compile_scene({**named, "rest": "leave"}, grown, palette)
+assert problems == [] and "light.kitchen_cabinets_1" not in frames[0]
+assert "`rest`" in ls.compile_scene({**named, "rest": "red"}, grown, palette)[1][0]
+# A new bulb with no position cannot join in: that is said, not passed over.
+grown["fixtures"]["kitchen_cabinets"]["bulbs"][0]["x"] = None
+_, problems, waiting = ls.compile_scene(named, grown, palette)
+assert problems == [] and waiting == ["light.kitchen_cabinets_1 has no position in the layout"], waiting
+
+# A light with no power at the wall can read "off" for good. Only a light
+# turned off after the scene started ends it.
+loop = yaml.safe_load(ls.build("test.yaml", scene, *ls.compile_scene(scene, layout, palette)[:1], layout))
+loop = loop["script"]["test"]["sequence"]
+assert "started" in loop[0]["variables"]
+assert "last_changed" in loop[-1]["repeat"]["while"][0]["value_template"]
+
+# Every saved scene covers every light daylight following runs in the rooms
+# scenes cover. If this fails after adding a light: put it in the layout, then
+# `scripts/light-scene.py build all`. The scene files need no change.
+no_scenes = {"office", "downstairs_bathroom"}
+zones = yaml.safe_load(open("homeassistant/packages/lighting.yaml"))["adaptive_lighting"]
+for zone in zones:
+    assert (zone["name"] in ls.SCENE_ROOMS) != (zone["name"] in no_scenes), (
+        f"{zone['name']}: add it to SCENE_ROOMS in light-scene.py, or to no_scenes here")
+expected = {l for z in zones if z["name"] in ls.SCENE_ROOMS for l in z["lights"]}
+for script in ls.scene_scripts():
+    sid = script.split(".")[1]
+    if ls.load_yaml(ls.scene_path(sid)).get("rest") == "leave":
+        continue
+    steps = ls.load_yaml(ls.package_path(sid))["script"][sid]["sequence"]
+    covered = {l for s in steps if s.get("action") == "adaptive_lighting.set_manual_control"
+               for l in s["data"]["lights"]}
+    assert covered == expected, f"{sid} misses {sorted(expected - covered)}: run `scripts/light-scene.py build all`"
 
 # The preview is one page with every placed bulb.
 page = ls.preview(scene, ls.compile_scene(scene, layout, palette)[0], layout)

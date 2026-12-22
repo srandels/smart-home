@@ -14,6 +14,12 @@ cannot differ.
 | Scene files | `homeassistant/light_scenes/<id>.yaml` | What you write. Aimed by fixture, room and position; no bulb names. |
 | Saved scenes | `homeassistant/packages/scene_<id>.yaml` | Written by `build`. Never edited by hand. `script.<id>` on the hub, so it is in Apple Home. |
 
+A scene covers every light in the shared rooms (`SCENE_ROOMS` in the tool). A
+light no layer names copies the bulb nearest to it, in its own room and of its
+own kind where it can, so a new light needs no change to any scene file. Name
+its fixture in a layer to choose for it. `rest: leave` in a scene file leaves
+unnamed lights as they are.
+
 The format of a scene file is at the top of `scripts/light-scene.py`.
 `berlin.yaml` is a worked example with every kind of layer.
 
@@ -37,8 +43,8 @@ in a worktree as for any change.
    back and says which bulbs are not as asked. Run it in the background for a
    moving scene; it stops when one of its lights is turned off. Change the
    file and play again until the person says it looks right.
-6. **`build SCENE`**, and `build` every other scene too when this one is new
-   (each scene stops the others by name), add voice names in
+6. **`build SCENE`**, or `build all` when this one is new (each scene stops
+   the others by name), add voice names in
    `homeassistant/aliases.yaml`, and send the scene file and the built package
    through a pull request. After the deploy, run `script.<id>` once on the hub and read the lights back.
 
@@ -77,6 +83,9 @@ The tool takes care of the first three; the rest are judgement.
   every step, and it looks like the wrong colours. A scene that starts stops
   every other scene, and takes the lights from the late night lights'
   morning turn-off. `play` does the same.
+- **A light switched off at the wall is not the end of a scene.** Only a light
+  turned off after the scene started ends it. One with no power is skipped,
+  and joins in at a later step once it has power.
 - **Read the lights back when the colours are not what you asked for.** The
   first frame can be right and another scene or routine paint over it later.
 - **A new colour goes in the palette only after it was seen in the room**,
@@ -84,9 +93,16 @@ The tool takes care of the first three; the rest are judgement.
 
 ## When the layout changes
 
-Bulbs swapped, re-paired or added change which bulb is where. No test can see
-that, because the layout is not in the repo. After any layout change, run
-`build` for every scene and send the differences through a pull request.
+Bulbs swapped, re-paired or added change which bulb is where. After any layout
+change, run `scripts/light-scene.py build all` and send the differences through
+a pull request.
+
+To add a light to a room that is already set up: put its bulbs in the layout
+with their positions, add the light to `homeassistant/packages/lighting.yaml`,
+and `build all`. The scene files stay as they are. A test fails if a saved
+scene misses a light that daylight following runs in the shared rooms, so a
+forgotten rebuild cannot be merged. Swapped bulbs no test can see: the layout
+is not in the repo.
 
 ## Not covered yet
 
