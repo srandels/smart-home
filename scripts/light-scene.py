@@ -20,14 +20,15 @@ scene file is the picture, the live run and the saved hub config.
                                             --once sets the first frame only.
     light-scene.py build   SCENE            write homeassistant/packages/
                                             scene_<id>.yaml: a script for the
-                                            hub, so the scene is in Apple Home
+                                            hub, so the scene is in Apple Home.
+                                            SCENE `all`: every scene file
     light-scene.py stale                    exit 1 if a scene file or the
                                             palette changed since its build
 
 SCENE is a file, or a name in homeassistant/light_scenes/. The layout is read
 from the hub (set -a && . ./.env && set +a first), or from --layout FILE.
-play talks to the hub too. A changed layout (bulbs swapped or re-paired) shows
-in no test: run build again and look at the diff.
+play talks to the hub too. A changed layout (bulbs added, swapped or re-paired)
+needs `build all`: look at the diff.
 
 Scene file:
 
@@ -41,6 +42,7 @@ Scene file:
     levels:                      brightness, 2 to 255, by colour. 2 is the
       default: 2                 lowest that holds; at 1 the bulbs turn off.
       violet: 5
+    rest: nearest                bulbs no layer mentions (below); or `leave`
     layers:                      in order; a later layer repaints an earlier
       - where: ...               which bulbs (below)
         order: ring              the order patterns run in (below)
@@ -52,7 +54,12 @@ Scene file:
         level: 3                 overrides `levels` for this layer
 
 A colour is a name from homeassistant/light_scenes/palette.yaml, or `off`.
-Bulbs no layer mentions are left as they are.
+
+A fixture no layer mentions, in the rooms scenes cover (SCENE_ROOMS), does what
+the bulb nearest to it does, as one light, so a light added to the house is in every scene
+without changing one. Nearest means in its own room if a layer paints anything
+there, and of its own kind (can, pendant) if it can. Name the fixture in a
+layer to choose for it, or say `rest: leave` to leave such bulbs as they are.
 
 where (all given must hold):
     fixture: NAME or [NAMES]     fixture IDs from the layout
@@ -86,9 +93,12 @@ PACKAGES = os.path.join(REPO, "homeassistant", "packages")
 LIGHTING = os.path.join(PACKAGES, "lighting.yaml")
 
 # Changing what build writes makes every saved scene stale until rebuilt.
-GENERATOR = 3
+GENERATOR = 4
 LOWEST = 2
-SCENE_KEYS = {"name", "description", "icon", "step", "fade", "lasts", "levels", "layers"}
+# The rooms a scene covers unless it says `rest: leave`: the shared ones, open to
+# each other. Not the office or the bathroom, where someone may be busy.
+SCENE_ROOMS = ["living_room", "kitchen", "dining_room", "downstairs_hallway", "entryway"]
+SCENE_KEYS = {"name", "description", "icon", "step", "fade", "lasts", "levels", "rest", "layers"}
 LAYER_KEYS = {"where", "order", "colour", "pattern", "sequence", "shift", "hold", "level"}
 WHERE_KEYS = {"fixture", "room", "x_min", "x_max", "y_min", "y_max", "nearest", "except"}
 
@@ -148,6 +158,7 @@ def bulbs_of(layout):
                 "fixture": fixture_id,
                 "light": fixture.get("light"),
                 "room": fixture.get("room"),
+                "kind": fixture.get("kind"),
                 "index": index,
                 "x": float(bulb["x"]),
                 "y": float(bulb["y"]),
@@ -231,6 +242,27 @@ def ordered(chosen, order, layout, problems, what):
     return chosen
 
 
+def followers(bulbs, painted):
+    """Bulbs no layer paints, in the rooms scenes cover -> the painted bulb
+    each one copies. The bulbs of a fixture copy the same one, so that they are
+    sent one command as a group: a bulb with no power at the wall holds up a
+    command of its own for about six seconds, every step."""
+    donors = [b for b in bulbs if b["entity"] in painted]
+    fixtures = {}
+    for bulb in bulbs:
+        if bulb["entity"] and bulb["entity"] not in painted and bulb["room"] in SCENE_ROOMS:
+            fixtures.setdefault(bulb["fixture"], []).append(bulb)
+    out = {}
+    for members in fixtures.values() if donors else []:
+        x = sum(b["x"] for b in members) / len(members)
+        y = sum(b["y"] for b in members) / len(members)
+        source = min(donors, key=lambda d: (
+            d["room"] != members[0]["room"], d["kind"] != members[0]["kind"],
+            math.hypot(d["x"] - x, d["y"] - y)))
+        out.update({b["entity"]: source["entity"] for b in members})
+    return out
+
+
 def compile_scene(scene, layout, palette):
     """-> (frames, problems, waiting). A frame is {entity: paint}; a paint is
     {"b": level} with "hs" or "k", or {"b": 0} for off."""
@@ -239,6 +271,9 @@ def compile_scene(scene, layout, palette):
         problems.append(f"the scene has no {key!r}")
     if not scene.get("name"):
         problems.append("the scene needs a name")
+    rest = scene.get("rest", "nearest")
+    if rest not in ("nearest", "leave"):
+        problems.append(f"`rest` is nearest or leave, not {rest!r}")
     levels = scene.get("levels") or {}
     bulbs = bulbs_of(layout)
     layers = scene.get("layers") or []
@@ -301,6 +336,19 @@ def compile_scene(scene, layout, palette):
             period = math.lcm(period, hold * len(paints))
         plans.append((kinds[0], chosen, paints, shift, hold))
 
+    copies = {}
+    if rest == "nearest":
+        copies = followers(bulbs, {b["entity"] for plan in plans for b in plan[1]})
+        for fixture_id, fixture in (layout.get("fixtures") or {}).items():
+            if fixture.get("room") not in SCENE_ROOMS:
+                continue
+            for bulb in fixture.get("bulbs") or []:
+                if bulb.get("x") is None or bulb.get("y") is None:
+                    waiting.append(f"{bulb.get('entity') or 'a spot in ' + fixture_id}"
+                                   " has no position in the layout")
+                elif not bulb.get("entity"):
+                    waiting.append(f"a spot in {fixture_id} has no bulb matched yet")
+
     frames = []
     for step in range(period if not problems else 0):
         frame = {}
@@ -313,6 +361,7 @@ def compile_scene(scene, layout, palette):
                     frame[bulb["entity"]] = paints[turn % len(paints)]
                 else:
                     frame[bulb["entity"]] = paints[(place - shift * turn) % len(paints)]
+        frame.update({entity: frame[source] for entity, source in copies.items()})
         frames.append(frame)
     return frames, problems, sorted(set(waiting))
 
@@ -524,7 +573,7 @@ def stamp(path):
     digest.update(str(GENERATOR).encode())
     # Each scene stops the others by name, so a scene added or removed
     # changes them all.
-    digest.update(" ".join(scene_scripts()).encode())
+    digest.update(" ".join(scene_scripts() + SCENE_ROOMS).encode())
     for source in (path, PALETTE):
         with open(source, "rb") as handle:
             digest.update(handle.read())
@@ -568,8 +617,9 @@ def build(path, scene, frames, layout):
         "    mode: restart",
         "    sequence:",
         "      - variables:",
+        "          started: \"{{ now().timestamp() }}\"",
         "          # Lights with a bulb lit in every step, and what to turn each on",
-        "          # with if it is off. While they are all on, the scene is on.",
+        "          # with if it is off. Turning one of them off ends the scene.",
         "          wake:",
         *[f"            - {q(item)}" for item in watch],
         "          # Each step: who gets what. b is brightness of 255; 0 is off.",
@@ -645,14 +695,19 @@ def build(path, scene, frames, layout):
     if moving:
         lines += [
             f"      # {steps} steps of {scene['step']} seconds, or until one of its lights is",
-            "      # turned off.",
+            "      # turned off. One that was off before and did not come on (no power",
+            "      # at the wall switch) does not count.",
             "      - repeat:",
             "          while:",
             "            - condition: template",
             "              value_template: >-",
             f"                {{{{ repeat.index <= {steps}",
             "                   and (repeat.index == 1",
-            "                        or wake | selectattr('e', 'is_state', 'off') | list | count == 0) }}",
+            "                        or states.light",
+            "                           | selectattr('entity_id', 'in', wake | map(attribute='e') | list)",
+            "                           | selectattr('state', 'eq', 'off')",
+            "                           | selectattr('last_changed', 'gt', started | as_datetime)",
+            "                           | list | count == 0) }}",
             "          sequence:",
             "            - variables:",
             "                # The first frame is painted twice: coming from bright lights,",
@@ -783,10 +838,14 @@ def play(scene, frames, layout, once):
         return 1 if wrong else 0
     end = time.time() + scene.get("lasts", 180) * 60
     step = 1
+    # Lights seen on: one with no power at the wall never is, and does not count.
+    lit = set()
     while time.time() < end:
+        now = states()
+        lit |= {item["e"] for item in watch if now.get(item["e"], {}).get("state") == "on"}
         time.sleep(scene["step"])
         now = states()
-        if any(now.get(item["e"], {}).get("state") == "off" for item in watch):
+        if any(now.get(light, {}).get("state") == "off" for light in lit):
             print("A light was turned off: stopped.")
             return 0
         paint(frames[step % len(frames)], scene.get("fade", 2))
@@ -812,9 +871,15 @@ def main(argv):
     if len(args) < 2 or args[0] not in ("check", "frames", "preview", "play", "build"):
         print(__doc__, file=sys.stderr)
         return 2
-    path = scene_path(args[1])
+    if args == ["build", "all"]:
+        layout = layout or hub_layout()
+        return max([run("build", s.split(".")[1], None, layout, once) for s in scene_scripts()])
+    return run(args[0], args[1], args[2] if len(args) > 2 else None, layout or hub_layout(), once)
+
+
+def run(command, name, out, layout, once):
+    path = scene_path(name)
     scene = load_yaml(path)
-    layout = layout or hub_layout()
     frames, problems, waiting = compile_scene(scene, layout, load_yaml(PALETTE))
     for line in problems:
         print("WRONG  ", line)
@@ -822,14 +887,14 @@ def main(argv):
         print("WAITING", line)
     if problems:
         return 1
-    if args[0] == "frames":
+    if command == "frames":
         print(table(frames, layout))
-    elif args[0] == "preview":
-        with open(args[2], "w") as handle:
+    elif command == "preview":
+        with open(out, "w") as handle:
             handle.write(preview(scene, frames, layout))
-    elif args[0] == "play":
+    elif command == "play":
         return play(scene, frames, layout, once)
-    elif args[0] == "build":
+    elif command == "build":
         with open(package_path(path), "w") as handle:
             handle.write(build(path, scene, frames, layout))
         print(os.path.relpath(package_path(path), REPO))

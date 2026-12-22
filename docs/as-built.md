@@ -363,6 +363,15 @@ up to two minutes. It now paints twice, five seconds apart. The cabinet cans
 did not follow: the hub had not been restarted since they were added to
 daylight following.
 
+Scenes cover lights they do not name (2026-12-21). The cabinet and hallway
+cans, added that day, stayed bright daylight white under Sunset: scene files
+named fixtures one by one, and an unnamed one was silently left alone. Now a
+light in the shared rooms that no layer names copies the nearest painted bulb
+(the cabinet and hallway cans go with the kitchen cans), and a test fails if a saved scene
+misses a light. The hallway is kept off at its wall switch, so a light that
+was already off no longer ends a scene; only one turned off after it started
+does.
+
 The late night lights (`late_night.yaml`) are still written by hand: they have
 a start time and a morning turn-off of their own.
 
