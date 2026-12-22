@@ -55,8 +55,8 @@ Scene file:
 
 A colour is a name from homeassistant/light_scenes/palette.yaml, or `off`.
 
-A bulb no layer mentions, in the rooms scenes cover (SCENE_ROOMS), does what
-the bulb nearest to it does, so a light added to the house is in every scene
+A fixture no layer mentions, in the rooms scenes cover (SCENE_ROOMS), does what
+the bulb nearest to it does, as one light, so a light added to the house is in every scene
 without changing one. Nearest means in its own room if a layer paints anything
 there, and of its own kind (can, pendant) if it can. Name the fixture in a
 layer to choose for it, or say `rest: leave` to leave such bulbs as they are.
@@ -244,16 +244,22 @@ def ordered(chosen, order, layout, problems, what):
 
 def followers(bulbs, painted):
     """Bulbs no layer paints, in the rooms scenes cover -> the painted bulb
-    each one copies."""
+    each one copies. The bulbs of a fixture copy the same one, so that they are
+    sent one command as a group: a bulb with no power at the wall holds up a
+    command of its own for about six seconds, every step."""
     donors = [b for b in bulbs if b["entity"] in painted]
-    out = {}
+    fixtures = {}
     for bulb in bulbs:
-        if not donors or not bulb["entity"] or bulb["entity"] in painted:
-            continue
-        if bulb["room"] in SCENE_ROOMS:
-            out[bulb["entity"]] = min(donors, key=lambda d: (
-                d["room"] != bulb["room"], d["kind"] != bulb["kind"],
-                math.hypot(d["x"] - bulb["x"], d["y"] - bulb["y"])))["entity"]
+        if bulb["entity"] and bulb["entity"] not in painted and bulb["room"] in SCENE_ROOMS:
+            fixtures.setdefault(bulb["fixture"], []).append(bulb)
+    out = {}
+    for members in fixtures.values() if donors else []:
+        x = sum(b["x"] for b in members) / len(members)
+        y = sum(b["y"] for b in members) / len(members)
+        source = min(donors, key=lambda d: (
+            d["room"] != members[0]["room"], d["kind"] != members[0]["kind"],
+            math.hypot(d["x"] - x, d["y"] - y)))
+        out.update({b["entity"]: source["entity"] for b in members})
     return out
 
 

@@ -15,8 +15,8 @@ cannot differ.
 | Saved scenes | `homeassistant/packages/scene_<id>.yaml` | Written by `build`. Never edited by hand. `script.<id>` on the hub, so it is in Apple Home. |
 
 A scene covers every light in the shared rooms (`SCENE_ROOMS` in the tool). A
-light no layer names copies the bulb nearest to it, in its own room and of its
-own kind where it can, so a new light needs no change to any scene file. Name
+light no layer names copies, as a whole, the bulb nearest to it, in its own
+room and of its own kind where it can, so a new light needs no change to any scene file. Name
 its fixture in a layer to choose for it. `rest: leave` in a scene file leaves
 unnamed lights as they are.
 
@@ -85,7 +85,9 @@ The tool takes care of the first three; the rest are judgement.
   morning turn-off. `play` does the same.
 - **A light switched off at the wall is not the end of a scene.** Only a light
   turned off after the scene started ends it. One with no power is skipped,
-  and joins in at a later step once it has power.
+  and joins in at a later step once it has power. But a command to one bulb
+  with no power waits about six seconds (a command to its group does not), so
+  a pattern across a fixture that is off at the wall slows the scene down.
 - **Read the lights back when the colours are not what you asked for.** The
   first frame can be right and another scene or routine paint over it later.
 - **A new colour goes in the palette only after it was seen in the room**,

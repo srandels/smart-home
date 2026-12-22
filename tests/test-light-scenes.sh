@@ -119,8 +119,12 @@ named = {"name": "Named", "step": 10, "layers": [
 frames, problems, waiting = ls.compile_scene(named, grown, palette)
 assert problems == [] and waiting == [], (problems, waiting)
 for frame in frames:  # and it moves with them
-    assert frame["light.kitchen_cabinets_1"] == frame["light.kitchen_ceiling_1"]
+    assert frame["light.kitchen_cabinets_1"] == frame["light.kitchen_ceiling_2"]
     assert frame["light.kitchen_cabinets_2"] == frame["light.kitchen_ceiling_2"]
+    # As one light: a bulb with no power holds up a command of its own for
+    # seconds, but not one to its group.
+    sent = [e for call in ls.calls(frame, grown) for e in call["e"]]
+    assert "light.kitchen_cabinets" in sent and "light.kitchen_cabinets_1" not in sent
     assert frame["light.downstairs_hallway_1"] == frame["light.kitchen_ceiling_1"]
     assert "light.office_ceiling_1" not in frame, "not a room scenes cover"
 assert "light.kitchen_cabinets" in ls.holds(frames, grown)["switch.adaptive_lighting_kitchen"]
