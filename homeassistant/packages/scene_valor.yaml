@@ -6,7 +6,7 @@
 # green, clean white over the kitchen, hot pink over the counter, blue at
 # the door. Moves very slowly.
 #
-# source: f79c12a3d23309d8a5bf30d0966d4438b29ce01ecc2c987c905a518f6c2e5502
+# source: ce73be93660c1133d2935aaa056807dfb1facba6f16c409bcd45f94e5eadf4dc
 
 script:
   # For voice: the scene in every room. Apple Home has the selectors

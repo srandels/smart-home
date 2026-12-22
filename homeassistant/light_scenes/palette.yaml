@@ -22,7 +22,9 @@ violet: {hs: [275, 100]}
 indigo: {hs: [245, 100]}
 cyan: {hs: [190, 100]}
 
-# Whites.
+# Whites. glow is between candle, the warmest white the bulbs have, and amber:
+# seen in the room on 2026-12-21 ("a good warmth") and kept.
+glow: {hs: [28, 94]}
 candle: {kelvin: 2200}
 warm_white: {kelvin: 2700}
 

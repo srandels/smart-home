@@ -51,6 +51,12 @@ entities:
     - Winter solstice
     - Frozen lake
 
+  # Every light at 40% in a very warm white (light_scenes/warm_white.yaml).
+  script.warm_white:
+    - Warm white
+    - Warm lights
+    - Cozy lights
+
   # Every downstairs light back to daylight following (daylight.yaml).
   script.daylight:
     - Daylight

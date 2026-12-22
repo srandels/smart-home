@@ -1,0 +1,11 @@
+name: Warm White
+description: >-
+  Every light at 40% in a white warmer than the bulbs' own warmest, for an
+  ordinary evening. Does not move.
+icon: mdi:lightbulb-on-50
+look: "🟡⚪"
+levels:
+  default: 102
+layers:
+  - where: {room: [living_room, kitchen, dining_room, entryway, downstairs_hallway]}
+    colour: glow
