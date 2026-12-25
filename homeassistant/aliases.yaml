@@ -33,6 +33,12 @@ entities:
     - Nightclub
     - The club
 
+  # Christmas morning before it is light (light_scenes/christmas.yaml).
+  script.christmas:
+    - Christmas
+    - Christmas morning
+    - Christmas scene
+
   # The bright pink coffee shop scene (light_scenes/valor.yaml).
   script.valor:
     - Valor

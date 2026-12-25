@@ -1,0 +1,60 @@
+name: Christmas
+description: >-
+  Christmas morning before it is light: a fire on the TV wall, candlelight
+  kept low around the trees so that they do the shining, a wreath turning
+  slowly in the chandelier, candy canes over the peninsula, and a kitchen
+  bright enough to make breakfast in.
+icon: mdi:pine-tree
+look: "🔴🟢🟡"
+step: 12
+fade: 9
+levels:
+  default: 110
+  red: 120
+  evergreen: 150
+  ember: 95
+  amber: 90
+layers:
+  # Candlelight on the sofa side, lowest by the trees.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    colour: glow
+    level: 95
+  - where: {fixture: living_room_ceiling, nearest: {to: christmas_tree, count: 1}}
+    colour: amber
+    level: 45
+  # The fire: embers shifting along the TV wall.
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    order: x
+    pattern: [ember, amber, red, amber]
+    shift: 1
+    level: 145
+  # The wreath: evergreen between red berries and a candle, going round.
+  - where: {fixture: dining_chandelier}
+    order: ring
+    pattern: [evergreen, red, evergreen, glow, evergreen, red]
+    shift: 1
+    hold: 2
+  # The kitchen: warm, and bright enough to cook by.
+  - where: {fixture: kitchen_ceiling}
+    colour: candle
+    level: 160
+  # Candy canes: red and white trade places.
+  - where: {fixture: kitchen_peninsula}
+    order: x
+    pattern: [red, soft_white]
+    shift: 1
+    hold: 2
+  # A candle in the window.
+  - where: {fixture: kitchen_sink}
+    colour: glow
+  # Evergreen boughs along the top of the cabinets.
+  - where: {fixture: kitchen_cabinets}
+    colour: evergreen
+  # Candles along the way to the kitchen.
+  - where: {fixture: downstairs_hallway}
+    colour: glow
+    level: 80
+  # Holly at the front door.
+  - where: {fixture: entryway}
+    pattern: [red, evergreen, evergreen]
+    level: 200
