@@ -340,6 +340,16 @@ most of it at about 85%. It moves every 45 seconds with a 40 second fade
 "Solstice", "winter solstice", "frozen lake". Tuned live with `play`; the
 saved script has not been run on the hub yet.
 
+Christmas (`light_scenes/christmas.yaml`, `script.christmas`, 2026-12-25) is
+Christmas morning before it is light: embers drifting along the TV wall, low
+candlelight on the sofa side and lowest by the tree, an evergreen, red and
+gold wreath turning in the chandelier, red and white peninsula pendants that
+trade places, evergreen over the cabinets, holly at the door, and a warm
+kitchen to make breakfast in. It moves every 12 seconds with a 9 second fade.
+Voice names "Christmas", "Christmas morning", "Christmas scene". Tuned live
+with `play`: spruce read as icy blue in the chandelier and over the cabinets,
+so the greens are the palette's `evergreen`.
+
 Starting a scene takes the lights over (2026-12-21). Each saved scene first
 stops every other saved scene, and clears "Late night lights are set". Found
 while tuning Solstice: Valor was still running on the hub and repainted the

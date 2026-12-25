@@ -5,7 +5,7 @@
 # Every light at 40% in a white warmer than the bulbs' own warmest, for an
 # ordinary evening. Does not move.
 #
-# source: 14e0772eb2c4943a789d30b19ef54cdd0f979a7b8dd8e9ae91d89c66173e52d6
+# source: 99dc892105755b6dd50b1bcaa7a1fa571232f25ff6de6e1e09889e49132ab4a3
 
 script:
   # For voice: the scene in every room. Apple Home has the selectors

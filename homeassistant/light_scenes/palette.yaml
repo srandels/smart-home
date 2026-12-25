@@ -57,3 +57,7 @@ glacier: {hs: [185, 45]}
 lake: {hs: [215, 55]}
 spruce: {hs: [155, 55]}
 winter_sun: {hs: [36, 50]}
+
+# Christmas, 2026-12-25. Seen in the room and kept. spruce was tried first and
+# read as icy blue in the chandelier and over the cabinets; this is a full green.
+evergreen: {hs: [115, 100]}

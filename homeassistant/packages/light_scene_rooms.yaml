@@ -3,7 +3,7 @@
 # Do not edit: run `scripts/light-scene.py build`. The engine is
 # light_scenes.yaml; how scenes work: docs/light-scenes.md.
 #
-# source: a865c4f568cc4a5fb431f472d4284be74894cdcb0f3014b8c8f867f0224c7e2c
+# source: f48625328ab7393da3f9066182f6b1f94953b83e4c073c51d31c0e98ba30fc82
 
 light:
   - platform: group
@@ -108,10 +108,10 @@ template:
         default_entity_id: select.living_room_scene
         icon: mdi:palette
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
         state: >-
           {% set scene = states('input_text.scene_in_living_room') %}
-          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "christmas": "Christmas 🔴🟢🟡", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
           {% if scene == '' %}Custom
           {% elif scene in names %}
           {{ 'Custom' if ["input_number.scene_level_living_room_ceiling"]
@@ -127,16 +127,16 @@ template:
             data:
               variables:
                 rooms: [living_room]
-                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
       - name: Kitchen Scene
         unique_id: scene_select_kitchen
         default_entity_id: select.kitchen_scene
         icon: mdi:palette
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
         state: >-
           {% set scene = states('input_text.scene_in_kitchen') %}
-          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "christmas": "Christmas 🔴🟢🟡", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
           {% if scene == '' %}Custom
           {% elif scene in names %}
           {{ 'Custom' if ["input_number.scene_level_kitchen_ceiling", "input_number.scene_level_kitchen_sink", "input_number.scene_level_kitchen_peninsula", "input_number.scene_level_kitchen_cabinets"]
@@ -152,16 +152,16 @@ template:
             data:
               variables:
                 rooms: [kitchen]
-                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
       - name: Chandelier Scene
         unique_id: scene_select_dining_room
         default_entity_id: select.dining_room_scene
         icon: mdi:palette
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
         state: >-
           {% set scene = states('input_text.scene_in_dining_room') %}
-          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "christmas": "Christmas 🔴🟢🟡", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
           {% if scene == '' %}Custom
           {% elif scene in names %}
           {{ 'Custom' if ["input_number.scene_level_dining_chandelier"]
@@ -177,16 +177,16 @@ template:
             data:
               variables:
                 rooms: [dining_room]
-                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
       - name: Entryway Scene
         unique_id: scene_select_entryway
         default_entity_id: select.entryway_scene
         icon: mdi:palette
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
         state: >-
           {% set scene = states('input_text.scene_in_entryway') %}
-          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "christmas": "Christmas 🔴🟢🟡", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
           {% if scene == '' %}Custom
           {% elif scene in names %}
           {{ 'Custom' if ["input_number.scene_level_entryway"]
@@ -202,16 +202,16 @@ template:
             data:
               variables:
                 rooms: [entryway]
-                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
       - name: Hallway Scene
         unique_id: scene_select_downstairs_hallway
         default_entity_id: select.downstairs_hallway_scene
         icon: mdi:palette
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Custom"] }}
         state: >-
           {% set scene = states('input_text.scene_in_downstairs_hallway') %}
-          {% set names = {"berlin": "Berlin 🔴🟣🔵", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
+          {% set names = {"berlin": "Berlin 🔴🟣🔵", "christmas": "Christmas 🔴🟢🟡", "solstice": "Solstice ⚪🔵🟢", "sunset": "Sunset 🟠🟡🟣", "valor": "Valor 🩷⚪🟢", "warm_white": "Warm White 🟡⚪"} %}
           {% if scene == '' %}Custom
           {% elif scene in names %}
           {{ 'Custom' if ["input_number.scene_level_downstairs_hallway"]
@@ -227,14 +227,14 @@ template:
             data:
               variables:
                 rooms: [downstairs_hallway]
-                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                scene: "{{ {'Daylight ☀️': 'daylight', 'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
       # Every room at once. Custom when they differ.
       - name: Downstairs Scene
         unique_id: scene_select_downstairs
         default_entity_id: select.downstairs_scene
         icon: mdi:home-lightbulb
         options: >-
-          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Late Night 🌙", "Custom"] }}
+          {{ ["Daylight ☀️", "Berlin 🔴🟣🔵", "Christmas 🔴🟢🟡", "Solstice ⚪🔵🟢", "Sunset 🟠🟡🟣", "Valor 🩷⚪🟢", "Warm White 🟡⚪", "Late Night 🌙", "Custom"] }}
         state: >-
           {% set shown = ["select.living_room_scene", "select.kitchen_scene", "select.dining_room_scene", "select.entryway_scene", "select.downstairs_hallway_scene"] | map('states') | unique | list %}
           {% set scenes = ["input_text.scene_in_living_room", "input_text.scene_in_kitchen", "input_text.scene_in_dining_room", "input_text.scene_in_entryway", "input_text.scene_in_downstairs_hallway"] | map('states')
@@ -261,7 +261,7 @@ template:
                 data:
                   variables:
                     rooms: ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]
-                    scene: "{{ {'Berlin 🔴🟣🔵': 'berlin', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
+                    scene: "{{ {'Berlin 🔴🟣🔵': 'berlin', 'Christmas 🔴🟢🟡': 'christmas', 'Solstice ⚪🔵🟢': 'solstice', 'Sunset 🟠🟡🟣': 'sunset', 'Valor 🩷⚪🟢': 'valor', 'Warm White 🟡⚪': 'warm_white'}.get(option, 'custom') }}"
 
 script:
   # What is where, for light_scenes.yaml.
@@ -282,6 +282,7 @@ script:
               downstairs_hallway: {"lights": ["light.downstairs_hallway"], "switches": ["switch.adaptive_lighting_downstairs_hallway"], "following": {"light.downstairs_hallway": "switch.adaptive_lighting_downstairs_hallway"}}
             scenes:
               berlin: {"step": 14, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
+              christmas: {"step": 12, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
               solstice: {"step": 45, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
               sunset: {"step": 30, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}
               valor: {"step": 20, "rooms": ["living_room", "kitchen", "dining_room", "entryway", "downstairs_hallway"]}

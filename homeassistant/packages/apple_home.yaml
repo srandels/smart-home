@@ -57,6 +57,7 @@ homekit:
       # In the scene selectors instead. These stay for voice.
       exclude_entities:
         - script.berlin
+        - script.christmas
         - script.solstice
         - script.sunset
         - script.valor
