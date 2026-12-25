@@ -23,6 +23,9 @@
 #     duplicates.
 #   - The plumbing listed under exclude_entity_globs below. A new internal
 #     script or switch that people should not touch goes there.
+#
+# The doorbell camera is a second accessory of its own, at the end of this
+# file: HomeKit wants each camera separate from the bridge.
 
 homekit:
   - name: Home Assistant Bridge
@@ -126,3 +129,26 @@ homekit:
       switch.christmas_trees_show:
         name: Christmas Trees
         type: outlet
+
+  # The Nest doorbell, as a HomeKit video doorbell. A press shows the live view
+  # in the corner of an Apple TV that is on, and rings phones and HomePods.
+  # Paired once in the Home app, separately from the bridge.
+  #
+  # The Nest only streams WebRTC, which HomeKit Bridge cannot take. The go2rtc
+  # app on the hub turns it into RTSP, for the hub itself only (docs/as-built.md,
+  # "Doorbell on the Apple TV").
+  - name: Front Door
+    mode: accessory
+    port: 21064
+    filter:
+      include_entities:
+        - camera.front_door_doorbell
+    entity_config:
+      camera.front_door_doorbell:
+        name: Front Door
+        linked_doorbell_sensor: event.front_door_doorbell_chime
+        stream_source: "-rtsp_transport tcp -i rtsp://127.0.0.1:8554/front_door"
+        # The Nest already sends H.264. Encoding it again at 1440x1440 is more
+        # than the hub should be asked to do.
+        video_codec: copy
+        support_audio: true

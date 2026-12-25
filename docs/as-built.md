@@ -628,6 +628,26 @@ Nothing is said while the house mode is Night, or between the Night and
 Morning start times whatever the mode. `tests/hub-doorbell.py` checks the
 routing on the hub without making a sound.
 
+### Doorbell on the Apple TV
+
+The doorbell is also a HomeKit video doorbell, "Front Door"
+(`homeassistant/packages/apple_home.yaml`, second entry, port 21064), so that
+a press shows the live view on an Apple TV that is on. It is paired in the Home
+app separately from the bridge.
+
+The Nest streams only WebRTC, which HomeKit Bridge cannot take. The go2rtc app
+(1.11.0, from `https://github.com/AlexxIT/hassio-addons`, installed 2026-12-25)
+turns it into RTSP on `127.0.0.1:8554`, which only the hub can reach. The video
+is passed through, not encoded again. Measured on 2026-12-25: first video after
+2.9 s, 512x512 for about 3 s and then 1440x1440, go2rtc under 2% CPU.
+
+go2rtc's settings are on the hub in `/config/go2rtc.yaml`, not in this repo.
+Its page (port 1984) has a password. go2rtc's `hass:` source does not work: it
+uses a camera command Home Assistant has removed. The stream uses its `nest:`
+source instead, through an `echo:` command that reads the Nest credentials from
+the hub's own `.storage` files when a stream starts, so there is no second copy
+of them. If the video stops after a Home Assistant update, look there first.
+
 ## Voice assistant volume
 
 The kitchen voice assistant's volume follows the house mode
