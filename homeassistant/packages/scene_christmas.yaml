@@ -7,7 +7,7 @@
 # slowly in the chandelier, candy canes over the peninsula, and a kitchen
 # bright enough to make breakfast in.
 #
-# source: 2a7cae00ef94d3c438133eeab964e3af3a6ee8b2ce5ca6fafb848b42259e3690
+# source: 039b0e4f6641d6c209b88102cbbc5d985f9a671742c56610ecfd544d07a44b89
 
 script:
   # For voice: the scene in every room. Apple Home has the selectors
@@ -38,28 +38,28 @@ script:
             fade: 9
             rooms:
               living_room:
-                avg: {"light.living_room_ceiling": 77.1}
+                avg: {"light.living_room_ceiling": 116.4}
                 frames:
-                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_2"], "b": 90, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_3"], "b": 95, "hs": [16, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 60, "hs": [28, 94]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 25, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7"], "b": 120, "hs": [0, 100]}
-                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1"], "b": 120, "hs": [0, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_2"], "b": 95, "hs": [16, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 60, "hs": [28, 94]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 25, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_3"], "b": 90, "hs": [28, 100]}
-                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_2"], "b": 90, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_3"], "b": 120, "hs": [0, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 60, "hs": [28, 94]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 25, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7"], "b": 95, "hs": [16, 100]}
-                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1"], "b": 95, "hs": [16, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_2"], "b": 120, "hs": [0, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 60, "hs": [28, 94]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 25, "hs": [28, 100]}
-                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_3"], "b": 90, "hs": [28, 100]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_2"], "b": 145, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_3"], "b": 145, "hs": [16, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 95, "hs": [28, 94]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 45, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7"], "b": 145, "hs": [0, 100]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1"], "b": 145, "hs": [0, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_2"], "b": 145, "hs": [16, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 95, "hs": [28, 94]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 45, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_3"], "b": 145, "hs": [28, 100]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1", "light.living_room_ceiling_2"], "b": 145, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_3"], "b": 145, "hs": [0, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 95, "hs": [28, 94]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 45, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7"], "b": 145, "hs": [16, 100]}
+                  - - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_1"], "b": 145, "hs": [16, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_2"], "b": 145, "hs": [0, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_5", "light.living_room_ceiling_4"], "b": 95, "hs": [28, 94]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_6"], "b": 45, "hs": [28, 100]}
+                    - {"l": "light.living_room_ceiling", "e": ["light.living_room_ceiling_7", "light.living_room_ceiling_3"], "b": 145, "hs": [28, 100]}
               kitchen:
                 avg: {"light.kitchen_ceiling": 160.0, "light.kitchen_sink": 110.0, "light.kitchen_peninsula": 115.0, "light.kitchen_cabinets": 150.0}
                 frames:
@@ -123,10 +123,10 @@ script:
                     - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_4", "light.dining_chandelier_1", "light.dining_chandelier_2"], "b": 150, "hs": [115, 100]}
                     - {"l": "light.dining_chandelier", "e": ["light.dining_chandelier_5", "light.dining_chandelier_6"], "b": 120, "hs": [0, 100]}
               entryway:
-                avg: {"light.entryway": 140.0}
+                avg: {"light.entryway": 200.0}
                 frames:
-                  - - {"l": "light.entryway", "e": ["light.entryway_1", "light.entryway_2"], "b": 150, "hs": [115, 100]}
-                    - {"l": "light.entryway", "e": ["light.entryway_3"], "b": 120, "hs": [0, 100]}
+                  - - {"l": "light.entryway", "e": ["light.entryway_1", "light.entryway_2"], "b": 200, "hs": [115, 100]}
+                    - {"l": "light.entryway", "e": ["light.entryway_3"], "b": 200, "hs": [0, 100]}
               downstairs_hallway:
                 avg: {"light.downstairs_hallway": 80.0}
                 frames:

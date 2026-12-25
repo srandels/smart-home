@@ -3,7 +3,7 @@
 # Do not edit: run `scripts/light-scene.py build`. The engine is
 # light_scenes.yaml; how scenes work: docs/light-scenes.md.
 #
-# source: f48625328ab7393da3f9066182f6b1f94953b83e4c073c51d31c0e98ba30fc82
+# source: a1a8d7293c27a6c4272c2bd4d92a366d6d6bd59ebb18e5bd43b209f4d70eb4da
 
 light:
   - platform: group

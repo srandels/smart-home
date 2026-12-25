@@ -18,15 +18,16 @@ layers:
   # Candlelight on the sofa side, lowest by the trees.
   - where: {fixture: living_room_ceiling, y_max: sofa}
     colour: glow
-    level: 60
+    level: 95
   - where: {fixture: living_room_ceiling, nearest: {to: christmas_tree, count: 1}}
     colour: amber
-    level: 25
+    level: 45
   # The fire: embers shifting along the TV wall.
   - where: {fixture: living_room_ceiling, y_min: sofa}
     order: x
     pattern: [ember, amber, red, amber]
     shift: 1
+    level: 145
   # The wreath: evergreen between red berries and a candle, going round.
   - where: {fixture: dining_chandelier}
     order: ring
@@ -56,3 +57,4 @@ layers:
   # Holly at the front door.
   - where: {fixture: entryway}
     pattern: [red, evergreen, evergreen]
+    level: 200
