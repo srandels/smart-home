@@ -151,47 +151,21 @@ room and are moved by hand in the Home app.
 and "Christmas Trees" (`switch.christmas_trees_show`), which switches all three
 and reads on when any is on. All four are outlets in Apple Home.
 
-"Christmas Trees" is the one to use by voice or in the Home app. In season it
-starts the song first and switches the plugs when the song is heard, so the
-lights change several seconds after the command, together with the music. If
-the song has not started after 20 seconds the lights change anyway. Switching a
-single plug works as before: lights at once, jingle a few seconds later.
-`switch.christmas_trees` is the plain group of plugs that the scripts act on;
-it is not in Apple Home.
+"Christmas Trees" is the one to use by voice or in the Home app.
+`switch.christmas_trees` is the plain group of plugs that it and Goodnight act
+on; it is not in Apple Home.
 
-From December 1 to January 6, when the group goes from off to on, about ten
-seconds of a random Christmas song plays on the KEF at volume 45; when it goes
-from on to off, something grinchy or a sad trombone. One tree coming on while
-another is already on plays nothing. The jingles follow
-`binary_sensor.christmas_trees_lit`, which is unavailable while any plug is
-unreachable, so a plug dropping off Wi-Fi and coming back plays nothing. The speaker is then put back:
+Until 2026-12-28 switching the trees also played ten seconds of a Christmas
+song or something grinchy. Spotify allows one stream per account, so it cut off
+whoever was listening, and it was removed. Do not bring it back.
 
-| KEF was | Jingle plays on | Afterwards |
-|---|---|---|
-| Off | KEF | Off again |
-| TV or record player | KEF | Same input, same volume |
-| Music Assistant playing or paused | KEF | Same song, same place |
-| Idle on Wi-Fi | KEF | Stopped, same volume |
-| Something else streaming to it (AirPlay or Spotify from a phone), Bluetooth, USB | Kitchen voice satellite | KEF untouched |
-| Not reachable | Kitchen voice satellite | - |
-
-Checked on the real speakers: TV input, Music Assistant queue, idle on Wi-Fi,
-and a second start while one is running. Not yet checked: KEF off (with the TV
-on, a waking KEF jumps to the TV input), the voice satellite route, and a song
-that fails to start.
-
-TV sound during a jingle or voice-requested music: when the KEF leaves the TV
+TV sound during voice-requested music: when the KEF leaves the TV
 input, the Samsung TV falls back to its built-in speakers. The TV is not in
 Home Assistant, so the workaround is on the TV itself: the built-in speaker
 volume is set to 0 (Sound Output, TV Speaker, volume 0, then back to the KEF).
 It survives turning the TV off with the remote; not yet known whether it
 survives a power cut. If TV sound and music ever overlap again, check that
 setting first.
-
-Known limit: the songs come from Spotify through Music Assistant, and Spotify
-allows one stream per account, so a jingle pauses Spotify for anyone listening
-on that account elsewhere. Also, the jingle stays in the Music Assistant queue
-as its last item.
 
 The plugs are for the trees only until the new year; when they move, rename
 them in Home Assistant and remove this package.
@@ -407,8 +381,7 @@ a start time and a morning turn-off of their own.
 off every downstairs light at once, the entryway included, and turns nothing
 on. By voice: "good night", "we're going to bed", "it's bedtime", "time for
 bed", "lights out". By hand it is a script in Apple Home. The Christmas trees
-go off with it, without the grinchy jingle: the jingle is skipped while the
-script is running.
+go off with it.
 
 The first version kept the entryway light on for a minute as a path to the
 stairs. It ran once by voice on 2026-12-20 and the light coming on at bedtime
