@@ -39,6 +39,13 @@ entities:
     - Christmas morning
     - Christmas scene
 
+  # A hotel bar long after midnight (light_scenes/velvet.yaml).
+  script.velvet:
+    - Velvet
+    - Sexy
+    - Sexy lights
+    - Hotel bar
+
   # The bright pink coffee shop scene (light_scenes/valor.yaml).
   script.valor:
     - Valor

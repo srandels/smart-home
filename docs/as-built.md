@@ -324,6 +324,16 @@ Voice names "Christmas", "Christmas morning", "Christmas scene". Tuned live
 with `play`: spruce read as icy blue in the chandelier and over the cabinets,
 so the greens are the palette's `evergreen`.
 
+Velvet (`light_scenes/velvet.yaml`, `script.velvet`, 2026-12-28) is a hotel
+bar long after midnight, asked for as "sexy, not romantic": mostly shadow,
+with one pool of deep orange over the sofa at about 20%, crimson around it, a
+TV wall that drifts between crimson and violet, red coals in the chandelier
+and magenta at the peninsula. It is the first scene that keeps lights off: the
+kitchen cans go off when it is picked, and stay on if someone turns them on
+later. It moves every 30 seconds with a 25 second fade. Voice names "Velvet",
+"sexy", "sexy lights", "hotel bar". Tuned live with `play` and kept as first
+tried.
+
 Starting a scene takes the lights over (2026-12-21). Each saved scene first
 stops every other saved scene, and clears "Late night lights are set". Found
 while tuning Solstice: Valor was still running on the hub and repainted the

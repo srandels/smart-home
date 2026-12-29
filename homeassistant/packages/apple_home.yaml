@@ -64,6 +64,7 @@ homekit:
         - script.solstice
         - script.sunset
         - script.valor
+        - script.velvet
         - script.warm_white
         - script.daylight
         - script.late_night_lights

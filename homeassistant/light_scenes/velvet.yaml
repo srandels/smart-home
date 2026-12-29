@@ -1,0 +1,50 @@
+name: Velvet
+description: >-
+  A hotel bar long after midnight: one warm pool of light over the sofa, deep
+  red falling away around it, a magenta glow at the bar, and the kitchen left
+  dark. Breathes very slowly.
+icon: mdi:glass-cocktail
+look: "⚫🔴🟠"
+step: 30
+fade: 25
+levels:
+  default: 12
+  ember: 55
+  magenta: 25
+  violet: 10
+layers:
+  # Deep red falls away on both sides of the sofa.
+  - where: {fixture: living_room_ceiling, y_max: sofa}
+    colour: crimson
+  # The one pool of warm light: skin looks good in it.
+  - where: {fixture: living_room_ceiling, nearest: {to: sofa, count: 1}}
+    colour: ember
+  # Across from it, the wall breathes between red and violet.
+  - where: {fixture: living_room_ceiling, y_min: sofa}
+    sequence: [crimson, violet]
+    hold: 3
+    level: 8
+  # Coals: one brighter ember goes round the ring.
+  - where: {fixture: dining_chandelier}
+    order: ring
+    pattern: [ember, red, red, red, red, red]
+    shift: 1
+    level: 4
+  # The bar: the only neon.
+  - where: {fixture: kitchen_peninsula}
+    colour: magenta
+  # Everything behind the bar is dark.
+  - where: {fixture: kitchen_ceiling}
+    colour: 'off'
+  - where: {fixture: kitchen_sink}
+    colour: ember
+    level: 8
+  # Just enough to find the way.
+  - where: {fixture: kitchen_cabinets}
+    colour: violet
+  - where: {fixture: downstairs_hallway}
+    colour: crimson
+    level: 6
+  - where: {fixture: entryway}
+    colour: crimson
+    level: 3
