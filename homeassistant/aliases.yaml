@@ -20,7 +20,7 @@
 # "lights". No residents' names (README, "Rules for this repo").
 
 entities:
-  # What voice and people use for the trees: music first, then the plugs.
+  # What voice and people use for the trees.
   switch.christmas_trees_show:
     - Trees
     - Tree

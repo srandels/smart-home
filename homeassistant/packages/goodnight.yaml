@@ -6,9 +6,7 @@
 #
 # Everything goes off at once, the entryway included. Nothing is turned on.
 #
-# The Christmas trees go off too, without their usual jingle: the jingle
-# (christmas_trees.yaml) stays quiet while this script is running, so the
-# script waits until the plugs have reported off before it ends.
+# The Christmas trees (christmas_trees.yaml) go off too.
 #
 # Left alone: anything upstairs or outside, and the house mode.
 #
@@ -18,7 +16,7 @@ script:
   goodnight:
     alias: Goodnight
     description: >-
-      Turns off every downstairs light and the Christmas trees, quietly.
+      Turns off every downstairs light and the Christmas trees.
     icon: mdi:bed
     mode: single
     max_exceeded: silent
@@ -60,7 +58,6 @@ script:
         continue_on_error: true
         target:
           entity_id: input_boolean.late_night_lights_set
-      # The plugs themselves, not "Christmas Trees", which would start a song.
       - if:
           - condition: template
             value_template: "{{ is_state('switch.christmas_trees', 'on') }}"
@@ -69,12 +66,6 @@ script:
             continue_on_error: true
             target:
               entity_id: switch.christmas_trees
-          # Stay running until the trees read as off, and a moment longer, so
-          # the jingle sees this script and keeps quiet.
-          - wait_template: "{{ not is_state('binary_sensor.christmas_trees_lit', 'on') }}"
-            timeout: 30
-            continue_on_timeout: true
-          - delay: 3
 
 automation:
   - id: goodnight_voice

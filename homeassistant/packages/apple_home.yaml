@@ -96,10 +96,8 @@ homekit:
         - switch.dryer_power
         # Run by the doorbell automation when someone presses the button.
         - script.doorbell_*
-        # The tree jingle runs from the trees themselves. The plain group of
-        # plugs stays out: "Christmas Trees" (switch.christmas_trees_show) is
-        # the one people use.
-        - script.tree_*
+        # The plain group of tree plugs stays out: "Christmas Trees"
+        # (switch.christmas_trees_show) is the one people use.
         - switch.christmas_trees
     entity_config:
       input_select.house_mode:
