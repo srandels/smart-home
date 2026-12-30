@@ -18,6 +18,15 @@
 # started. So rooms set to the same scene one by one move together, and after a
 # restart or a deploy the scene goes on where it would have been.
 #
+# Commands are kept few. Each one to a light is a broadcast on the Zigbee
+# network, and a brightness slider sends several a second to every light it
+# stands for. With repaints on top the radio answered BUSY, and the Home app
+# put its slider back (2026-12-30). So a light someone dims is only painted
+# again if its bulbs differ from each other in the scene.
+#
+# A change made to a single bulb (light.<light>_<n>) counts for its light: the
+# voice assistant sets "the lights" bulb by bulb.
+#
 # Telling people's changes from the scene's own: every command sent here has a
 # transition that ends in .03 seconds, and daylight following has ":al:" in its
 # context. Any other light.turn_on with a brightness or a colour is a person's.
@@ -186,6 +195,10 @@ script:
         description: >-
           Paint a second time four seconds later. Coming from bright lights,
           some bulbs miss the first command.
+      settle:
+        description: >-
+          Only put back differences between the bulbs of a light, after a
+          command that made them all the same.
     sequence:
       - variables:
           scene: "{{ states('input_text.scene_in_' ~ room) }}"
@@ -198,6 +211,7 @@ script:
       - variables:
           mine: "{{ lights | default(index.rooms[room].lights, true) }}"
           waking: "{{ wake | default(false) }}"
+          settling: "{{ settle | default(false) }}"
           passes: "{{ 2 if again | default(false) else 1 }}"
       # A light that is off comes on in the scene's colour, not in white.
       - if:
@@ -210,7 +224,9 @@ script:
                 {% set step = index.scenes[scene].step %}
                 {% set n = ((as_timestamp(now()) + 0.5) // step) | int if step else 0 %}
                 {% set ns = namespace(out=[]) %}
-                {% for c in part.frames[n % (part.frames | count)] if c.l in mine %}
+                {% set frame = part.frames[n % (part.frames | count)] %}
+                {% for c in frame if c.l in mine
+                   and (not settling or frame | selectattr('l', 'eq', c.l) | list | count > 1) %}
                   {% set level = states('input_number.scene_level_' ~ c.l.split('.')[1]) | int(0) %}
                   {# A light the scene keeps dark is only turned off when the
                      scene is picked: turned on later, someone wants it on. #}
@@ -263,7 +279,7 @@ script:
             - condition: template
               value_template: "{{ is_state('input_text.scene_in_' ~ room, scene) }}"
             - variables:
-                fade: "{{ data.fade if passes == 1 else 2 if repeat.first else 1 }}"
+                fade: "{{ 1 if settling else data.fade if passes == 1 else 2 if repeat.first else 1 }}"
             - repeat:
                 for_each: *calls
                 sequence:
@@ -359,6 +375,12 @@ script:
           - condition: template
             value_template: "{{ is_state(light, 'on') }}"
         then:
+          # Turned on with a slider: let it come to rest first.
+          - if:
+              - condition: template
+                value_template: "{{ states('input_number.scene_level_' ~ light.split('.')[1]) | int(0) > 0 }}"
+            then:
+              - delay: 1
           - action: script.turn_on
             target:
               entity_id: script.light_scene_paint
@@ -404,6 +426,10 @@ automation:
       dimmed: >-
         {{ asked.keys() | select('in', ['brightness', 'brightness_pct', 'brightness_step',
            'brightness_step_pct']) | list | count > 0 }}
+      # Before the command: a light it turns on is painted by
+      # light_scene_switched, not here.
+      lit_before: >-
+        {{ states.light | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}
     conditions:
       - condition: template
         value_template: "{{ coloured or dimmed }}"
@@ -427,7 +453,8 @@ automation:
             {% for area in areas %}{% set ns.ids = ns.ids + area_entities(area) %}{% endfor %}
             {% for room, r in index.rooms.items()
                if states('input_text.scene_in_' ~ room) in index.scenes %}
-              {% for l in r.lights if l in ns.ids or 'all' in ns.ids %}
+              {% for l in r.lights if l in ns.ids or 'all' in ns.ids
+                 or ns.ids | select('match', l ~ '_[0-9]+$') | list | count > 0 %}
                 {% set level = states('input_number.scene_level_' ~ l.split('.')[1]) | int(0) %}
                 {% set now_at = state_attr(l, 'brightness') | int(0) %}
                 {% set to = asked.brightness | float if 'brightness' in asked
@@ -436,10 +463,11 @@ automation:
                    else now_at + asked.brightness_step_pct | float * 2.55 if 'brightness_step_pct' in asked
                    else 0 %}
                 {% if coloured %}
-                  {% set ns.out = ns.out + [{'l': l, 'room': room, 'level': 256}] %}
+                  {% set ns.out = ns.out + [{'l': l, 'room': room, 'level': 256, 'whole': false}] %}
                 {% elif level != 256 and to > 0 %}
                   {% set ns.out = ns.out + [{'l': l, 'room': room,
-                     'level': [2, [255, to | round | int] | min] | max}] %}
+                     'level': [2, [255, to | round | int] | min] | max,
+                     'whole': l in ns.ids or 'all' in ns.ids}] %}
                 {% endif %}
               {% endfor %}
             {% endfor %}
@@ -456,11 +484,16 @@ automation:
                 value: "{{ repeat.item.level }}"
       - condition: template
         value_template: "{{ not coloured }}"
+      - variables:
+          to_settle: >-
+            {{ changed | selectattr('whole') | selectattr('l', 'in', lit_before) | list }}
+      - condition: template
+        value_template: "{{ to_settle | count > 0 }}"
       # The command itself put every bulb at one level. Once the slider rests,
       # put the scene's own differences back, around the new level.
       - delay: 1
       - repeat:
-          for_each: "{{ changed }}"
+          for_each: "{{ to_settle }}"
           sequence:
             - if:
                 - condition: template
@@ -475,7 +508,7 @@ automation:
                     variables:
                       room: "{{ repeat.item.room }}"
                       lights: ["{{ repeat.item.l }}"]
-                      again: true
+                      settle: true
 
   # A restart, or a deploy that changed one of these scripts, stops the player.
   - id: light_scenes_keep_going

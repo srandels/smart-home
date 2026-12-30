@@ -59,6 +59,8 @@ says good night. There is no time limit.
 - A light turned off stays off, and the others go on. Turned on, it is back.
 - A light dimmed or brightened goes on with the scene at that brightness,
   `light.downstairs_lights` included.
+- A change made to a light's bulbs one by one, as the voice assistant does,
+  counts as a change to the light.
 - A light given a colour keeps it until a scene is picked again, or it is
   turned off and on.
 - A room shows its part of the scene. Rooms on one scene move together.
@@ -95,6 +97,11 @@ The tool takes care of the first three; the rest are judgement.
 - **A light switched off at the wall joins in once it has power.** A command to one bulb
   with no power waits about six seconds (a command to its group does not), so
   a pattern across a fixture that is off at the wall slows the scene down.
+- **The radio takes only so many commands at once.** Each one to a light is a
+  broadcast, and a brightness slider sends several a second to every light.
+  With scene repaints on top it answered BUSY and the Home app's slider jumped
+  back (2026-12-30). Do not add a repaint the lights do not need;
+  `tests/hub-sim-scenes.py` counts them.
 - **Read the lights back when the colours are not what you asked for.** The
   first frame can be right and another scene or routine paint over it later.
 - **A new colour goes in the palette only after it was seen in the room**,
