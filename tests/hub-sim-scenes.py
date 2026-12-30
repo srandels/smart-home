@@ -1,12 +1,15 @@
 """The light scene engine in a real Home Assistant core, with made-up bulbs.
 
-    python tests/hub-sim-scenes.py      (needs the homeassistant package)
+    python tests/hub-sim-scenes.py            (needs the homeassistant package)
+    python tests/hub-sim-scenes.py by-hand    only the changes made by hand
+    python tests/hub-sim-scenes.py scenes     only the rest; the two can run
+                                              at the same time
 
 Loads the real packages (light_scenes, light_scene_rooms, scene_<id>, daylight,
 goodnight, late_night). The bulbs and groups are simulated, and so is daylight
 following: what matters of it is that it repaints a light that comes on and
 lets go of one that goes off. Touches no network and no real light.
-tests/test-hub-sim-scenes.sh runs this; takes about four minutes.
+tests/test-hub-sim-scenes.sh runs this; takes about five minutes.
 """
 import asyncio
 import importlib.util
@@ -184,7 +187,8 @@ async def main():
     def wanted(sid, room, light, level=None):
         """bulb -> (brightness, colour) now, as the scene has it."""
         part, step = data[sid]["rooms"][room], index["scenes"][sid]["step"]
-        frame = part["frames"][int((time.time() + 0.5) // step) % len(part["frames"])]
+        n = int((time.time() + 0.5) // step) if step else 0
+        frame = part["frames"][n % len(part["frames"])]
         out = {}
         for c in frame:
             if c["l"] == light:
@@ -199,12 +203,79 @@ async def main():
                     list(sim[b]._attr_hs_color) if sim[b]._attr_hs_color else sim[b]._attr_color_temp_kelvin)
                 for b in [m.entity_id for m in sim[light].members] or [light]}
 
-    def is_painted(what, sid, room, light, level=None):
+    async def is_painted(what, sid, room, light, level=None):
+        # Not around a step: the scene is between two frames then.
+        step = index["scenes"][sid]["step"]
+        if step:
+            at = time.time() % step
+            if at < 2:
+                await asyncio.sleep(2 - at)
+            elif at > step - 1:
+                await asyncio.sleep(step - at + 2)
         want, now = wanted(sid, room, light, level), shown(light)
         same = all(now[b][0] == w[0] and (now[b][1] == w[1] or
                    isinstance(w[1], list) and [round(v) for v in now[b][1]] == w[1])
                    for b, w in want.items())
         check(what, same, (want, now))
+
+    async def by_hand():
+        """What the Home app and the voice assistant really send."""
+        lit = [l for l in every if "hallway" not in l]
+        warm = names["warm_white"]
+
+        def sent():
+            return sum(sim[e].commands for l in lit for e in [l, *(m.entity_id for m in sim[l].members)])
+
+        async def slide(*levels):
+            for pct in levels:
+                await call("light.turn_on", entity_id="light.downstairs_lights", brightness_pct=pct)
+                await asyncio.sleep(0.25)
+
+        # Every command to a light is a broadcast on the Zigbee network. Too
+        # many at once and the radio answers BUSY, which makes the Home app
+        # put its slider back (2026-12-30).
+        await call("light.turn_on", entity_id=lit)
+        await pick("downstairs", warm)
+        await asyncio.sleep(9)
+        before = sent()
+        await slide(39, 18, 17)
+        await asyncio.sleep(7)
+        check("a slider drag sends nothing but the drag itself", sent() - before == 3 * len(lit), sent() - before)
+        await is_painted("and the light is where the slider was left", "warm_white", "kitchen", "light.kitchen_ceiling", 43)
+
+        await call("light.turn_off", entity_id="light.downstairs_lights")
+        await asyncio.sleep(1)
+        before = sent()
+        await slide(1, 57, 100)
+        await asyncio.sleep(8)
+        # The drag, daylight following once, and the scene's colour twice.
+        check("from off, each light is painted twice and no more", sent() - before <= 6 * len(lit), sent() - before)
+        for room, r in index["rooms"].items():
+            for light in r["lights"]:
+                if light in lit:
+                    await is_painted(f"from off, in the scene at full: {light}", "warm_white", room, light, 255)
+
+        # "Set the lights to 3500 K" by voice names every single bulb, not the
+        # light they make up.
+        await pick("downstairs", names["valor"])
+        await asyncio.sleep(9)
+        for bulb in sim["light.living_room_ceiling"].members:
+            await call("light.turn_on", entity_id=bulb.entity_id, color_temp_kelvin=3500, brightness=255)
+        for bulb in sim["light.dining_chandelier"].members:
+            await call("light.turn_on", entity_id=bulb.entity_id, brightness=128)
+        # Past the next step, and well clear of the one after it.
+        step = index["scenes"]["valor"]["step"]
+        await asyncio.sleep(step - time.time() % step + step / 2)
+        check("bulbs given a colour one by one keep it at the next step",
+              all(v == (255, 3500) for v in shown("light.living_room_ceiling").values()), shown("light.living_room_ceiling"))
+        check("and the room shows Custom", state("select.living_room_scene") == ls.CUSTOM)
+        await is_painted("bulbs dimmed one by one stay dimmed", "valor", "dining_room", "light.dining_chandelier", 128)
+
+    async def finish():
+        await hass.async_stop(force=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+        print(f"{len(FAILED)} failed" if FAILED else "all passed")
+        return 1 if FAILED else 0
 
     # Start: everything is on, except the hallway, whose bulbs have no power.
     for bulb in ["light.downstairs_hallway", *(f"light.downstairs_hallway_{n}" for n in (1, 2, 3))]:
@@ -212,6 +283,9 @@ async def main():
     every = [l for r in index["rooms"].values() for l in r["lights"]]
     await call("light.turn_on", entity_id=[l for l in every if "hallway" not in l])
     await asyncio.sleep(1)
+    if "by-hand" in sys.argv:
+        await by_hand()
+        return await finish()
     check("a room with no scene shows Daylight", state("select.kitchen_scene") == ls.DAYLIGHT,
           state("select.kitchen_scene"))
 
@@ -219,7 +293,7 @@ async def main():
     await pick("kitchen", names["berlin"])
     await asyncio.sleep(8)
     for light in index["rooms"]["kitchen"]["lights"]:
-        is_painted(f"Berlin in the kitchen: {light}", "berlin", "kitchen", light)
+        await is_painted(f"Berlin in the kitchen: {light}", "berlin", "kitchen", light)
     check("the kitchen shows Berlin", state("select.kitchen_scene") == names["berlin"])
     check("the living room is not touched", shown("light.living_room_ceiling")
           ["light.living_room_ceiling_1"] == (200, 4000))
@@ -232,18 +306,18 @@ async def main():
     after = sim["light.kitchen_ceiling"].commands + sum(m.commands for m in sim["light.kitchen_ceiling"].members)
     check("a light turned off stays off at the next step", state("light.kitchen_cabinets") == "off")
     check("and the others go on moving", after > before)
-    is_painted("still Berlin", "berlin", "kitchen", "light.kitchen_ceiling")
+    await is_painted("still Berlin", "berlin", "kitchen", "light.kitchen_ceiling")
     await call("light.turn_on", entity_id="light.kitchen_cabinets")
     await asyncio.sleep(6)
-    is_painted("turned on again, it is back in the scene", "berlin", "kitchen", "light.kitchen_cabinets")
+    await is_painted("turned on again, it is back in the scene", "berlin", "kitchen", "light.kitchen_cabinets")
 
     # Brightness.
     await call("light.turn_on", entity_id="light.kitchen_ceiling", brightness_pct=40)
     await asyncio.sleep(7)
-    is_painted("dimmed, the scene goes on at that level", "berlin", "kitchen", "light.kitchen_ceiling", 102)
+    await is_painted("dimmed, the scene goes on at that level", "berlin", "kitchen", "light.kitchen_ceiling", 102)
     await asyncio.sleep(15)
-    is_painted("and keeps it at the next step", "berlin", "kitchen", "light.kitchen_ceiling", 102)
-    is_painted("other lights keep theirs", "berlin", "kitchen", "light.kitchen_peninsula")
+    await is_painted("and keeps it at the next step", "berlin", "kitchen", "light.kitchen_ceiling", 102)
+    await is_painted("other lights keep theirs", "berlin", "kitchen", "light.kitchen_peninsula")
     check("dimming keeps the selector on Berlin", state("select.kitchen_scene") == names["berlin"])
 
     # Colour.
@@ -251,12 +325,12 @@ async def main():
     await asyncio.sleep(16)
     check("a light given a colour keeps it", shown("light.kitchen_sink")["light.kitchen_sink"] == (90, [120, 100]),
           shown("light.kitchen_sink"))
-    is_painted("and the rest stay in the scene", "berlin", "kitchen", "light.kitchen_peninsula")
+    await is_painted("and the rest stay in the scene", "berlin", "kitchen", "light.kitchen_peninsula")
     await call("light.turn_off", entity_id="light.kitchen_sink")
     await asyncio.sleep(1)
     await call("light.turn_on", entity_id="light.kitchen_sink")
     await asyncio.sleep(6)
-    is_painted("off and on again, it is back too", "berlin", "kitchen", "light.kitchen_sink")
+    await is_painted("off and on again, it is back too", "berlin", "kitchen", "light.kitchen_sink")
 
     # Everywhere, with the hallway dead and a light off.
     await call("light.turn_off", entity_id="light.entryway")
@@ -265,14 +339,14 @@ async def main():
     for room, r in index["rooms"].items():
         for light in r["lights"]:
             if "hallway" not in light:
-                is_painted(f"Sunset everywhere: {light}", "sunset", room, light)
+                await is_painted(f"Sunset everywhere: {light}", "sunset", room, light)
     check("every selector shows Sunset", {state(f"select.{r}_scene") for r in [*index["rooms"], "downstairs"]}
           == {names["sunset"]})
     await call("light.turn_on", entity_id="light.downstairs_lights", brightness_pct=50)
     await asyncio.sleep(8)
     for room in ("living_room", "dining_room", "kitchen"):
         light = index["rooms"][room]["lights"][0]
-        is_painted(f"dimmed together: {light}", "sunset", room, light, 128)
+        await is_painted(f"dimmed together: {light}", "sunset", room, light, 128)
     check("still Sunset", state("select.downstairs_scene") == names["sunset"])
 
     # The player stops (a deploy) and is started again.
@@ -288,7 +362,7 @@ async def main():
     await asyncio.sleep(8)
     check("picking it again answers with a change, and undoes the dimming",
           len(seen) >= 2 and seen[-1] == names["sunset"], seen)
-    is_painted("as the scene has it", "sunset", "kitchen", "light.kitchen_ceiling")
+    await is_painted("as the scene has it", "sunset", "kitchen", "light.kitchen_ceiling")
     before = shown("light.living_room_ceiling")
     await pick("living_room", ls.CUSTOM)
     await asyncio.sleep(1)
@@ -298,7 +372,7 @@ async def main():
     check("Custom leaves the lights as they were", shown("light.living_room_ceiling") == before)
     check("Daylight in the kitchen", set(shown("light.kitchen_ceiling").values()) == {(200, 4000)}
           and state("select.kitchen_scene") == ls.DAYLIGHT, shown("light.kitchen_ceiling"))
-    is_painted("the entryway is still in Sunset, dimmed", "sunset", "entryway", "light.entryway", 128)
+    await is_painted("the entryway is still in Sunset, dimmed", "sunset", "entryway", "light.entryway", 128)
 
     # Late night takes over from a scene; Daylight ends it; Goodnight ends all.
     await pick("downstairs", ls.LATE_NIGHT)
@@ -325,10 +399,9 @@ async def main():
     check("Goodnight: all off, and it stays off", all(state(l) == "off" for l in every if "hallway" not in l)
           and state("input_text.scene_in_kitchen") == "daylight")
 
-    await hass.async_stop(force=True)
-    shutil.rmtree(tmp, ignore_errors=True)
-    print(f"{len(FAILED)} failed" if FAILED else "all passed")
-    return 1 if FAILED else 0
+    if "scenes" not in sys.argv:
+        await by_hand()
+    return await finish()
 
 
 sys.exit(asyncio.run(main()))
